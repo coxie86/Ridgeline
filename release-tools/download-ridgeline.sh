@@ -10,6 +10,6 @@ dest="$out/$tag"
 tmp=$(mktemp -d "$out/.partial.XXXXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 asset="Ridgeline-3D-${tag#v}-Linux.zip"
-gh release download "$tag" --repo "$repo" --pattern "$asset" --dir "$tmp"
+gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/$tag/$asset?ref=downloads" >"$tmp/$asset"
 unzip -tq "$tmp/$asset"
 mv -Tn "$tmp" "$dest"
