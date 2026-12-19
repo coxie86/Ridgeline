@@ -1,0 +1,120 @@
+RIDGELINE 3D     /     0.4.1     /     ASHFALL CRATER
+
+START
+Linux x86-64: extract the whole folder and run sh play.sh inside it.
+Godot is bundled. Home resets the view. Esc cancels held camera inputs.
+Windows x64: extract the ZIP to a new folder and double-click Ridgeline.exe.
+Keep Ridgeline.pck next to it. Press Space to deploy and B for Base Command.
+
+The source edition requires Godot 4.4.1 or a compatible Godot 4 version.
+Import project.godot in Godot's project manager and press F5.
+
+ASHFALL CRATER
+The Map button under Platoons switches maps before deployment. Ashfall opens
+by default. Use P to turn off fog for an overview. Hover the terrain to see
+elevation and cover at bottom right. Roads accelerate movement. Climbing,
+rubble and craters slow it. High ground helps against direct infantry fire.
+Rocks block movement and vision. Ridges interrupt fire. Use allied spotters
+and indirect fire to reach the far side. Right-click a ruin with a single
+infantry squad to garrison it. Engineers can repair nearby destroyed ruins.
+
+Shift + right-click with an MG to cover a sector or with mortars and mobile
+artillery to bombard a position in range. Press F to cancel. With no units
+selected, right-click an objective marker to cycle priority. Absolute priority
+draws automatic orders from all lanes. Select Defences to order a mine,
+heavy MG, tower, missile pod, battery or bunker. Left-click to place it.
+Right-click to cancel placement. Engineers handle construction.
+
+MED stabilises casualties. IFV escorts infantry. ART provides indirect fire.
+Medics need three seconds before the 40-second bleed-out timer expires.
+Ambulance icons pick up up to four nearby stable casualties automatically.
+An engineer can build a forward hospital for 250 credits at a held point
+with automated construction enabled. The hospital shortens the return trip.
+
+YOUR FIRST MATCH
+You command blue. Press Space to start. Leave the army on automatic orders
+to see both sides contest the crossings. Uncontested held points generate
+one point per second each. First to 500, or destroy the rival HQ.
+Vehicles cannot capture. Get rifle squads inside the gold circles. A contested
+circle stops scoring. Watch the progress ring fill over six seconds.
+
+Try pressing 2 to select the centre force, then right-click near the north
+bridge to reinforce A. Press F when you want them to make their own decisions
+again. Squads retain their last assigned lane. Press R for a trip back to HQ.
+They return when replenished. Losses are replaced through paid training.
+Engineers fortify secured crossings and MG crews need time to deploy.
+Blue and red bars indicate health. Gold under a selected squad shows morale.
+RIF rifle squad   MG machine gun crew   ENG combat engineers
+LT light tank     HT heavy tank
+
+SNP sniper team   MTR mortar crew   AT anti-tank team
+
+TACTICS
+Press P to see platoons. Click a row to select the whole formation and
+right-click the battlefield to redirect it. Recruits join a matching lane
+and role or start a new platoon. Assault groups hold seven squads, armour three,
+support and heavy weapons five. Compatible groups on automatic orders can merge after losses.
+Fog and exploration switches in this panel affect your view only. Objectives
+and HQ locations remain marked. Moving the camera does not reveal enemies.
+
+Snipers hunt weapons crews and withdraw when spotted or hit. Mortars use
+allied sightings and need distance to fire. AT teams engage armour.
+Suppression slows squads and can pin infantry. Rifle squads throw frags
+automatically, favouring MG crews. Watch the countdown as infantry dodge.
+Under fire, suppressed rifles can screen themselves with smoke for seven
+seconds. Platoon cooldowns are 30 seconds for frags and 36 for smoke.
+
+BASE COMMAND
+Both sides start with 850 credits and earn 3 per second. Infantry capture
+orange depots (4 credits per second each). Contested depots pay nothing.
+Automatic building and recruitment are on by default. Engineers construct a
+150-credit power plant and 250-credit barracks at fixed pads near HQ. A second
+barracks allows two orders to train at once. These buildings are permanent.
+Manual orders take engineers off construction. Select them and press F to
+release them. Turning automation off stops new orders. Paid jobs continue.
+
+Press B to open or close the panel. Choose a lane with Send to, then click
+a unit to buy it. Auto selects the least reinforced lane. Queueing reserves
+credits and population immediately. New units deploy to their lane. Manual
+orders go ahead of waiting automatic orders. Refund last cancels the final
+order and disables automatic recruitment if that order was automatic.
+Automatic recruitment preserves 100 credits and prioritises missing roles.
+The population cap is 1,000. There is no ongoing upkeep.
+
+CONTROLS
+Left click or drag     Select blue squads
+Shift                  Add to selection
+Right click            Advance in formation and fight along the way
+1 / 2 / 3 / 4          North / centre / south / all
+F / R / Esc            Automatic command / refit / clear selection
+Space / Tab            Pause and issue orders / cycle 1x, 2x, 4x
+WASD or middle drag    Pan
+Q / E                  Rotate
+T / G                  Raise or lower view angle
+Wheel / Home           Zoom at cursor / reset view
+M / F11 / N            Toggle sound / fullscreen / restart immediately
+Close the window to quit.
+
+TUNING (source project only)
+Close the game. Back up balance.json, then change numeric values in a text
+editor. Use positive numbers, full JSON syntax and no comments. Keep troops
+at 0 for tanks. Armor is a damage multiplier, lower means tougher. Speed and
+range use world units. Reload and training times use seconds. Reopen to apply.
+The prototype uses a 20 Hz simulation with its own small-map tuning.
+Do not substitute the browser game's raw values without conversion.
+
+SCOPE
+This is a new Godot vertical slice, separate from HTML 0.40. Two maps, two
+armies and one victory ruleset. No Horde, multiplayer or saves yet. Squads use local steering and favour bridges.
+Kestrel trees are decorative. Ashfall rock spires block movement and direct fire. Units can overlap or pass through scenery.
+Soldiers are stylised models with simple group motion and squad-level damage.
+
+FILES
+ash.gd         Ashfall height field, obstacles, roads and routing
+supply.gd      Economy, construction and recruitment
+battle.gd      Simulation, unit logic, control and combat
+models.gd      Procedural low-poly geometry
+valley.gd      Camera, input and presentation
+command.gd     Command overlay
+audio.gd       Synthesised weapon audio
+test.gd        Headless simulation and controls checks

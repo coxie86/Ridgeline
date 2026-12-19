@@ -1,0 +1,193 @@
+extends RefCounted
+# Batch each model's parts by primitive. The same soldier mesh is shared by its squad.
+var batches={}
+var rng=RandomNumberGenerator.new()
+const TEAM=["279ad8","db5943"]
+const INK="273239"
+func part(p,size,col,kind=0,rot=0.0):
+ if not batches.has(kind):batches[kind]=[]
+ batches[kind].append([Transform3D(Basis(Vector3.UP,rot)*Basis.from_scale(size),p),Color(col).srgb_to_linear()])
+func box(x,y,z,w,h,d,col,a=0.0):
+ part(Vector3(x,y,z),Vector3(w,h,d),col,0,a)
+func flush(parent):
+ for k in batches:
+  var geo
+  if k==0:geo=BoxMesh.new()
+  else:
+   geo=CylinderMesh.new()
+   geo.radial_segments=7 if k==1 else 12
+   geo.rings=0
+   geo.height=1
+   geo.top_radius=0.05 if k==1 else 0.5
+   geo.bottom_radius=0.5
+  var mat=StandardMaterial3D.new()
+  mat.vertex_color_use_as_albedo=true
+  mat.vertex_color_is_srgb=true
+  mat.roughness=0.9
+  geo.material=mat
+  var mesh=MultiMesh.new()
+  mesh.transform_format=MultiMesh.TRANSFORM_3D
+  mesh.use_colors=true
+  mesh.mesh=geo
+  mesh.instance_count=batches[k].size()
+  for i in mesh.instance_count:
+   mesh.set_instance_transform(i,batches[k][i][0])
+   mesh.set_instance_color(i,batches[k][i][1])
+  var view=MultiMeshInstance3D.new()
+  view.multimesh=mesh
+  parent.add_child(view)
+ batches.clear()
+func wall(parent):
+ for i in 3:
+  box(0,.37,i*.92-.92,.65,.74,.88,"a8a291")
+  box(0,.8,i*.92-.92,.74,.14,.88,"c4bea2")
+ for z in [-1.38,1.38]:box(0,.44,z,.48,.88,.16,INK)
+ flush(parent)
+func headquarters(parent,s):
+ var col=TEAM[s]
+ box(0,.1,0,7,.2,8,"525b59")
+ box(0,1.1,0,4,2.1,5,"a5a894")
+ box(0,1.75,0,4.1,.5,5.1,INK)
+ box(0,2.18,0,4.4,.28,5.4,col)
+ box(0,2.5,0,2,.38,2,"606b65")
+ for z in [-3.2,3.2]:
+  box(0,.86,z,5,1.6,1.3,"647265")
+  for x in 8:box(x*.6-2.1,1.7,z,.16,.12,1.4,"a6ada0")
+ for y in [3,4,5]:
+  box(-1.6,y,2,.11,2,.11,INK)
+  box(-1.6,y,2,.4,.09,.4,"efc369")
+ box(-.58,5.6,2,2,1,.08,col)
+ box(2.08,.7,0,.2,1.4,2,INK)
+ flush(parent)
+func unit(u):
+ var root=Node3D.new()
+ var col=TEAM[u.side]
+ var suit="53634f" if not u.side else "715848"
+ if u.tank:
+  if u.k=="ART":box(2,1.8,0,5,.45,.45,"414144")
+  if u.k=="IFV":box(-1.1,1.6,0,1,.5,1.7,col)
+  if u.k=="HT":root.scale=Vector3.ONE*1.24
+  for z in [-.81,.81]:
+   box(0,.42,z,3.25,.81,.45,"192126")
+   for i in 8:box(-1.45+i*.41,.84,z,.31,.07,.45,"495152")
+  box(0,.78,0,3.15,.78,1.49,suit)
+  box(.9,1.19,0,.48,.06,1.48,col)
+  box(-.25,1.39,0,1.76,.62,1.35,col)
+  box(-.25,1.72,0,1.53,.1,1.22,suit)
+  box(1.7,1.48,0,2.7,.18,.18,INK)
+  box(2.92,1.48,0,.44,.27,.27,"11191f")
+  for i in 4:box(-1.45+i*.12,1.2,0,.07,.07,1.1,INK)
+  if u.k=="HT":
+   box(-.44,1.92,.3,.49,.34,.38,INK)
+   box(.09,2,.3,.84,.08,.1,INK)
+  flush(root)
+ else:
+  var sample=Node3D.new()
+  for z in [-.12,.12]:
+   box(0,.22,z,.22,.44,.18,INK)
+   box(.18,.69,z*2,.41,.17,.14,suit)
+  box(0,.63,0,.38,.52,.42,suit)
+  box(-.24,.63,0,.16,.47,.39,col)
+  box(.05,.99,0,.32,.31,.33,"be9570")
+  box(.18,1.02,0,.13,.11,.35,INK)
+  box(0,1.16,0,.48,.2,.44,"ffc052" if u.k=="ENG" else col)
+  box(.55,.79,.16,1.4 if u.k=="MG" else .85,.11,.11,INK)
+  if u.k=="MG":box(.52,.65,.15,.24,.28,.24,"1a2528")
+  if u.k=="MED":box(0,1.28,0,.42,.07,.42,"ffffff")
+  if u.k=="SNP":
+   box(.95,.79,.16,1.15,.085,.085,INK)
+   box(.44,.92,.16,.4,.12,.12,"11171a")
+  if u.k=="AT":box(.32,1.02,.29,1.36,.26,.24,"484c29")
+  if u.k=="MTR":
+   part(Vector3(.46,.45,-.25),Vector3(.29,1.0,.29),"222933",2)
+   box(.46,.12,-.25,.68,.16,.59,INK)
+  flush(sample)
+  for i in int(u.stats.troops):
+   var man=sample if i==0 else sample.duplicate()
+   man.position=Vector3(-floor(i/3.0)*.94+.68,0,(i%3-1)*.96)
+   root.add_child(man)
+ return root
+func landscape(parent,lanes):
+ rng.seed=402
+ box(0,-2,0,160,3,128,"61684e")
+ for side in [-1,1]:
+  box(side*42,-1,0,76,2,128,"909b60")
+  box(side*4.16,-.18,0,.68,.27,128,"b4aa78")
+ box(0,-.31,0,8,.18,128,"387f91")
+ for i in 240:
+  box(rng.randf_range(-3.7,3.7),-.212,rng.randf_range(-50,50),.06,.01,rng.randf_range(.25,2),"68abb1")
+ for i in 1150:
+  var x=rng.randf_range(7,62)*(-1 if i%2 else 1)
+  var z=rng.randf_range(-46,46)
+  part(Vector3(x,.002,z),Vector3(rng.randf_range(2,6),.005,rng.randf_range(1,4)),["899957","96a266","94a262","8b995e"][i%4],2,rng.randf()*3)
+ for i in 3300:
+  var x=rng.randf_range(5,64)*(-1 if i%2 else 1)
+  var z=rng.randf_range(-46,46)
+  box(x,.005,z,rng.randf_range(.3,2),.01,rng.randf_range(.15,.55),["849355","a4a86c","74864f"][i%3],rng.randf())
+ for y in lanes:
+  box(0,.03,y,113,.065,4.3,"ac996f")
+  box(0,.07,y,112,.03,3.4,"77796b")
+  for x in range(-54,55,3):box(x,.09,y,1.38,.02,.085,"e1cf9a")
+  box(0,.13,y,10,.2,5,"464e4e")
+  for j in 19:box(j*.51-4.58,.245,y,.47,.04,4.9,"928979")
+  for d in [-1,1]:
+   box(0,.45,y+d*2.48,10,.4,.18,"c6bc9c")
+   for x in [-4.6,4.6]:box(x,.68,y+d*2.48,.52,1,.48,INK)
+  box(0,2,y-2.67,.1,4,.1,INK)
+ for d in [-1,1]:
+  box(40*d,.023,0,3,.04,50,"b29e73")
+ for j in 2:
+  var d=1-2*j
+  for i in 150:
+   var z=rng.randf_range(-39,39)
+   if abs(z)<3 or abs(abs(z)-22)<3:continue
+   var p=Vector3(d*rng.randf_range(3.6,4.9),-.03,z)
+   part(p,Vector3(.68,.5,.78),["888571","acaa91","666955"][i%3],1,i)
+ for i in 90:
+  var edge=i%2
+  var x=rng.randf_range(-74,74) if edge else rng.randf_range(60,78)*(-1 if i%4 else 1)
+  var z=rng.randf_range(43,61)*(-1 if i%4==1 else 1) if edge else rng.randf_range(-46,46)
+  var h=rng.randf_range(5,20)
+  part(Vector3(x,h*.45,z),Vector3(23,h,21),["576859","667665","4a5e54"][i%3],1,i)
+  if h>14:part(Vector3(x,h*.81,z),Vector3(8,h*.31,7),"bdc5b8",1,i)
+ for i in 720:
+  var x=rng.randf_range(-62,62)
+  var z=rng.randf_range(-43,43)
+  if abs(x)<5 or abs(z)<5 or abs(abs(z)-22)<5 or abs(abs(x)-40)<4:continue
+  if abs(z)<33 and abs(x)<52 and sin(x*.38+z*.22)<.68:continue
+  var h=rng.randf_range(1.6,4.4)
+  box(x,.43,z,.22,.86,.22,"584334")
+  for j in 2:
+   part(Vector3(x,h*(.49+j*.27),z),Vector3(h*.57,h*.7,h*.57),["24483b","355f43","4c7347"][i%2+j],1,i)
+ for d in [-1,1]:
+  for y in [-11,11]:
+   for j in 3:
+    var x=d*(22+j*3)
+    box(x,.68,y,2.7,1.36,4.3,"c3b9a0")
+    box(x,1.46,y,2.9,.22,4.55,"535f60")
+    box(x,1.7,y+.98,1.2,.3,1.2,"818c88")
+    for z in [-1.3,0,1.3]:box(x+1.36,.86,y+z,.04,.51,.77,INK)
+ flush(parent)
+
+func supply_site(parent,index,side):
+ var trim=TEAM[side] if side>=0 else "e8ab44"
+ box(0,.10,0,5,.2,4.5,"454d4e")
+ if index<0:
+  for z in [-1,0,1]:
+   box(0,.76,z,3.8,1.15,.95,"ab642f" if z else "eac277")
+   for i in 7:box(i*.53-1.6,1.38,z,.09,.1,.93,"764832")
+  box(0,1.46,0,1.2,.06,3.1,trim)
+ elif index==0:
+  box(.75,.99,0,2.6,1.8,3.5,"535f5e")
+  for z in [-1,1]:
+   part(Vector3(-1,1.85,z),Vector3(1.35,3.4,1.35),"8c979d",2)
+   part(Vector3(-1,3,z),Vector3(1.4,.46,1.4),trim,2)
+   part(Vector3(-1,3.58,z),Vector3(1,.08,1),INK,2)
+  for j in 6:box(.85,1.98,j*.48-1.2,2.25,.22,.26,"efba5c")
+ else:
+  box(0,.9,0,4,1.6,3.8,"8b907d")
+  box(0,1.8,0,4.4,.26,4.1,trim)
+  for i in [-1,1]:
+   box(i*2,.8,0,.12,1.48,2.3,INK)
+   box(i,2,0,.6,.2,3.68,"38474c")
+ flush(parent)

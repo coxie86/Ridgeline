@@ -1,0 +1,759 @@
+extends RefCounted
+
+signal shot(a,b,gun)
+signal bunker(pos,side)
+signal hospital(p)
+signal lost(pos,tank)
+
+var cfg=JSON.parse_string(FileAccess.get_file_as_string("res://balance.json"))
+var army=[]
+var points=[]
+var walls=[]
+var bases=[]
+var scores=[0.0,0.0]
+var victor=-1
+var reason=""
+var clock=0.0
+var serial=0
+var supply=preload("res://supply.gd").new(cfg,army)
+var teams=[]
+var next_team=0
+var rounds=[]
+var smoke=[]
+var events={"ART":0,"MTR":0,"FRAG":0,"AT":0,"SMOKE":0,"SNP":0}
+var visibility_due=0.0
+var lanes=[-22.0,0.0,22.0]
+
+var ash
+var wounded=[]
+var vans=[]
+var hospitals=[]
+var reorg=0.0
+func _init(crater=false):
+ if crater:ash=preload("res://ash.gd").new()
+ for y in lanes:
+  points.append({"p":Vector2(0,y),"owner":-1,"cap":0.0,"busy":false})
+ if ash:
+  points.clear()
+  supply.depots.clear()
+  for a in ash.PLANTS:supply.depots.append({"p":ash.pos(a),"owner":-1,"cap":0.0,"busy":false,"depot":true})
+  for a in ash.NODES:
+   var p=ash.pos(a)
+   points.append({"p":p,"owner":-1,"cap":0.0,"busy":false})
+   for signum in [-1,1]:fort(p+Vector2(5,2 if points.size()%2 else -2)*signum,-1)
+ for s in 2:
+  var d=1-2*s
+  bases.append({"p":Vector2(-47*d,0),"hp":float(cfg.hq_health),"side":s})
+  for i in 3:
+   for j in (0 if ash else 2):
+    fort(Vector2(-12*d,lanes[i]+(4 if j else -4)),s)
+   var slot=0
+   for k in ["RIF","RIF","MG","ENG",["LT","HT","LT"][i]]:
+    spawn(s,i,k,slot)
+    slot+=1
+   var extra=spawn(s,i,["SNP","MTR","AT"][i],2)
+   extra.p=home_position(s,i)
+   if ash:
+    var addition=spawn(s,i,["IFV","MED","ART"][i],3)
+    addition.p=Vector2(-45*d,lanes[i]+4)
+ spot()
+
+func home_position(s,i):
+ return Vector2((2*s-1)*44,lanes[i]-3)
+
+func fort(p,s):
+ walls.append({"p":p,"side":s,"hp":220 if s<0 else 110})
+ bunker.emit(p,s)
+
+func spawn(s,i,k,slot):
+ var home=Vector2((2*s-1)*40,lanes[i])
+ var p=home+Vector2((1-2*s)*(6-slot*1.9),[0,-4,4,7,-7][slot])
+ var stats=cfg.units[k]
+ serial+=1
+ var u={"id":serial,"side":s,"lane":i,"k":k,"stats":stats,"tank":stats.troops==0,"slot":slot,"p":p,"home":home,"hp":100.0,"morale":100.0,"target":null,"cd":0.2*(serial%5),"mg":0.0,"still":0.0,"retreat":false,"wall":-1,"covered":false,"task":"Ready","dir":Vector2(1-2*s,0),"work":0.0,"moving":false,"incoming":0.0,"goal":p}
+ u.merge({"sup":0.0,"frag":0.0,"smoke_at":0.0,"reveal":0.0,"seen":false,"team":0,"sight":28.0 if k=="SNP" else (21.0 if u.tank else 16.0)})
+ u.merge({"path":[],"route_to":null,"mark":null,"casualties":0,"focus":null,"pack":0.0,"deployed":false})
+ army.append(u)
+ enlist(u)
+ return u
+
+func order(group,dest):
+ var i=0
+ for u in group:
+  u.wall=-1
+  u.work=0
+  u.mark=null
+  if dest==null:
+   u.target=null
+  else:
+   var offset=Vector2((floor(i/4.0)-floor((group.size()-1)/4.0)*0.5)*3.4,((i%4)-(min(4,group.size())-1)*0.5)*3.4)
+   u.target=(dest+offset).clamp(Vector2(-50,-31),Vector2(50,31))
+   u.lane=closest_lane(dest.y)
+  i+=1
+
+func closest_lane(y):
+ return clampi(roundi(y/22.0)+1,0,2)
+
+func move(u,g,dt):
+ u.goal=g
+ var delta=g-u.p
+ if delta.length()<0.25:return
+ if u.k=="MG" and u.deployed and u.task!="Evade":
+  u.pack=1.25
+  u.deployed=false
+ if u.pack>0 and u.task!="Evade":
+  u.task="Pack %.1f"%u.pack
+  return
+ if ash:
+  g=g.clamp(Vector2(-51,-32),Vector2(51,32))
+  var next=ash.steer(u,g)
+  var climb=ash.height(next)-ash.height(u.p)
+  var pace=(1.34 if ash.roads.has(u.p.round()) else 1.0)/(1+max(0,climb)*1.7)
+  if ash.shelter.has(u.p.round()):pace*=.73
+  u.dir=u.p.direction_to(next)
+  u.p=u.p.move_toward(next,dt*u.stats.speed*pace*(1-u.sup*.005))
+  u.moving=true
+  u.still=0
+  return
+ var bridge=closest_lane(u.p.y)
+ var bank=abs(u.p.x)<4.4
+ var wet=bank and abs(u.p.y-lanes[bridge])>2.4
+ if u.p.x*g.x<0 and not bank and abs(u.p.y-lanes[bridge])>1.9:
+  delta=Vector2(sign(u.p.x)*4.6,lanes[bridge])-u.p
+ var speed=u.stats.speed*(1.0 if u.retreat or u.task=="Evade" else 1.0-u.sup*.006)*(0.29 if wet else (1.3 if abs(u.p.y-lanes[bridge])<1.9 else 1.0))
+ u.dir=delta.normalized()
+ u.p+=u.dir*min(delta.length(),speed*dt)
+ u.moving=true
+ u.still=0.0
+
+func fire(u,t,secondary=false):
+ var gun="MG" if secondary else u.k
+ var power=1.5 if secondary else u.stats.damage
+ if secondary:u.mg=0.23
+ else:u.cd=u.stats.reload
+ if gun in ["MTR","AT","ART"]:
+  var scatter=Vector2.ZERO
+  if gun=="AT":scatter=Vector2.from_angle(clock*13)*pow(u.p.distance_to(t.p)/19,2)*2.8
+  launch(u,t.p+scatter,gun,power)
+  return
+ if gun=="SNP":
+  events.SNP+=1
+  u.reveal=clock+2.6
+ if u.side==0 or u.seen:shot.emit(u.p,t.p,gun)
+ if not t.has("k"):
+  t.hp=max(0,t.hp-power)
+  if t.hp<=0:
+   victor=u.side
+   reason="Headquarters destroyed"
+  return
+ var dmg=power*protection(u.p,t)
+ if t.wall>=0 and t.covered:walls[t.wall].hp-=power*.28
+ if t.tank:dmg*=t.stats.armor*(1.0 if u.tank and not secondary else 0.16)
+ elif gun in ["LT","HT"]:dmg*=0.53
+ t.hp=max(0,t.hp-dmg)
+ t.morale-=dmg*(0.45 if t.tank else (1.65 if t.k=="ENG" else 1.12))+(1.1 if gun=="MG" and not t.tank else 0)
+ t.incoming=2.2
+ if not t.tank:
+  t.sup=min(100,t.sup+(9 if gun=="MG" else 4)*(0.48 if t.covered else 1.0))
+  t.morale=max(0,t.morale-dmg*.24*(0.5 if t.covered else 1.0))
+
+func think(u,dt):
+ u.pack=max(0,u.pack-dt)
+ if u.wall>=0 and walls[u.wall].hp<=0:
+  u.wall=-1
+  u.covered=false
+ u.sup=max(0,u.sup-dt*(9 if u.incoming<=0 else 3))
+ u.cd-=dt*(1-u.sup*.005)
+ u.mg-=dt
+ u.still+=dt
+ u.incoming-=dt
+ u.moving=false
+ var s=u.side
+ var d=1-2*s
+ var p=points[u.lane]
+ if ash and u.target==null:
+  var alt=points[3 if u.lane==1 else 4]
+  if (u.lane==1 or u.lane==2) and (u.slot==1 or (p.owner==s and alt.owner!=s)):p=alt
+ if s==0 and u.target==null:
+  var value=1
+  for obj in points+supply.depots:
+   var priority=priorities.get(obj.p,1)
+   if priority>value and (priority>=4 or closest_lane(obj.p.y)==u.lane):
+    value=priority
+    p=obj
+ var h=bases[1-s]
+ if u.k=="MG" and u.mark!=null:u.dir=u.p.direction_to(u.mark)
+ if u.k=="SNP" and (u.hp<aid_limit(u) or u.seen) and u.task!="Refit":u.retreat=true
+ if u.k=="SNP":
+  u.sight=28.0
+  u.stats=cfg.units.SNP
+  for a in posts:
+   if a.i==2 and a.side==s and a.progress>=1 and a.hp>0 and a.p.distance_to(u.p)<1.8:
+    u.sight=38.0
+    u.stats=cfg.units.SNP.duplicate()
+    u.stats.range=32
+ if u.hp<(32 if u.tank else (46 if u.k=="ENG" else 24)) or u.morale<(12 if s else [24,12,9,6,2][priorities.get(p.p,1)]):u.retreat=true
+ if u.retreat:
+  u.wall=-1
+  u.covered=false
+  u.work=0
+  u.task="Rally"
+  var rally=bases[s].p+Vector2(3*d,(u.lane-1)*3+u.slot*0.6)
+  move(u,rally,dt)
+  if u.p.distance_to(rally)<0.6:
+   u.task="Refit"
+   u.hp=max(u.hp,min(aid_limit(u),u.hp+dt*9))
+   u.morale=min(100,u.morale+dt*12)
+   if u.hp>=aid_limit(u) and u.morale>=100:u.retreat=false
+  return
+ if evade(u,dt):return
+ if u.k=="MED":
+  medic(u,dt)
+  return
+ if u.k=="RIF" and u.target==null and u.incoming<=0 and u.work<=0:
+  for w in walls:
+   if w.hp<=0 and w.side==s and w.p.distance_to(u.p)<2.5:
+    w.hp=65
+    break
+ if u.k=="RIF" and u.smoke_at<=clock and u.sup>=32 and u.incoming>0:
+  var center=u.p+Vector2(2*d,0)
+  if not smoke.any(func(cl):return cl.p.distance_to(center)<5):
+   smoke.append({"p":center,"until":clock+7})
+   events.SMOKE+=1
+   for a in army:
+    if a.team==u.team:a.smoke_at=clock+36
+   visibility_due=0
+ if u.sup>=75 and not u.tank:
+  u.task="Pinned"
+  u.morale=max(0,u.morale-4*dt)
+  return
+ var enemy=null
+ var soft=null
+ var best=INF
+ var grenade=null
+ var closest=INF
+ for v in army:
+  if v.side==s or v.hp<=0:continue
+  var r=u.p.distance_to(v.p)
+  if not v.seen:continue
+  closest=min(closest,r)
+  if r>u.stats.range:continue
+  if u.k in ["MTR","ART"]:
+   if r<10:continue
+  elif blocked(u.p,v.p):continue
+  if u.k=="MG" and u.mark!=null and u.dir.dot(u.p.direction_to(v.p))<cos(.65):continue
+  if u.k=="SNP" and v.tank:continue
+  if u.k=="AT" and not v.tank and not (v.covered and (v.k in ["MG","MTR"] or v.wall>=0)):continue
+  if u.k=="RIF" and not v.tank and not v.retreat and r<=10 and (grenade==null or v.k=="MG"):grenade=v
+  if not v.tank and r<14:soft=v
+  var cost=r+(8 if v.retreat else 0)-(11 if u.tank and v.tank else 0)
+  if u.k in ["SNP","MTR"] and v.k in ["MTR","MG","AT"]:cost-=30
+  if u.k=="AT" and v.tank:cost-=50
+  if u.k=="MTR" and army.any(func(a):return a.team==u.team and a.k=="MG" and a.focus==v.id):cost-=40
+  if cost<best:
+   best=cost
+   enemy=v
+ u.focus=enemy.id if enemy!=null else null
+ if grenade!=null and u.frag<=clock and (grenade.k=="MG" or not army.any(func(v):return v.side!=s and v.seen and v.k=="MG" and v.p.distance_to(u.p)<16 and not v.retreat)):
+  launch(u,grenade.p,"FRAG",48)
+  for a in army:
+   if a.team==u.team:a.frag=clock+30
+ if u.k=="HT" and soft!=null and u.mg<=0:fire(u,soft,true)
+ if enemy==null and u.k=="AT":
+  for a in posts:
+   if a.side!=s and a.hp>0 and a.progress>=1 and a.i in [1,2,3,4] and u.p.distance_to(a.p)<u.stats.range and not blocked(u.p,a.p):
+    enemy=a
+    break
+ if enemy==null and u.k!="SNP" and u.p.distance_to(h.p)<u.stats.range:
+  if u.k in ["ART","MTR"]:
+   if u.p.distance_to(h.p)>=10 and visible_at(h.p,s):enemy=h
+  elif not blocked(u.p,h.p) and (u.k!="MG" or u.mark==null or u.dir.dot(u.p.direction_to(h.p))>=cos(.65)):enemy=h
+ if u.k in ["MTR","ART"]:
+  if u.mark!=null:
+   if u.p.distance_to(u.mark)>=10 and u.p.distance_to(u.mark)<=u.stats.range:enemy={"p":u.mark}
+   else:enemy=null
+  mortar(u,enemy,closest,dt)
+  return
+ if u.k=="MG" and u.mark!=null:
+  u.task="Overwatch"
+  if u.still>=2.2 and u.pack<=0:
+   u.deployed=true
+   if u.cd<=0 and enemy!=null:fire(u,enemy)
+  else:u.task="Set %.1f"%max(0,2.2-u.still)
+  return
+ if u.k=="ENG" and enemy==null and u.incoming<=0:
+  for w in walls:
+   if w.side==-1 and w.hp<=0 and w.p.distance_to(u.p)<2.5:
+    w.hp=150
+    break
+  var site=supply.work(u,dt)
+  if site!=null:
+   u.wall=-1
+   u.covered=false
+   u.work=0
+   u.task="Build %d%%"%int(site.progress*100)
+   if u.p.distance_to(site.p)>1.35:move(u,site.p,dt)
+   return
+  if u.target==null and work_post(u,dt):return
+ var g=u.target
+ var held=p.owner==s and not p.busy
+ if g==null:
+  g=p.p+Vector2(-d*[1,2,8,6,6][u.slot],[0,1.6,3,-3,-2][u.slot])
+  if held and (u.tank or u.slot==1):
+   g=h.p
+  if u.k=="RIF" and u.slot==1 and u.lane!=1:
+   var depot=supply.depots[(s+ (4 if u.lane==2 else 0)) if ash else (s*2+int(u.lane==2))]
+   if depot.owner!=s and (u.p.x*d < -14 or depot.busy):g=depot.p
+  if u.k=="SNP":
+   g=p.p+Vector2(-d*7,5)
+   for a in posts:
+    if a.i==2 and a.side==s and a.progress>=1 and a.hp>0 and a.p.distance_to(g)<20:g=a.p
+  if u.tank and not held:
+   var lead=-40
+   for a in army:
+    if a.side==s and a.lane==u.lane and a.k=="RIF" and not a.retreat:lead=max(lead,a.p.x*d)
+   g.x=min(g.x*d,lead-4)*d
+  if u.k=="ENG" and not held:
+   for a in army:
+    if a.side==s and a.lane==u.lane and a.k=="MG" and a.deployed and not a.covered:
+     g=a.p+Vector2(-d,0)
+     if g.distance_to(u.p)<1.5 and not walls.any(func(w):return w.hp>0 and w.p.distance_to(g)<3):
+      u.work+=dt
+      if u.work>=4:
+       fort(g,s)
+       u.work=0
+      return
+  if u.k=="RIF" and u.slot==1 and ash and held:
+   var near=30
+   for depot in supply.depots:
+    if depot.owner!=s and u.p.distance_to(depot.p)<near:
+     g=depot.p
+     near=u.p.distance_to(g)
+  if held and u.k=="ENG":
+   var post=p.p+Vector2(-7*d,-3)
+   if supply.auto_build[s] and supply.cash[s]>=250 and not hospitals.any(func(a):return a.side==s):
+    var clinic=p.p+Vector2(-13*d,0)
+    if passable(clinic):
+     g=clinic
+     if u.p.distance_to(g)<1.4 and u.incoming<=0:
+      u.work+=dt
+      u.task="Hospital"
+      if u.work>=6:
+       supply.cash[s]-=250
+       hospitals.append({"p":clinic,"side":s})
+       hospital.emit(clinic)
+       u.work=0
+      return
+     move(u,g,dt)
+     return
+   var exists=false
+   for w in walls:
+    if w.hp>0 and w.p.distance_to(post)<2:exists=true
+   if not exists:
+    g=post
+    if u.incoming<=0 and u.p.distance_to(post)<0.8:
+     u.work+=dt
+     u.task="Build %d%%"%int(u.work*20)
+     if u.work>=5:
+      fort(post,s)
+      u.work=0
+     return
+   else:g=post
+ u.task="Advance" if u.p.distance_to(g)>0.4 else "Hold"
+ if enemy==null and not u.tank and u.target!=null:
+  for i in walls.size():
+   if walls[i].hp>0 and walls[i].p.distance_to(u.target)<1.8:
+    u.wall=i
+    g=walls[i].p
+    break
+ if enemy!=null:
+  if not u.tank and u.wall<0:
+   var reach=6.0
+   for i in walls.size():
+    var w=walls[i]
+    if w.hp<=0 or blocked(w.p,enemy.p):continue
+    if w.p.distance_to(enemy.p)>u.stats.range-0.4 or w.p.distance_to(u.p)>reach:continue
+    if army.any(func(a):return a.wall==i):continue
+    reach=u.p.distance_to(w.p)
+    u.wall=i
+  if ash and u.wall<0 and not u.tank and not ash.shelter.has(u.p.round()):
+   for i in 12:
+    var q=(u.p+Vector2.from_angle(i*2.4)*(2+i%3)).round()
+    if ash.shelter.has(q) and q.distance_to(enemy.p)<u.stats.range and not blocked(q,enemy.p):
+     g=q
+     break
+  if u.wall>=0 and walls[u.wall].p.distance_to(enemy.p)>u.stats.range:u.wall=-1
+  if u.k=="ENG" and held and u.incoming<=0 and u.target==null:
+   u.wall=-1
+  else:
+   if u.wall>=0:g=walls[u.wall].p
+   elif not ash or not ash.shelter.has(g.round()) or u.p.distance_to(g)>5:g=u.p
+  u.task="Cover" if u.wall>=0 else "Engage"
+  u.dir=u.p.direction_to(enemy.p)
+ elif u.incoming>0:
+  u.wall=-1
+  g=u.p-Vector2(3*d,0)
+  u.task="Fall back"
+ else:
+  if u.target==null or u.wall<0 or g!=walls[u.wall].p:u.wall=-1
+  u.morale=min(100,u.morale+dt*3)
+ g=g.clamp(Vector2(-51,-32),Vector2(51,32))
+ move(u,g,dt)
+ u.covered=u.wall>=0 and u.p.distance_to(g)<0.6
+ if ash and not u.tank and ash.shelter.has(u.p.round()):u.covered=true
+ if enemy!=null:
+  if u.k=="MG" and u.still<(0.8 if u.covered else 2.2):
+   u.task="Set %.1f"%((.8 if u.covered else 2.2)-u.still)
+  elif u.cd<=0 and enemy.hp>0 and u.pack<=0:
+   if u.k=="MG":u.deployed=true
+   fire(u,enemy)
+
+func step(dt):
+ if victor>=0:return
+ clock+=dt
+ supply.update(self,dt)
+ if clock>=reorg:
+  reorg=clock+2
+  for side in 2:
+   if not supply.auto_build[side] or supply.cash[side]<470 or supply.online(side)<1:continue
+   for site in points:
+    if site.owner!=side or site.busy or posts.any(func(a):return a.side==side and a.hp>0 and a.p.distance_to(site.p)<11):continue
+    var type=[1,2,3,0,4][points.find(site)]
+    construct(site.p+Vector2((side*2-1)*8,4),side,type)
+    break
+  for a in army:
+   if a.k!="AT":continue
+   var attached=teams.any(func(t):return t.id==a.team and t.role=="Armour")
+   if attached!=has_armour(a):
+    disband(a)
+    enlist(a)
+ resolve()
+ if victor>=0:return
+ if clock>=visibility_due:spot()
+ fixed_step(dt)
+ for u in army:
+  if u.hp>0:think(u,dt)
+  if victor>=0:return
+ # Local avoidance keeps the bridge approach clear for following squads.
+ for u in army:
+  if u.retreat or u.hp<=0:continue
+  for v in army:
+   if v.id>=u.id or u.side!=v.side or v.retreat:continue
+   var spacing=3.5 if u.tank or v.tank else 2.75
+   var delta=u.p-v.p
+   if delta.length_squared()>=spacing*spacing:continue
+   var push=(delta.normalized() if delta.length()>0 else Vector2.UP)*min(dt*2.2,(spacing-delta.length())*.5)
+   if not u.covered and u.work<=0 and passable(u.p+push):u.p+=push
+   if not v.covered and v.work<=0 and passable(v.p-push):v.p-=push
+ medical_step(dt)
+ for u in army.duplicate():
+  if u.hp>0:continue
+  lost.emit(u.p,u.tank)
+  army.erase(u)
+  disband(u)
+ for p in points+supply.depots:
+  var count=[0,0]
+  for u in army:
+   if not u.tank and not u.retreat and u.p.distance_to(p.p)<4.2:count[u.side]+=1
+  p.busy=count[0]>0 and count[1]>0
+  if p.busy:continue
+  p.cap=clampf(p.cap+sign(count[0]-count[1])*dt/6,-1,1)
+  if abs(p.cap)>=1:p.owner=0 if p.cap>0 else 1
+  elif (p.owner==0 and p.cap<=0) or (p.owner==1 and p.cap>=0):p.owner=-1
+  if p.owner>=0 and not p.has("depot"):
+   scores[p.owner]+=dt
+   if scores[p.owner]>=cfg.victory_points:
+    victor=p.owner
+    reason="Control target reached"
+    return
+
+# Platoons keep their identity on redeployment. New squads fill a compatible
+# formation at their destination, and depleted formations consolidate.
+func has_armour(u):
+ return army.any(func(v):return v.side==u.side and v.lane==u.lane and v.k in ["LT","HT","IFV"] and v.hp>0)
+
+func enlist(u):
+ var role="Assault"
+ if u.k=="AT" and has_armour(u):role="Armour"
+ elif u.k in ["MG","MTR","ART","AT"]:role="Heavy weapons"
+ elif u.tank or u.k=="AT":role="Armour"
+ elif u.k in ["ENG","MED"]:role="Support"
+ var group=null
+ for t in teams:
+  if t.side==u.side and t.role==role and t.members.size()<t.limit and t.members[0].lane==u.lane:
+   group=t
+   break
+ if group==null:
+  next_team+=1
+  group={"id":next_team,"side":u.side,"role":role,"members":[],"limit":7 if role=="Assault" else (3 if role=="Armour" else 5)}
+  teams.append(group)
+ u.team=group.id
+ group.members.append(u)
+
+func disband(u):
+ for t in teams.duplicate():
+  if t.id!=u.team:continue
+  t.members.erase(u)
+  if t.members.is_empty():
+   teams.erase(t)
+   return
+  if t.members.any(func(v):return v.target!=null):return
+  for other in teams:
+   if other.id==t.id or other.role!=t.role or t.side!=other.side:continue
+   if other.members.size()+t.members.size()>other.limit:continue
+   if other.members[0].lane!=t.members[0].lane or other.members.any(func(v):return v.target!=null):continue
+   for a in t.members:
+    a.team=other.id
+    other.members.append(a)
+   teams.erase(t)
+   return
+
+func blocked(a,b):
+ if ash and ash.occluded(a,b):return true
+ for cl in smoke:
+  if a.distance_squared_to(b)<4:continue
+  if Geometry2D.get_closest_point_to_segment(cl.p,a,b).distance_squared_to(cl.p)<10.24:return true
+ return false
+
+func visible_at(p,s=0,limit=100):
+ var h=bases[s].p
+ if p.distance_squared_to(h)<min(12,limit)**2 and not blocked(h,p):return true
+ for u in army:
+  if u.side!=s or u.hp<=0 or u.retreat:continue
+  if u.p.distance_squared_to(p)<min(limit,u.sight)**2 and not blocked(u.p,p):return true
+ return false
+
+func spot():
+ visibility_due=clock+.15
+ for u in army:
+  var limit=100
+  if u.k=="SNP":limit=14 if clock<u.reveal else 7
+  u.seen=visible_at(u.p,1-u.side,limit)
+
+func launch(u,p,k,power):
+ var delay={"ART":3.2,"AT":.55,"MTR":2.4,"FRAG":2.8}[k]
+ rounds.append({"start":u.p,"p":p,"k":k,"side":u.side,"power":power,"time":clock,"end":clock+delay,"radius":{"ART":5.5,"AT":2.6,"MTR":4.2,"FRAG":3.5}[k]})
+ events[k]+=1
+
+func evade(u,dt):
+ if u.tank:return false
+ for r in rounds:
+  if r.k!="FRAG" or r.side==u.side or u.p.distance_to(r.p)>r.radius+1.1:continue
+  var away=r.p.direction_to(u.p)
+  if away==Vector2.ZERO:away=Vector2(u.side*2-1,0)
+  u.task="Evade"
+  u.covered=false
+  u.wall=-1
+  move(u,(r.p+away*6).clamp(Vector2(-51,-32),Vector2(51,32)),dt)
+  return true
+ return false
+
+func resolve():
+ while smoke.size()>0 and smoke[0].until<=clock:smoke.pop_front()
+ for r in rounds.duplicate():
+  if clock<r.end:continue
+  rounds.erase(r)
+  if r.k!="AT":
+   scars.append(r.p)
+   if ash:ash.shelter[r.p.round()]=true
+  for a in posts:
+   if a.p.distance_to(r.p)<r.radius:a.hp-=r.power
+  for w in walls:
+   if w.p.distance_to(r.p)<r.radius:w.hp-=r.power*1.7
+  if visible_at(r.p):shot.emit(r.p,r.p,"wreck")
+  for v in army:
+   if v.side==r.side:continue
+   var d=r.p.distance_to(v.p)
+   if d>r.radius:continue
+   var f=1.0-.65*d/r.radius
+   var dmg=r.power*f*(.68 if v.covered else 1.0)
+   if v.tank:dmg*=v.stats.armor*(1.0 if r.k=="AT" else .35)
+   v.hp=max(0,v.hp-dmg)
+   v.morale-=f*(7 if v.tank else 40)
+   v.sup=min(100,v.sup+f*(0 if v.tank else 50))
+   v.incoming=2
+  var h=bases[1-r.side]
+  if r.k!="FRAG" and r.p.distance_to(h.p)<r.radius:
+   h.hp=max(0,h.hp-r.power)
+   if h.hp<=0:
+    victor=r.side
+    reason="Headquarters destroyed"
+    return
+
+func mortar(u,enemy,closest,dt):
+ var d=1-2*u.side
+ var front=-40.0
+ for v in army:
+  if v.side==u.side and v.lane==u.lane and not v.retreat and v.k in ["RIF","LT","HT"]:
+   front=max(front,v.p.x*d)
+ var y=lanes[u.lane]
+ var x=max(-42,front-(23 if u.k=="ART" else 15))
+ if u.target!=null:
+  x=min(x,d*u.target.x)
+  y=u.target.y
+ if u.mark!=null and enemy!=null and closest>=14 and u.incoming<=0:
+  u.task="Fire mission"
+  u.dir=u.p.direction_to(u.mark)
+  if u.still>(1.8 if u.k=="ART" else .65) and u.cd<=0:fire(u,enemy)
+  return
+ if closest<14 or u.incoming>0:
+  x=max(-46,u.p.x*d-6)
+  u.task="Displace"
+ elif enemy!=null and u.p.x*d<=front-8:
+  u.task="Reload" if u.cd>0 else "Bombard"
+  u.dir=u.p.direction_to(enemy.p)
+  if u.still>(1.8 if u.k=="ART" else .65) and u.cd<=0:fire(u,enemy)
+  return
+ else:u.task="Support"
+ move(u,Vector2(x*d,y),dt)
+
+func passable(p):
+ return not ash or (ash.grid.is_in_boundsv(Vector2i(p.round())) and not ash.grid.is_point_solid(Vector2i(p.round())))
+func protection(a,t):
+ if t.tank:return 1.0
+ if t.covered and t.wall>=0:return .4
+ if ash:
+  var rise=ash.height(t.p)-ash.height(a)
+  if ash.shelter.has(t.p.round()):return .58 if rise>-.9 else .8
+  if rise>1:return .78
+ return .45 if t.covered else 1.0
+
+func medic(u,dt):
+ var best=null
+ var score=INF
+ for w in wounded:
+  if w.side!=u.side or w.stable or u.sup>=35 or w.helper not in [0,u.id]:continue
+  if army.any(func(v):return v.side!=u.side and v.p.distance_to(w.p)<5):continue
+  var dist=u.p.distance_to(w.p)
+  if dist<32 and dist+w.left*.3<score:
+   score=dist+w.left*.3
+   best=w
+ for w in wounded:
+  if w.helper==u.id and w!=best:w.helper=0
+ if best!=null:
+  best.helper=u.id
+  u.task="Rescue"
+  if u.p.distance_to(best.p)>1.5:move(u,best.p,dt)
+  else:
+   u.task="Stabilise"
+   best.progress+=dt
+   if best.progress>=3:best.stable=true
+  return
+ u.task="Stand by"
+ var d=1-2*u.side
+ var front=-32
+ for v in army:
+  if v.side==u.side and v.k=="RIF" and not v.retreat:front=max(front,v.p.x*d)
+ move(u,u.target if u.target!=null else Vector2((front-10)*d,lanes[u.lane]),dt)
+
+func medical_step(dt):
+ for u in army:
+  if u.tank:continue
+  var fallen=int((100-u.hp)*u.stats.troops/100)
+  while u.casualties<fallen:
+   u.casualties+=1
+   if (u.id+u.casualties)%2:continue
+   wounded.append({"side":u.side,"p":u.p,"unit":u.id,"left":40.0,"stable":false,"progress":0.0,"helper":0})
+  u.casualties=fallen
+ for w in wounded.duplicate():
+  if not w.stable:
+   w.left-=dt
+   if w.left<=0:wounded.erase(w)
+   elif w.helper and not army.any(func(u):return u.id==w.helper and not u.retreat and u.hp>0):w.helper=0
+   continue
+  if vans.any(func(v):return v.patients.has(w)):continue
+  var shared=false
+  for v in vans:
+   if not v.loaded and v.patient.side==w.side and v.patients.size()<4 and v.patient.p.distance_to(w.p)<3:
+    v.patients.append(w)
+    shared=true
+    break
+  if shared:continue
+  var origin=bases[w.side].p
+  for h in hospitals:
+   if h.side==w.side and h.p.distance_to(w.p)<origin.distance_to(w.p):origin=h.p
+  vans.append({"patients":[w],"p":origin,"origin":origin,"patient":w,"loaded":false,"path":[],"route_to":null})
+ for v in vans.duplicate():
+  var w=v.patient
+  var dest=v.origin if v.loaded else w.p
+  v.p=v.p.move_toward(ash.steer(v,dest) if ash else dest,dt*8)
+  if v.p.distance_to(dest)>1:continue
+  if not v.loaded:
+   v.loaded=true
+   for patient in v.patients:wounded.erase(patient)
+  else:
+   vans.erase(v)
+   for a in army:
+    for patient in v.patients:
+     if a.id==patient.unit and a.hp>0:
+      a.hp=min(aid_limit(a),a.hp+100.0/a.stats.troops)
+      a.morale=min(100,a.morale+4)
+
+const WORKS=["Mine","Heavy MG","Tower","Missile pod","Battery","Bunker"]
+const COST=[45,220,150,320,480,200]
+const REACH=[2,16,23,22,56,0]
+var posts=[]
+var scars=[]
+var priorities={}
+func construct(p,s,i):
+ if not passable(p) or abs(p.x)>50 or abs(p.y)>31:return "Outside build area"
+ if supply.cash[s]<COST[i]:return "Insufficient credits"
+ for a in points+supply.depots+posts:
+  if a.p.distance_to(p)<(4.5 if a.has("cap") else 2):return "Choose open ground"
+ supply.cash[s]-=COST[i]
+ posts.append({"side":s,"p":p,"i":i,"hp":135,"progress":0.0,"cd":0.0,"worker":0,"k":"MG","stats":cfg.units.MG,"tank":false,"seen":false})
+ return "Queued "+WORKS[i]
+
+func work_post(u,dt):
+ for a in posts:
+  if a.hp<=0 or a.side!=u.side or a.progress>=1 or a.worker not in [0,u.id]:continue
+  a.worker=u.id
+  u.task=WORKS[a.i]
+  if u.p.distance_to(a.p)>1.6:move(u,a.p,dt)
+  else:
+   a.progress+=dt/6
+   if a.progress>=1 and a.i==5:fort(a.p,u.side)
+  return true
+ return false
+
+func fixed_step(dt):
+ for a in posts:
+  if a.hp<=0:continue
+  if a.progress<1:
+   if a.worker and not army.any(func(u):return u.id==a.worker and u.hp>0 and not u.retreat and u.target==null):a.worker=0
+   continue
+  if a.i in [2,5]:continue
+  a.cd-=dt
+  if a.cd>0:continue
+  a.cd=.3
+  a.seen=visible_at(a.p,1-a.side)
+  for v in army:
+   if v.side==a.side or v.hp<=0:continue
+   var r=a.p.distance_to(v.p)
+   if r>REACH[a.i] or (a.i!=0 and not v.seen):continue
+   if a.i in [1,3] and blocked(a.p,v.p):continue
+   if a.i==0:
+    a.hp=0
+    launch(a,a.p,"FRAG",85)
+    rounds.back().end=clock+.05
+   elif a.i==1:fire(a,v)
+   elif a.i==3:
+    if not v.tank:continue
+    launch(a,v.p,"AT",60)
+    a.cd=6
+   elif a.i==4:
+    if r<13:continue
+    launch(a,v.p,"ART",65)
+    a.cd=16
+   break
+
+func aid_limit(u):
+ if u.tank:return 100
+ var missing=0
+ for w in wounded:
+  if w.unit==u.id:missing+=1
+ for a in vans:
+  if a.loaded:
+   for w in a.patients:
+    if w.unit==u.id:missing+=1
+ return max(1,100-100.0*missing/u.stats.troops)
