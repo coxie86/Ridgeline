@@ -75,6 +75,8 @@ func run():
  a.sup=50
  a.incoming=2
  tactics.think(a,.05)
+ tactics.clock=tactics.rounds.back().end
+ tactics.resolve()
  tactics.spot()
  check(tactics.events.SMOKE==1 and not foe.seen,"smoke blocks contact")
  var field=load("res://battle.gd").new(true)

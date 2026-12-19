@@ -278,9 +278,8 @@ func think(u,dt):
     break
  if (s==1 or not reserve_grenades) and u.k=="RIF" and u.smoke_at<=clock and u.sup>=32 and u.incoming>0:
   var center=u.p+Vector2(2*d,0)
-  if not smoke.any(func(cl):return cl.p.distance_to(center)<5):
-   smoke.append({"p":center,"until":clock+7})
-   events.SMOKE+=1
+  if not smoke.any(func(cl):return cl.p.distance_to(center)<5) and not rounds.any(func(r):return r.k=="SMOKE" and r.p.distance_to(center)<5):
+   launch(u,center,"SMOKE",0)
    for a in army:
     if a.team==u.team:a.smoke_at=clock+36
    visibility_due=0
@@ -611,9 +610,55 @@ func spot():
   if u.k=="SNP":limit=14 if clock<u.reveal else 7
   u.seen=visible_at(u.p,1-u.side,limit)
 
+# Flight is evaluated in world space. Only launch, landing and collision
+# sample the ground. Time is in simulation seconds, including at fast speed.
+func surface(p):
+ if ash:return ash.height(p)
+ return .26 if abs(p.x)<5 and abs(p.y-lanes[closest_lane(p.y)])<2.5 else 0.0
+
+func flight_position(r,elapsed):
+ var t=clampf(elapsed/r.flight,0,1)
+ return r.origin.lerp(r.impact,t)+Vector3.UP*(4*r.lift*t*(1-t))
+
 func launch(u,p,k,power):
- var delay={"ART":3.2,"AT":.55,"MTR":2.4,"FRAG":2.8}[k]
- rounds.append({"start":u.p,"p":p,"k":k,"side":u.side,"power":power,"time":clock,"end":clock+delay,"radius":{"ART":5.5,"AT":2.6,"MTR":4.2,"FRAG":3.5}[k]})
+ var mine=k=="FRAG" and u.get("i",-1)==0
+ var dist=u.p.distance_to(p)
+ var muzzle={"AT":2.45 if u.has("i") else 1.02,"ART":4.15 if u.has("i") else 1.88,"MTR":1.0,"FRAG":0 if mine else 1.0,"SMOKE":1.0}[k]
+ var origin=Vector3(u.p.x,surface(u.p)+muzzle,u.p.y)
+ var impact=Vector3(p.x,surface(p)+(.65 if k=="AT" else .06),p.y)
+ # Scaled gravity. Mortars take a steeper arc than guns at equal range.
+ var lift=max(1.0,dist*.23)
+ if k=="ART":lift=max(3.0,dist*.22)
+ if k=="MTR":lift=max(4.0,dist*.48)
+ if k=="AT":lift=min(.34,dist*dist*.00035)
+ if mine:lift=0.0
+ var duration=sqrt(8.0*lift/24.0)
+ if k=="AT":duration=max(.09,origin.distance_to(impact)/45.0)
+ if mine:duration=.05
+ var r={"start":u.p,"p":p,"k":k,"side":u.side,"power":power,"time":clock,
+  "origin":origin,"impact":impact,"flight":duration,"lift":lift,
+  "radius":{"ART":5.5,"AT":2.6,"MTR":4.2,"FRAG":3.5,"SMOKE":0}[k]}
+ if ash and not mine:
+  # Truncate the same parabola at first terrain contact, preserving velocity.
+  var steps=ceili(dist*4)
+  for j in range(1,steps):
+   var t=float(j)/steps
+   var q=flight_position(r,duration*t)
+   var xy=Vector2(q.x,q.z)
+   if q.y>surface(xy):continue
+   var low=float(j-1)/steps
+   for iteration in 9:
+    var mid=(low+t)*.5
+    var point=flight_position(r,duration*mid)
+    if point.y>surface(Vector2(point.x,point.z)):low=mid
+    else:t=mid
+   r.impact=flight_position(r,duration*t)
+   r.p=Vector2(r.impact.x,r.impact.z)
+   r.flight*=t
+   r.lift*=t*t
+   break
+ r.end=clock+(2.8 if k=="FRAG" and not mine else r.flight)
+ rounds.append(r)
  events[k]+=1
 
 func evade(u,dt):
@@ -634,6 +679,10 @@ func resolve():
  for r in rounds.duplicate():
   if clock<r.end:continue
   rounds.erase(r)
+  if r.k=="SMOKE":
+   smoke.append({"p":r.p,"until":clock+7})
+   visibility_due=0
+   continue
   if r.k!="AT":
    scars.append(r.p)
    if ash:ash.shelter[r.p.round()]=true
@@ -835,7 +884,6 @@ func fixed_step(dt):
    if a.i==0:
     a.hp=0
     launch(a,a.p,"FRAG",85)
-    rounds.back().end=clock+.05
    elif a.i==1:fire(a,v)
    elif a.i==3:
     if not v.tank:continue
@@ -888,12 +936,11 @@ func ability(u,action,p):
     if a.team==u.team:a.frag=clock+30
    return "Frag thrown"
   if clock<u.smoke_at:return "Smoke recharging"
-  smoke.append({"p":p,"until":clock+7})
-  events.SMOKE+=1
+  launch(u,p,"SMOKE",0)
   visibility_due=0
   for a in army:
    if a.team==u.team:a.smoke_at=clock+36
-  return "Smoke deployed"
+  return "Smoke thrown"
  if action==63 and u.k in ["MG","MTR","ART"]:
   if u.k!="MG" and (dist<10 or dist>u.stats.range):return "Choose a point between the range rings"
   order([u],u.p)

@@ -125,7 +125,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.10.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.11.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -268,27 +268,28 @@ func tactical(b):
    var r=Vector2.from_angle(i*2.4+b.clock*.23)*(i%5)*.58
    draw_circle(game.screen(cl.p+r,.75+i%3*.34),game.cam_scale()*1.25,Color("dae2e55a"))
  for r in b.rounds:
-  var t=clampf((b.clock-r.time)/(r.end-r.time),0,1)
-  var p=r.start.lerp(r.p,t)
-  var alt=1+sin(t*PI)*{"ART":13.0,"FRAG":3.0,"AT":.24,"MTR":10.0}[r.k]
+  var elapsed=b.clock-r.time+game.accumulator
+  var pos=b.flight_position(r,elapsed)
+  var p=Vector2(pos.x,pos.z)
   var col=TEAM[r.side]
   if not game.fog or b.visible_at(p):
-   var xy=game.screen(p,alt)
-   if r.k!="FRAG":
-    var arc={"ART":13.0,"MTR":10.0,"AT":.24}[r.k]
+   var xy=game.cam.unproject_position(pos)
+   if r.k in ["AT","ART","MTR"]:
     var rad=game.cam_scale()
+    var rocket=r.k=="AT"
     for i in range(1,33):
      var age=i*.020
-     var f=t-age/(r.end-r.time)
-     if f<0:break
-     var trail=r.start.lerp(r.p,f)
-     if game.fog and i%4==3 and not b.visible_at(trail):break
-     var center=game.screen(trail+Vector2(.45*age,0),1+sin(f*PI)*arc+age*.7)
-     draw_circle(center,max(1.4,rad*(.12+age*.46)),Color(.88,.85,.78,(1-age*1.46)*.51))
-    draw_circle(xy,max(4,rad*.38),Color("ff8b3655"))
+     if age>elapsed:break
+     var trail=b.flight_position(r,elapsed-age)
+     if game.fog and not b.visible_at(Vector2(trail.x,trail.z)):break
+     var center=game.cam.unproject_position(trail)
+     draw_circle(center,max(1.2,rad*(.09+age*.38)),Color(.88,.85,.78,(1-age*1.46)*(.55 if rocket else .26)))
+    var tail=game.cam.unproject_position(b.flight_position(r,elapsed-.035))
+    draw_line(tail,xy,Color("ffac44") if rocket else GOLD,3,true)
+    draw_circle(xy,max(4,rad*.28),Color("ff8b3655"))
    draw_circle(xy,3.5,GOLD)
    draw_circle(xy,1.8,Color.WHITE)
-  if r.k!="AT" and (not game.fog or r.side==0 or b.visible_at(r.p)):
+  if r.k not in ["AT","SMOKE"] and (not game.fog or r.side==0 or b.visible_at(r.p)):
    ring(r.p,r.radius,col)
    var pt=game.screen(r.p)+Vector2(0,23)
    draw_rect(Rect2(pt-Vector2(42,14),Vector2(84,20)),BG)

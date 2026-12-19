@@ -1,4 +1,4 @@
-RIDGELINE 3D     /     0.10.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.11.0     /     ASHFALL CRATER
 
 START
 Linux x86-64: extract the whole folder and run sh play.sh inside it.
@@ -170,3 +170,9 @@ BAT   Artillery battery 13–84   BNK   Bunker cover
 MED   Field hospital
 Towers require a sniper. Fixed weapons need spotted targets. Smoke and
 terrain can block direct fire. Mines trigger on nearby enemies.
+
+PROJECTILES
+Mortars use a high arc, artillery a flatter arc and AT rockets a shallow
+direct path. Flight time varies with range. Ashfall ridges can intercept
+rounds. Grenades land before the frag fuse expires, and smoke starts on
+landing. Small arms and tank guns still use immediate hits with tracers.

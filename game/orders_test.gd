@@ -55,6 +55,9 @@ func run():
  b.ability(rifle,62,rifle.p+Vector2(11,0))
  assert(b.smoke.is_empty())
  b.ability(rifle,62,close.p)
+ assert(b.smoke.is_empty() and b.rounds.back().k=="SMOKE")
+ b.clock=b.rounds.back().end
+ b.resolve()
  assert(b.smoke.size()==1 and other.smoke_at==36)
  var engineer=b.army[3]
  var tank=b.army[4]

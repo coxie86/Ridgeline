@@ -161,7 +161,9 @@ func trace(a,b,gun):
  var n=MeshInstance3D.new()
  var shape=BoxMesh.new()
  var thick=.085 if gun in ["HT","LT","SNP"] else .043
- shape.size=Vector3(thick,thick,max(.01,a.distance_to(b)))
+ var start=world(a,(1.48 if gun in ["LT","HT","IFV"] else .85)+(.26 if not sim.ash and sim.surface(a)>0 else 0))
+ var finish=world(b,1.0+(.26 if not sim.ash and sim.surface(b)>0 else 0))
+ shape.size=Vector3(thick,thick,max(.01,start.distance_to(finish)))
  n.mesh=shape
  var mat=StandardMaterial3D.new()
  mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -169,8 +171,8 @@ func trace(a,b,gun):
  if gun=="SNP":mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
  n.material_override=mat
  add_child(n)
- n.position=world(a,1.1).lerp(world(b,1.1),.5)
- if a.distance_to(b)>.01:n.look_at(world(b,1.1))
+ n.position=start.lerp(finish,.5)
+ if a.distance_to(b)>.01:n.look_at(finish)
  beams.append([n,sim.clock+(1.0 if gun=="SNP" else .105),gun])
 func _ready():
  explored.fill(Color("081522ef"))
