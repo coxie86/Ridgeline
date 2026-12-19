@@ -125,7 +125,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.9.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.10.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -227,10 +227,12 @@ func tactical(b):
   if b.priorities.get(a.p,1)!=1:text(game.screen(a.p,3)+Vector2(28,-15),["LOW","","HIGH","CRIT","MAX"][b.priorities[a.p]],12,GOLD,true)
  for a in b.posts:
   if a.hp<=0 or (game.fog and a.side and (a.i==0 or not b.visible_at(a.p))):continue
-  var pt=game.screen(a.p,2)
-  if game.mouse.distance_to(pt)<24:
-   text(pt,b.WORKS[a.i],13,GOLD,true)
+  var pt=game.screen(a.p,[.5,2.6,7,3.6,4.5,2.4,3][a.i])-Vector2(0,9)
+  var hover=game.mouse.distance_to(pt)<25 or game.mouse.distance_to(game.screen(a.p))<24
+  if hover and b.REACH[a.i]>0:
    ring(a.p,b.REACH[a.i],GOLD)
+   if a.i==4:ring(a.p,13,TEAM[1])
+  badge(pt,a,hover,b)
  for w in b.wounded:
   if w.side and game.fog:continue
   var pos=game.screen(w.p,1.6)
@@ -405,6 +407,13 @@ func strategic(b):
  for a in e.yards[0]+b.posts+b.hospitals:
   if a.side or not a.get("paid",true) or a.get("hp",1)<=0:continue
   var p=map_xy(a.p)
+  if a.has("i"):
+   var hover=game.mouse.distance_to(p)<16
+   if hover and b.REACH[a.i]>0:
+    draw_circle(p,b.REACH[a.i]*3,GOLD,false,1.5,true)
+    if a.i==4:draw_circle(p,39,TEAM[1],false,1.5,true)
+   badge(p,a,hover,b)
+   continue
   draw_rect(Rect2(p-Vector2(6,6),Vector2(12,12)),TEAM[0],a.get("progress",1)>=1)
   if game.mouse.distance_to(p)<10:
    var title=e.POSTS[a.index] if a.has("index") else (b.WORKS[a.i] if a.has("i") else "Hospital")
@@ -423,6 +432,7 @@ func strategic(b):
   var color=TEAM[1] if problem!="" else GOLD
   draw_circle(game.mouse,10,color,false,2,true)
   if game.placing<7 and b.REACH[game.placing]>0:draw_circle(game.mouse,b.REACH[game.placing]*3,Color(color,.65),false,1.5,true)
+  if game.placing==4:draw_circle(game.mouse,39,TEAM[1],false,1.5,true)
   if problem!="":text(game.mouse+Vector2(14,-10),problem,13,TEAM[1])
  if game.strategy==10:panel(e)
  elif game.strategy==15:roster_panel(b)
@@ -504,3 +514,16 @@ func draw_territory(b):
  draw_rect(Rect2(31,87,912,12),neutral)
  draw_rect(Rect2(31,87,912*totals[0],12),TEAM[0])
  draw_rect(Rect2(943-912*totals[1],87,912*totals[1],12),TEAM[1])
+
+func badge(p,a,hover,b):
+ var title=["MIN","HMG","OBS","POD","BAT","BNK","MED"][a.i]
+ if hover:
+  title=b.WORKS[a.i]
+  if a.i==2:title="Sniper tower"
+  if b.REACH[a.i]>0:title+="  /  "+("13–" if a.i==4 else "")+str(b.REACH[a.i])
+ var w=ThemeDB.fallback_font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x+12
+ var rect=Rect2(p-Vector2(w/2,10),Vector2(w,20))
+ draw_rect(rect,BG)
+ draw_rect(rect,GOLD if hover else TEAM[a.side],false,1.5)
+ text(p+Vector2(0,4),title,12,TEAM[a.side],true)
+ if a.progress<1:bar(p+Vector2(-w/2,10),w,a.progress,GOLD)

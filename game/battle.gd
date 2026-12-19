@@ -238,9 +238,9 @@ func think(u,dt):
   u.stats=cfg.units.SNP
   for a in posts:
    if a.i==2 and a.side==s and a.progress>=1 and a.hp>0 and a.p.distance_to(u.p)<1.8:
-    u.sight=38.0
+    u.sight=REACH[2]+6.0
     u.stats=cfg.units.SNP.duplicate()
-    u.stats.range=32
+    u.stats.range=REACH[2]
  if u.hp<(32 if u.tank else (46 if u.k=="ENG" else 24)) or u.morale<(12 if s else [24,12,9,6,2][priorities.get(p.p,1)]):u.retreat=true
  if u.retreat:
   u.wall=-1
@@ -784,7 +784,7 @@ func medical_step(dt):
 
 const WORKS=["Mine","Heavy MG","Tower","Missile pod","Battery","Bunker","Field hospital"]
 const COST=[45,220,150,320,480,200,250]
-const REACH=[2,16,23,22,56,0,0]
+const REACH=[3,24,42,34,84,0,0]
 var posts=[]
 var scars=[]
 var priorities={}
@@ -806,7 +806,9 @@ func work_post(u,dt):
   if u.p.distance_to(a.p)>1.6:move(u,a.p,dt)
   else:
    a.progress+=dt/6
-   if a.progress>=1 and a.i==5:fort(a.p,u.side)
+   if a.progress>=1 and a.i==5:
+    fort(a.p,u.side)
+    a.wall_index=walls.size()-1
    if a.progress>=1 and a.i==6:
     hospitals.append({"p":a.p,"side":a.side})
     hospital.emit(a.p)
@@ -819,6 +821,7 @@ func fixed_step(dt):
   if a.progress<1:
    if a.worker and not army.any(func(u):return u.id==a.worker and u.hp>0 and not u.retreat and u.target==null):a.worker=0
    continue
+  if a.has("wall_index"):a.hp=walls[a.wall_index].hp
   if a.i in [2,5,6]:continue
   a.cd-=dt
   if a.cd>0:continue

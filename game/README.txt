@@ -1,4 +1,4 @@
-RIDGELINE 3D     /     0.9.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.10.0     /     ASHFALL CRATER
 
 START
 Linux x86-64: extract the whole folder and run sh play.sh inside it.
@@ -160,3 +160,13 @@ Each lettered objective controls the land closest to it. The strategy bar
 measures area held by Blue and Red, with neutral land in grey. Gold rings
 mark contested points. The territory lead is separate from victory points
 and does not measure army strength.
+
+DEFENCE MARKERS
+Hover over a marker to see its full name and range. The battery's red
+inner ring marks its minimum firing distance. Ranges are in map units.
+MIN   Mine trigger 3            HMG   Heavy machine gun 24
+OBS   Sniper tower 42           POD   Anti-vehicle missiles 34
+BAT   Artillery battery 13–84   BNK   Bunker cover
+MED   Field hospital
+Towers require a sniper. Fixed weapons need spotted targets. Smoke and
+terrain can block direct fire. Mines trigger on nearby enemies.

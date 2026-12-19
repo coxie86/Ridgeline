@@ -116,6 +116,21 @@ func run():
  target.seen=true
  field.fixed_step(.05)
  check(target.hp<100 and target.sup>0,"fixed MG suppresses")
+ for kind in [0,1,3,4]:
+  var trial=load("res://battle.gd").new(false,0,true)
+  var origin=Vector2(-80,12)
+  trial.construct(origin,0,kind)
+  var weapon=trial.posts[0]
+  weapon.progress=1
+  var victim=trial.spawn(1,0,"HT" if kind==3 else "RIF",0)
+  victim.seen=true
+  victim.p=origin+Vector2(trial.REACH[kind]+.1,0)
+  trial.fixed_step(.05)
+  check(victim.hp==100 and trial.rounds.is_empty(),"outside "+trial.WORKS[kind])
+  victim.p.x-=.2
+  weapon.cd=0
+  trial.fixed_step(.05)
+  check(victim.hp<100 or trial.rounds.size()==1,"inside "+trial.WORKS[kind])
  var test=load("res://battle.gd").new()
  var elapsed=0
  while test.victor<0 and elapsed<18000:

@@ -102,6 +102,38 @@ func landscape_detail(parent,sim):
    if living:
     part(tip,Vector3(h*.49,h*.46,h*.49),["52633b","667541","777d46"][j%3],3,j)
    else:beam(tip,tip+Vector3(.22,.52,.1),.075,trunk)
+ # Worn centre lines and paired reflectors follow the actual road grades.
+ if ash:
+  for route in ash.ROADS:
+   for j in range(1,route.size()):
+    var a=ash.pos(route[j-1])
+    var b=ash.pos(route[j])
+    var dir=a.direction_to(b)
+    for step in range(2,int(a.distance_to(b))-1,4):
+     var xy=a+dir*step
+     if step%12!=2:
+      beam(parent.world(xy)+Vector3.UP*.06,parent.world(xy+dir*1.35)+Vector3.UP*.06,.095,"cfb58a")
+     else:
+      for side in [-1,1]:
+       var p=parent.world(xy+dir.orthogonal()*side*2.18)
+       box(p.x,p.y+.29,p.z,.13,.76,.13,"5e5549")
+       box(p.x,p.y+.61,p.z,.15,.14,.15,"e3bb6d")
+ else:
+  # Reeds along the river and steel trusses at the crossings.
+  for d in [-1,1]:
+   for z in range(-96,97):
+    if abs(z)<4 or abs(abs(z)-66)<4:continue
+    if sin(z*.54+d)<0:continue
+    for j in 6:
+     var p=Vector3(d*(3.91+.29*sin(j*z)),-.23,z+j*.17)
+     beam(p,p+Vector3(.13*sin(j),.72+.29*cos(j*z),.12),.065,"86843e" if j%2 else "65703d")
+   for lane in sim.lanes:
+    var z=lane+d*2.48
+    box(0,1.33,z,9.3,.12,.14,INK)
+    for j in 10:
+     var x=-4.6+.92*j
+     beam(Vector3(x,.54 if j%2 else 1.33,z),Vector3(x+.92,1.33 if j%2 else .54,z),.11,"785445")
+    for x in [-4.6,4.6]:box(x,1.28,z,.38,.19,.38,"ffca65")
  # Utility poles, hazard stripes and roadside barriers at the settlements.
  for site in sim.walls:
   if site.side!=-1:continue
@@ -112,3 +144,62 @@ func landscape_detail(parent,sim):
    box(p.x+j*.65,p.y+4,p.z,.14,.28,.14,"a3ae99")
    box(p.x+j*.46,p.y+.34,p.z+.66,.45,.68,.34,"cf9947" if j else INK)
  flush(parent)
+
+func defence(node,i,side):
+ var paint=TEAM[side]
+ var steel="626c65"
+ var stone="979383"
+ node.rotation.y=PI*side
+ if i==0:
+  part(Vector3(0,.09,0),Vector3(1.15,.22,1.15),INK,2)
+  part(Vector3(0,.22,0),Vector3(.85,.1,.85),"edaf37",2)
+  for j in 3:box(0,.31,0,.94,.08,.12,INK,j*PI/3)
+ elif i==2:
+  for d in [-1,1]:
+   for e in [-1,1]:
+    box(d*.87,2,e*.87,.2,4.6,.2,steel)
+    beam(Vector3(d*.87,0,e*.87),Vector3(-d*.87,3.9,e*.87),.13,INK)
+   box(d*.34,2,1,.08,4,.08,INK)
+  for j in 12:box(0,j*.32,1,.7,.07,.1,steel)
+  box(0,4,0,2.7,.22,2.7,paint)
+  box(0,4.55,0,2.2,.9,2.2,steel)
+  box(0,5.2,0,2,.4,2,"152632")
+  box(0,5.5,0,2.6,.22,2.6,stone)
+  box(-.87,6.2,.87,.08,1.6,.08,INK)
+  box(-.48,6.7,.87,.8,.46,.08,paint)
+ elif i in [5,6]:
+  box(0,.58,0,3,1.5,2.35,stone)
+  box(0,1.48,0,2.86,.31,2.18,INK)
+  box(0,1.8,0,3.4,.38,2.7,steel)
+  for d in [-1,1]:box(d*1.4,1.12,0,.28,1.8,2.7,stone)
+  for d in [-1,1]:box(0,2,d*.83,2.88,.08,.24,paint)
+  for j in 5:box(-.46+j*.23,2,0,.14,.1,.77,INK)
+ else:
+  part(Vector3.ZERO,Vector3(3.7,.55,3.7),stone,2)
+  for j in 14:
+   var angle=j*TAU/14
+   for layer in 2:
+    var t=angle+layer*.21
+    box(1.6*cos(t),.39+.27*layer,1.6*sin(t),.47,.29,.69,"988564" if j%2 else "b39f78",-t)
+  part(Vector3(0,.76,0),Vector3(1.55,1,1.55),steel,2)
+  part(Vector3(0,1.22,0),Vector3(1.78,.24,1.78),paint,2)
+  if i==1:
+   box(0,1.65,0,1.35,.51,.45,INK)
+   box(.56,1.73,0,.15,.95,1.55,steel)
+   box(1.5,1.72,0,2,.16,.16,INK)
+   box(-.32,1.56,.47,.65,.61,.51,"706f40")
+   for j in 5:box(-.56+.11*j,1.9,.38,.08,.09,.44,"b08d51")
+  elif i==3:
+   for d in [-1,1]:
+    box(0,1.74,d*.71,.28,1.2,.2,steel)
+    for j in 2:
+     var pos=Vector3(0,1.94+j*.54,d*.39)
+     beam(pos-Vector3(.84,.51,0),pos+Vector3(.84,.51,0),.49,steel)
+     beam(pos+Vector3(.83,.5,0),pos+Vector3(.94,.57,0),.36,INK)
+  else:
+   box(-.29,1.75,0,2.1,1.05,1.68,steel)
+   for d in [-1,1]:box(.38,2,d*.76,1.56,1,.34,paint)
+   beam(Vector3(0,2,0),Vector3(4,4,0),.36,INK)
+   beam(Vector3(0,2,0),Vector3(2,3,0),.61,stone)
+   beam(Vector3(3.6,3.8,0),Vector3(4.3,4.15,0),.54,steel)
+ flush(node)

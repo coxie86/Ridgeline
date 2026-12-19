@@ -87,6 +87,7 @@ func wall(p,_s):
   for j in 3:kit.box(-.82+j*.36,2.28,.33,.25,.3,1.2,"3d3936")
   kit.box(.9,2.5,.7,.45,1,.45,"944e36")
   kit.flush(post)
+ elif sim.posts.any(func(a):return a.i==5 and a.p==p):kit.defence(post,5,_s)
  else:kit.wall(post)
  var ruin=null
  if _s<0:
@@ -263,12 +264,7 @@ func sync():
  while fixed_models.size()<sim.posts.size():
   var a=sim.posts[fixed_models.size()]
   var n=at(a.p)
-  var h=[.16,1.4,4.6,1.7,2,1,1][a.i]
-  kit.box(0,h*.45,0,1.4,h,1.4,"524f46")
-  kit.box(0,h,0,2,.18,2,kit.TEAM[a.side])
-  if a.i in [1,3,4]:kit.box(1-2*a.side,h+.25,0,3,.5,.65,"272f33")
-  if a.i==2:kit.box(0,h+.55,0,1.8,1,1.8,"383436")
-  kit.flush(n)
+  kit.defence(n,a.i,a.side)
   fixed_models.append(n)
  for i in sim.posts.size():
   var a=sim.posts[i]

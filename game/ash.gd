@@ -72,7 +72,7 @@ func render(parent,kit):
  for x in range(-162,162):
   for y in range(-106,106):
    var p=Vector2(x,y)
-   var c=Color("b18863").lerp(Color("70554a"),.43+.21*sin(x*.47+y*.33)+.21*cos(x*.27-y*.75))
+   var c=Color("b18863").lerp(Color("70554a"),clampf(.47+.19*sin(x*.15+sin(y*.18)*2)+.18*cos(x*.063-y*.17)+.12*sin(y*.82+x*.24),0,1))
    if shelter.has(p):c=Color("62504a")
 
    c=c.lightened(rng.randf_range(-.05,.05))
