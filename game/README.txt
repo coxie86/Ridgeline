@@ -1,10 +1,10 @@
-RIDGELINE 3D     /     0.7.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.8.0     /     ASHFALL CRATER
 
 START
 Linux x86-64: extract the whole folder and run sh play.sh inside it.
 Godot is bundled. Home resets the view. Esc cancels held camera inputs.
 Windows x64: extract the ZIP to a new folder and double-click Ridgeline.exe.
-Keep Ridgeline.pck next to it. Press Space to deploy and B for Base Command.
+Keep Ridgeline.pck next to it. Press Space to deploy and B for Strategy.
 
 The source edition requires Godot 4.4.1 or a compatible Godot 4 version.
 Import project.godot in Godot's project manager and press F5.
@@ -19,12 +19,26 @@ Rocks block movement and vision. Ridges interrupt fire. Use allied spotters
 and indirect fire to reach the far side. Right-click a ruin with a single
 rifle, MG, AT, sniper or engineer squad to garrison it. Engineers can repair nearby destroyed ruins.
 
-Shift + right-click with an MG to cover a sector or with mortars and mobile
-artillery to bombard a position in range. Press F to cancel. With no units
-selected, right-click an objective marker to cycle priority. Absolute priority
-draws automatic orders from all lanes. Select Defences to order a mine,
-heavy MG, tower, missile pod, battery or bunker. Left-click to place it.
-Right-click to cancel placement. Engineers handle construction.
+TACTICAL ORDERS
+Select a squad or vehicle. Right-click a spotted enemy to focus fire or
+right-click open ground to advance. Hold keeps the selection in place
+unless it must evade or withdraw. F returns it to automatic orders.
+Manual target orders end when contact is lost. Snipers cannot shoot tanks.
+Choose an ability and left-click the battlefield. Esc or right-click cancels.
+Rifles can throw smoke and frag grenades. The grenades toggle controls
+automatic throws for ALL friendly rifles. Cooldowns are shared per platoon.
+MGs set overwatch. Mortars and artillery can bombard a point within range.
+Shift + right-click also aims these three weapons. Snipers can hold fire.
+Medics can prioritise a wounded soldier when safe. Engineers can approach
+and repair a damaged vehicle. Give them F to resume construction.
+
+STRATEGY
+B opens a paused overhead map. P opens the Platoons tab directly. Use
+B to return with your previous pause state. Click a site to cycle its
+priority or right-click to order your selection there. Click empty ground
+to return to the battlefield at that location. Absolute priority draws
+automatic orders from all lanes. Select a structure from Production or
+Defences, then left-click a clear position. Right-click cancels placement.
 
 MED stabilises casualties. IFV escorts infantry. ART provides indirect fire.
 Medics need three seconds before the 40-second bleed-out timer expires.
@@ -71,12 +85,15 @@ BASE COMMAND
 Both sides start with 850 credits (2,500 for Quick Start) and earn 3 per second. Infantry capture
 orange depots (4 credits per second each). Contested depots pay nothing.
 Automatic building and recruitment are on by default. Engineers construct a
-150-credit power plant and 250-credit barracks at fixed pads near HQ. A second
+150-credit power plant and 250-credit barracks near HQ by default. A second
 barracks allows two orders to train at once. These buildings are permanent.
 Manual orders take engineers off construction. Select them and press F to
 release them. Turning automation off stops new orders. Paid jobs continue.
 
-Press B to open or close the panel. Choose a lane with Send to, then click
+Open B before deploying to choose production sites. Turn Auto build off
+to prevent automatic orders. You may move a paid site until construction
+begins. There is one plant and space for two barracks per side.
+In Production, choose a lane with Send to, then click
 a unit to buy it. Auto selects the least reinforced lane. Queueing reserves
 credits and population immediately. New units deploy to their lane. Manual
 orders go ahead of waiting automatic orders. Refund last cancels the final
@@ -122,7 +139,7 @@ command.gd     Command overlay
 audio.gd       Synthesised weapon audio
 test.gd        Headless simulation and controls checks
 
-WORLD DETAIL IN 0.7.0
+WORLD DETAIL
 Zoom in to see medical vehicles and individual casualties. Ambulances are
 automatic. They prefer roads, cross Kestrel by bridge, leave the road for
 pickups and disappear at the hospital or HQ. A small + marks them at distance.

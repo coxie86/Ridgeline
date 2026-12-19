@@ -19,9 +19,9 @@ var dragging=false
 var origin=Vector2.ZERO
 var mouse=Vector2.ZERO
 var actors={}
-var economy=false
-var roster=false
-var build_menu=false
+var strategy=0
+var action=-1
+var caster=null
 var placing=-1
 var clinics=[]
 var fixed_models=[]
@@ -259,7 +259,7 @@ func sync():
  while fixed_models.size()<sim.posts.size():
   var a=sim.posts[fixed_models.size()]
   var n=at(a.p)
-  var h=[.16,1.4,4.6,1.7,2,1][a.i]
+  var h=[.16,1.4,4.6,1.7,2,1,1][a.i]
   kit.box(0,h*.45,0,1.4,h,1.4,"524f46")
   kit.box(0,h,0,2,.18,2,kit.TEAM[a.side])
   if a.i in [1,3,4]:kit.box(1-2*a.side,h+.25,0,3,.5,.65,"272f33")
@@ -268,7 +268,7 @@ func sync():
   fixed_models.append(n)
  for i in sim.posts.size():
   var a=sim.posts[i]
-  fixed_models[i].visible=a.hp>0 and (a.i!=5 or a.progress<1) and (not fog or not a.side or (a.i!=0 and sim.visible_at(a.p)))
+  fixed_models[i].visible=a.hp>0 and (a.i not in [5,6] or a.progress<1) and (not fog or not a.side or (a.i!=0 and sim.visible_at(a.p)))
   fixed_models[i].scale.y=max(.06,min(a.progress,1))
  while scar_count<sim.scars.size():
   var p=sim.scars[scar_count]
@@ -290,6 +290,7 @@ func sync():
    item[0].visible=sim.walls[i].hp>0 and (not fog or item[2]<=0 or sim.visible_at(item[1]))
  effects=effects.filter(func(e):return sim.clock-e[1]<2.6)
  for pair in buildings:
+  pair[1].position=world(pair[0].p)
   pair[1].visible=pair[0].paid and (not fog or not pair[0].side or sim.visible_at(pair[0].p))
   pair[1].scale.y=max(.04,pair[0].progress)
  for u in sim.army:
@@ -327,21 +328,49 @@ func choose(i):
 func command(i):
  var econ=sim.supply
  if i>=10 and sim.victor>=0:return
+ action=-1
+ caster=null
+ if i in [10,15,50,58]:
+  stop_camera()
+  dragging=false
+  placing=-1
+  strategy=0 if i==58 else i
+  expiry=0
+  return
  if i>=100:
   for t in sim.teams:
-   if t.id==i-100:
+   if t.side==0 and t.id==i-100:
     selected=t.members.duplicate()
-    roster=false
+    placing=-1
+    message("Right-click the map to redirect this platoon")
   return
- if i==50:
-  build_menu=not build_menu
-  roster=false
-  economy=false
-  return
- if i>=51 and i<=56:
+ if i>=51 and i<=57:
   placing=i-51
-  build_menu=false
-  message("Left click to place "+sim.WORKS[placing])
+  message("Place "+sim.WORKS[placing]+" on the map")
+  return
+ if i==68:
+  sim.reserve_grenades=not sim.reserve_grenades
+  message("All rifle platoons reserve grenades for you" if sim.reserve_grenades else "Automatic grenades restored")
+  return
+ if i==67 and selected.size()==1:
+  var u=selected[0]
+  u.silent=not u.silent
+  if u.silent and u.pursuit:
+   u.pursuit=0
+   u.target=u.p
+  message("Holding fire" if u.silent else "Weapons free")
+  return
+ if i in [60,61,62,63,64,66]:
+  if selected.is_empty():return
+  caster=selected[0]
+  action=i
+  message({60:"Click a spotted enemy",61:"Throw frag within gold ring",62:"Throw smoke within gold ring",63:"Left click to aim   /   Esc cancels",64:"Choose a wounded soldier",66:"Choose a damaged friendly vehicle"}[i])
+  return
+ if i==65:
+  for u in selected:
+   sim.order([u],u.p)
+   u.hold=true
+  message("Hold position")
   return
  if i==49 and sim.clock==0:
   get_tree().change_scene_to_file("res://Setup.tscn")
@@ -350,26 +379,27 @@ func command(i):
   message(econ.recruit(0,econ.TYPES[i-20],lane))
   return
  if i>=40 and i<=42:
-  message(econ.build(0,i-40))
+  if econ.yards[0][i-40].progress>0:
+   message("Construction already started")
+   return
+  placing=i-30
+  message("Place "+econ.POSTS[i-40]+" on the map")
   return
  match i:
-  0,1,2,3:choose(i)
+  0,1,2,3:
+   placing=-1
+   choose(i)
   4:
    sim.order(selected,null)
    message("Automatic assignments restored")
   5:
    for u in selected:u.retreat=true
    message("Returning to HQ for refit")
-  6:paused=not paused
+  6:
+   if not strategy:paused=not paused
   7:rate=1 if rate==4 else rate*2
   8:reset_camera()
   9:get_tree().change_scene_to_file("res://Setup.tscn")
-  10:
-   economy=not economy
-   roster=false
-  15:
-   roster=not roster
-   economy=false
   16:page=max(0,page-1)
   17:page+=1
   18:
@@ -396,7 +426,79 @@ func _notification(what):
   stop_camera()
   dragging=false
 
+func enemy_at(pos):
+ var best=null
+ var radius=21
+ for v in sim.army:
+  if not v.side or not v.seen or v.hp<=0:continue
+  var at_pos=screen(v.p,1)
+  var distance=min(pos.distance_to(at_pos),pos.distance_to(at_pos-Vector2(0,15)))
+  if distance<radius:
+   radius=distance
+   best=v
+ return best
+
+func map_order(button):
+ var p=hud.map_point(mouse)
+ if button==MOUSE_BUTTON_RIGHT and placing>=0:
+  placing=-1
+  message("Placement cancelled")
+  return
+ if not hud.MAP.has_point(mouse):return
+ if button==MOUSE_BUTTON_LEFT:
+  if placing>=0:
+   var result=sim.place(p,placing)
+   message(result)
+   if result.begins_with("Queued") or result.begins_with("Placed"):
+    placing=-1
+    sync()
+   return
+  for a in sim.points+sim.supply.depots:
+   if p.distance_to(a.p)<5:
+    sim.priorities[a.p]=(sim.priorities.get(a.p,1)+1)%5
+    message("Priority  /  "+hud.PRIORITY[sim.priorities[a.p]])
+    return
+  var nearby=null
+  var distance=4
+  for u in sim.army:
+   if not u.side and u.p.distance_to(p)<distance:
+    distance=u.p.distance_to(p)
+    nearby=u
+  if nearby!=null:selected=[nearby]
+  else:
+   focus=Vector3(p.x,0,p.y)
+   cam.size=min(cam.size,58)
+   aim()
+   command(58)
+ elif button==MOUSE_BUTTON_RIGHT:
+  if selected.is_empty():
+   message("Choose a front or platoon first")
+   return
+  for a in sim.points+sim.supply.depots:
+   if p.distance_to(a.p)<5:p=a.p
+  sim.order(selected,p)
+  message("Advance order issued to %d units"%selected.size())
+
 func _input(e):
+ if strategy:
+  if e is InputEventKey and e.pressed and not e.echo:
+   if e.keycode==KEY_ESCAPE and placing>=0:
+    placing=-1
+    message("Placement cancelled")
+   elif e.keycode in [KEY_ESCAPE,KEY_B]:command(58)
+   elif e.keycode==KEY_P:command(15)
+   elif e.keycode>=KEY_1 and e.keycode<=KEY_4:command(e.keycode-KEY_1)
+   elif e.keycode==KEY_F:command(4)
+   elif e.keycode==KEY_R:command(5)
+  if e is InputEventMouse:mouse=e.position
+  if e is InputEventMouseButton and e.pressed:
+   if e.button_index==MOUSE_BUTTON_LEFT:
+    for id in hud.buttons:
+     if hud.buttons[id].has_point(mouse):
+      command(id)
+      return
+   map_order(e.button_index)
+  return
  if e is InputEventKey and not e.echo:
   if e.keycode in [KEY_W,KEY_A,KEY_S,KEY_D,KEY_Q,KEY_E,KEY_T,KEY_G]:
    if e.pressed:camera_keys[e.keycode]=true
@@ -412,11 +514,10 @@ func _input(e):
    message("Sound off" if audio.silent else "Sound on")
   if e.keycode==KEY_ESCAPE:
    stop_camera()
-   placing=-1
-   build_menu=false
-   economy=false
-   roster=false
-   selected=[]
+   if action>=0:
+    action=-1
+    expiry=0
+   else:selected=[]
    dragging=false
   if e.keycode==KEY_F11:
    var win=get_window()
@@ -426,18 +527,27 @@ func _input(e):
   if middle_down and e.button_mask&MOUSE_BUTTON_MASK_MIDDLE:
    pan(plane_point(mouse-e.relative)-plane_point(mouse))
  if not e is InputEventMouseButton:return
- if (economy or roster) and e.position.x>972 and e.position.y>72 and e.position.y<705 and e.button_index!=MOUSE_BUTTON_LEFT:return
  mouse=e.position
  if e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
   for i in hud.buttons:
    if hud.buttons[i].has_point(mouse):
     command(i)
     return
-  if (economy or roster) and mouse.x>972:return
   if mouse.y<72 or mouse.y>705:return
-  if placing>=0:
-   message(sim.construct(ground(mouse),0,placing))
-   placing=-1
+  if action>=0:
+   if action==60:message(sim.focus_fire(selected,enemy_at(mouse)))
+   elif action==66 and caster!=null:
+    var point=ground(mouse)
+    var near=22
+    for v in sim.army:
+     if v.side or not v.tank or v.hp>=100:continue
+     var dist=(screen(v.p,1)-Vector2(0,15)).distance_to(mouse)
+     if dist<near:
+      point=v.p
+      near=dist
+    message(sim.ability(caster,action,point))
+   elif caster!=null and selected.has(caster):message(sim.ability(caster,action,ground(mouse)))
+   action=-1
    return
   dragging=true
   origin=mouse
@@ -460,25 +570,26 @@ func _input(e):
   for u in choice:
    if not selected.has(u):selected.append(u)
  elif e.pressed and e.button_index==MOUSE_BUTTON_RIGHT:
-  if (economy or roster) and mouse.x>972:return
-  if placing>=0:
-   placing=-1
+  if action>=0:
+   action=-1
+   message("Cancelled")
    return
+  if mouse.y<72 or mouse.y>705:return
   if selected.is_empty():
-   for a in sim.points+sim.supply.depots:
-    if screen(a.p,3).distance_to(mouse)<28:
-     sim.priorities[a.p]=(sim.priorities.get(a.p,1)+1)%5
-     message("Priority  /  "+["Low","Normal","High","Critical","Absolute"][sim.priorities[a.p]])
-     return
    message("Select blue squads first")
    return
   var p=ground(mouse)
   for site in sim.points+sim.supply.depots:
    if screen(site.p).distance_to(mouse)<26 or screen(site.p,3).distance_to(mouse)<22:p=site.p
   if e.shift_pressed:
+   var result="Select an MG, mortar or artillery crew"
    for u in selected:
-    if u.k in ["MTR","ART","MG"]:u.mark=p
-   message("Fire position assigned   /   F to clear")
+    if u.k in ["MTR","ART","MG"]:result=sim.ability(u,63,p)
+   message(result)
+   return
+  var enemy=enemy_at(mouse)
+  if enemy!=null:
+   message(sim.focus_fire(selected,enemy))
    return
   if selected.size()==1 and selected[0].k in ["RIF","MG","ENG","SNP","AT"]:
    for i in sim.walls.size():
@@ -501,6 +612,10 @@ func axis(a,b):
  return float(camera_keys.has(a))-float(camera_keys.has(b))
 func _process(dt):
  age+=dt
+ if strategy:
+  hud.queue_redraw()
+  return
+ if action>=0 and not selected.has(caster):action=-1
  yaw+=dt*axis(KEY_E,KEY_Q)
  pitch=clampf(pitch+dt*axis(KEY_T,KEY_G),.39,1.48)
  pan(Vector2(axis(KEY_D,KEY_A),axis(KEY_S,KEY_W)).rotated(-yaw)*dt*cam.size*.72)

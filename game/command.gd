@@ -30,6 +30,9 @@ func _draw():
  if game==null:return
  var b=game.sim
  buttons.clear()
+ if game.strategy:
+  strategic(b)
+  return
  if game.fog:
   var corner=game.screen(Vector2(-176,-120))
   draw_set_transform_matrix(Transform2D(game.screen(Vector2(-175,-120))-corner,game.screen(Vector2(-176,-119))-corner,corner))
@@ -70,9 +73,31 @@ func _draw():
   draw_rect(Rect2(p-Vector2(34,13),Vector2(68,26)),BG)
   text(p+Vector2(0,4),"HQ  %d%%"%ceili(base.hp*100/b.cfg.hq_health),12,TEAM[base.side],true)
   bar(p+Vector2(-34,10),68,base.hp/b.cfg.hq_health,TEAM[base.side])
+ if game.action>=0 and game.caster!=null:
+  var a=game.caster
+  var point=game.ground(game.mouse)
+  if game.action==66:
+   for ally in b.army:
+    if not ally.side and ally.tank and ally.hp<100:ring(ally.p,2.2,TEAM[0])
+  if game.action in [61,62]:
+   ring(a.p,10,GOLD)
+   ring(point,3.5 if game.action==61 else 3.2,TEAM[0] if a.p.distance_to(point)<=10 else TEAM[1])
+  elif game.action==63:
+   if a.k=="MG":
+    for rot in [-.65,.65]:draw_line(game.screen(a.p),game.screen(a.p+a.p.direction_to(point).rotated(rot)*a.stats.range),GOLD,2)
+   else:
+    ring(a.p,10,TEAM[1])
+    ring(point,5.5 if a.k=="ART" else 4.2,GOLD)
+  elif game.action==60:
+   var contact=game.enemy_at(game.mouse)
+   if contact!=null:ring(contact.p,2.7,TEAM[1])
  for u in game.selected:
+  var foe=b.contact(u)
+  if foe!=null:
+   ring(foe.p,2.3,TEAM[1])
+   draw_dashed_line(game.screen(u.p,1),game.screen(foe.p,1),TEAM[1],2,6)
   ring(u.p,2.1,TEAM[0])
-  if u.target!=null:
+  if u.target!=null and not u.pursuit and not u.hold:
    draw_dashed_line(game.screen(u.p),game.screen(u.target),GOLD,1.6,7)
    ring(u.target,.6,GOLD)
  for u in b.army:
@@ -99,7 +124,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.7.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.8.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -113,14 +138,29 @@ func _draw():
  button(6,1233,17,107,"Deploy" if b.clock==0 else ("Resume" if game.paused else "Pause"),game.paused)
  draw_rect(Rect2(0,706,1360,94),BG)
  text(Vector2(21,732),"BLUE COMMAND",13,TEAM[0])
- var label="%d squads selected"%game.selected.size()
+ var label="%d selected"%game.selected.size()
  if game.selected.size()==1:
   var u=game.selected[0]
-  label="%s %02d   /   %s"%[u.k,u.id,u.task]
+  label="%s %02d   /   %s"%[u.k,u.id,"Silent" if u.silent else u.task]
+  bar(Vector2(21,765),103,u.hp/100,TEAM[0])
+  bar(Vector2(132,765),90,u.morale/100,GOLD)
  text(Vector2(21,759),label,18)
- for i in 4:button(i,275+107*i,723,99,["1   North","2   Centre","3   South","4   All"][i])
- button(4,730,723,115,"F   Auto")
- button(5,853,723,115,"R   Refit")
+ if not game.selected.is_empty():
+  if game.selected.any(func(v):return v.k!="MED"):button(60,263,723,112,"Target",game.action==60)
+  button(4,384,723,102,"F  Auto")
+  button(5,495,723,105,"R  Refit")
+  if game.selected.all(func(v):return v.k!="MED"):button(65,609,723,100,"Hold",game.selected.all(func(v):return v.hold))
+  if game.selected.size()==1:
+   var u=game.selected[0]
+   if u.k=="RIF":
+    button(61,718,723,118,"Frag  %ds"%ceili(u.frag-b.clock) if u.frag>b.clock else "Frag",game.action==61)
+    button(62,845,723,127,"Smoke  %ds"%ceili(u.smoke_at-b.clock) if u.smoke_at>b.clock else "Smoke",game.action==62)
+   elif u.k in ["MG","ART","MTR"]:
+    button(63,718,723,184,"Face sector" if u.k=="MG" else "Bombard ground",game.action==63)
+   elif u.k=="ENG":button(66,718,723,184,"Repair vehicle",game.action==66)
+   elif u.k=="SNP":button(67,718,723,184,"Weapons free" if u.silent else "Hold fire",u.silent)
+   elif u.k=="MED":button(64,718,723,150,"Rescue",game.action==64)
+ else:text(Vector2(275,748),"Select a squad or vehicle to see its orders.",17,GREY)
  var cue="Left click or drag to select"
  if b.ash:
   var ground=game.ground(game.mouse)
@@ -130,35 +170,33 @@ func _draw():
    if b.ash.shelter.has(ground.round()):kind="Terrain cover"
    if not b.passable(ground):kind="Blocked"
    cue="%s   /   Elevation %+.1f"%[kind,b.ash.height(ground)]
- text(Vector2(995,735),cue,14)
- text(Vector2(995,755),"Right click to advance and engage",14,GREY)
+ if game.selected.size()==1 and game.selected[0].k=="RIF":
+  button(68,984,723,190,"Manual grenades" if b.reserve_grenades else "Auto grenades",b.reserve_grenades)
+  text(Vector2(1188,746),"All rifles",14,GREY)
+ else:
+  text(Vector2(995,735),cue,14)
+  text(Vector2(995,755),"Right click an enemy to focus fire",14,GREY)
  text(Vector2(22,786),"WASD   Pan      •      Wheel   Zoom      •      Q / E   Rotate      •      T / G   Tilt      •      Space   Pause      •      Shift   Add      •      Esc   Clear      •      N   Setup      •      M   Sound      •      F11   Fullscreen",13,GREY)
  if b.victor<0:
   var e=b.supply
-  button(10,195,16,148,"B   Base   %d cr"%int(e.cash[0]),game.economy)
-  if b.clock==0:button(49,20,121,178,"Match setup")
-  button(15,20,80,132,"P   Platoons",game.roster)
-  button(50,20,164,132,"Defences",game.build_menu)
-  if game.build_menu:
-   for i in 6:button(51+i,20,205+39*i,172,b.WORKS[i]+"   "+str(b.COST[i]))
-  if game.economy:panel(e)
-  elif game.roster:roster_panel(b)
+  button(10,195,16,148,"B   Strategy")
+  if b.clock==0:button(49,20,84,150,"Match setup")
  if b.victor>=0:
   draw_rect(Rect2(455,325,450,147),BG)
   text(Vector2(680,366),"VICTORY" if not b.victor else "DEFEAT",29,TEAM[b.victor],true)
   text(Vector2(680,396),b.reason,16,WHITE,true)
   button(9,595,415,170,"New match",true)
- elif game.age<game.expiry or game.paused:
-  var msg=game.notice if game.age<game.expiry else ("SPACE   /   Deploy forces    •    Squads advance automatically" if b.clock==0 else "PAUSED   /   Give orders, then press Space")
+ elif game.age<game.expiry or game.paused or game.action>=0:
+  var msg=game.notice if game.age<game.expiry or game.action>=0 else ("SPACE   /   Deploy forces    •    Squads advance automatically" if b.clock==0 else "PAUSED   /   Give orders, then press Space")
   draw_rect(Rect2(450,652,460,35),BG)
   text(Vector2(680,675),msg,14,GOLD,true)
 
 func panel(e):
  draw_rect(Rect2(980,76,368,622),BG)
- text(Vector2(1000,108),"BASE COMMAND",19,WHITE)
+ text(Vector2(1000,108),"PRODUCTION",19,WHITE)
  text(Vector2(1280,108),"+%d cr/s"%int(e.income(0)),15,GOLD,true)
  text(Vector2(1000,135),"%d credits    /    %d of %d population"%[e.cash[0],e.pop(0),e.cfg.population],15,GREY)
- text(Vector2(1000,163),"Hold orange depots for +4 cr/s each.",14)
+ text(Vector2(1000,163),"Choose a building, then click the map.",14)
  button(11,1000,180,156,"Auto build "+("ON" if e.auto_build[0] else "OFF"),e.auto_build[0])
  button(12,1165,180,166,"Auto recruit "+("ON" if e.auto_train[0] else "OFF"),e.auto_train[0])
  text(Vector2(1000,245),"ENGINEERS    /    %d barracks online"%e.online(0),14,GREY)
@@ -167,7 +205,7 @@ func panel(e):
   var status=str(int(e.cfg.plant_cost if i==0 else e.cfg.barracks_cost))+" cr"
   if site.paid:
    status="Built" if site.progress>=1 else ("Waiting for engineer" if site.worker<0 else "%d%%"%int(site.progress*100))
-  button(40+i,1000,256+i*41,331,e.POSTS[i]+"    /    "+status)
+  button(40+i,1000,256+i*41,331,e.POSTS[i]+"    /    "+status,game.placing==10+i)
  text(Vector2(1000,405),"RECRUIT",14,GREY)
  button(13,1123,383,208,"Send to   /   "+["Auto","A North","B Centre","C South"][game.lane+1])
  for i in e.TYPES.size():
@@ -304,3 +342,97 @@ func roster_panel(b):
  text(Vector2(1000,620),"MAP VISIBILITY    /    player view only",13,GREY)
  button(18,994,636,152,"Fog "+("ON" if game.fog else "OFF"),game.fog)
  button(19,1155,636,177,"Exploration "+("ON" if game.explore else "OFF"),game.explore)
+
+const MAP=Rect2(31,94,912,576)
+const PRIORITY=["Low","Normal","High","Critical","Absolute"]
+func map_xy(p):
+ return MAP.get_center()+p*3
+func map_point(pos):
+ return (pos-MAP.get_center())/3
+
+func strategic(b):
+ var e=b.supply
+ draw_rect(Rect2(0,0,1360,800),Color("101a21"))
+ text(Vector2(29,42),"STRATEGY",24,GOLD)
+ text(Vector2(204,39),"PAUSED    /    %d cr    +%d/s    /    %d pop"%[e.cash[0],e.income(0),e.pop(0)],15,GREY)
+ button(15,551,16,173,"P   Platoons",game.strategy==15)
+ button(10,734,16,177,"Production",game.strategy==10)
+ button(50,921,16,177,"Defences",game.strategy==50)
+ button(58,1110,16,220,"B   Back to battle")
+ draw_rect(MAP,Color("604a3e" if b.ash else "304a3e"))
+ if b.ash:
+  for pit in b.ash.PITS:
+   draw_circle(map_xy(b.ash.pos(pit)),pit[2]/4.5,Color("392f2d"))
+  for line in b.ash.ROADS:
+   for i in range(1,line.size()):
+    var start=map_xy(b.ash.pos(line[i-1])).clamp(MAP.position,MAP.end)
+    var end=map_xy(b.ash.pos(line[i])).clamp(MAP.position,MAP.end)
+    draw_line(start,end,Color("ae927a"),4,true)
+  for rock in b.ash.rocks:draw_circle(map_xy(rock),6,Color("312d29"))
+ else:
+  draw_rect(Rect2(474,94,26,576),Color("377895"))
+  for y in b.lanes:
+   draw_line(map_xy(Vector2(-152,y)),map_xy(Vector2(152,y)),Color("ac9775"),7)
+   draw_line(map_xy(Vector2(-5,y)),map_xy(Vector2(5,y)),WHITE,9)
+  for d in [-1,1]:draw_line(map_xy(Vector2(d*120,-75)),map_xy(Vector2(d*120,75)),Color("ac9775"),4)
+ for i in 19:
+  var x=31+48*i
+  draw_line(Vector2(x,94),Vector2(x,670),Color("dee8ef14"))
+ for i in 12:
+  var y=94+48*i
+  draw_line(Vector2(31,y),Vector2(943,y),Color("dee8ef14"))
+ if game.fog:
+  draw_texture_rect_region(game.mist,MAP,Rect2(24,24,304,192),Color(1,1,1,.63))
+ for a in b.bases:
+  var p=map_xy(a.p)
+  draw_rect(Rect2(p-Vector2(16,12),Vector2(32,24)),TEAM[a.side])
+  text(p+Vector2(0,5),"HQ",14,BG,true)
+ for a in b.points+e.depots:
+  var p=map_xy(a.p)
+  var col=TEAM[a.owner] if a.owner>=0 else GOLD
+  draw_circle(p,14,BG)
+  draw_circle(p,14,col,false,2,true)
+  text(p+Vector2(0,5),"$" if a.has("depot") else "ABCDE"[b.points.find(a)],14,col,true)
+  var priority=b.priorities.get(a.p,1)
+  if priority!=1:text(p+Vector2(0,-20),PRIORITY[priority],13,GOLD,true)
+ for a in e.yards[0]+b.posts+b.hospitals:
+  if a.side or not a.get("paid",true) or a.get("hp",1)<=0:continue
+  var p=map_xy(a.p)
+  draw_rect(Rect2(p-Vector2(6,6),Vector2(12,12)),TEAM[0],a.get("progress",1)>=1)
+  if game.mouse.distance_to(p)<10:
+   var title=e.POSTS[a.index] if a.has("index") else (b.WORKS[a.i] if a.has("i") else "Hospital")
+   text(p-Vector2(0,14),title,14,WHITE,true)
+ for a in b.army:
+  if a.side and game.fog and not a.seen:continue
+  var p=map_xy(a.p)
+  if game.mouse.distance_to(p)<5:text(p+Vector2(0,-13),a.k+" "+str(a.id),13,WHITE,true)
+  if game.selected.has(a):
+   if a.target!=null and (not a.pursuit or b.contact(a)!=null):draw_dashed_line(p,map_xy(a.target),Color(GOLD,.62),1,5)
+   draw_circle(p,7,WHITE,false,1.6,true)
+  draw_circle(p,4 if a.tank else 3,TEAM[a.side])
+ draw_rect(MAP,Color("849898"),false,1)
+ if game.placing>=0 and MAP.has_point(game.mouse):
+  var problem=b.site_error(map_point(game.mouse),game.placing)
+  var color=TEAM[1] if problem!="" else GOLD
+  draw_circle(game.mouse,10,color,false,2,true)
+  if game.placing<7 and b.REACH[game.placing]>0:draw_circle(game.mouse,b.REACH[game.placing]*3,Color(color,.65),false,1.5,true)
+  if problem!="":text(game.mouse+Vector2(14,-10),problem,13,TEAM[1])
+ if game.strategy==10:panel(e)
+ elif game.strategy==15:roster_panel(b)
+ else:
+  draw_rect(Rect2(980,76,368,622),BG)
+  text(Vector2(1000,111),"FIELD CONSTRUCTION",19)
+  text(Vector2(1000,143),"Pick a structure and place it on the map.",15,GREY)
+  for i in b.WORKS.size():
+   button(51+i,1000,172+i*60,328,b.WORKS[i]+"     /     %d cr"%b.COST[i],game.placing==i)
+  text(Vector2(1000,627),"Engineers on Auto handle construction.",15,GREY)
+  text(Vector2(1000,655),"Right click cancels placement.",15,GOLD)
+ draw_rect(Rect2(0,706,1360,94),BG)
+ text(Vector2(28,743),"%d selected"%game.selected.size(),17,TEAM[0])
+ for i in 4:button(i,164+i*111,720,103,["1   North","2   Centre","3   South","4   All"][i])
+ button(4,623,720,112,"F   Auto")
+ button(5,745,720,112,"R   Refit")
+ text(Vector2(28,783),"Click an objective to change priority    /    Right click to order selected forces    /    Click open ground to return there",15,GREY)
+ if game.age<game.expiry:text(Vector2(884,743),game.notice,15,GOLD)
+ elif game.placing>=0:text(Vector2(884,743),"Place on map    /    Esc cancels",15,GOLD)
+ else:text(Vector2(884,743),"Orders take effect when battle resumes",15,GREY)
