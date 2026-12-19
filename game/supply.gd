@@ -8,6 +8,7 @@ var auto_build=[true,true]
 var yards=[[],[]]
 var queues=[[],[]]
 var depots=[]
+var sectors=[]
 var review=0.0
 var cfg
 var army
@@ -19,13 +20,15 @@ func _init(config,forces):
  army=forces
  for s in 2:
   var d=s*2-1
-  for z in [-25,25]:
-   depots.append({"p":Vector2(d*36,z),"owner":-1,"cap":0.0,"busy":false,"depot":true})
+  for z in [-50,50]:
+   depots.append({"p":Vector2(d*72,z),"owner":-1,"cap":0.0,"busy":false,"depot":true})
   for i in 3:
-   yards[s].append({"p":Vector2(d*[72,65,72][i],[-8,8,8][i]),"index":i,"progress":0.0,"paid":false,"worker":-1,"side":s})
+   yards[s].append({"p":Vector2(d*[144,130,144][i],[-8,8,8][i]),"index":i,"progress":0.0,"paid":false,"worker":-1,"side":s})
 
 func income(s):
  var total=cfg.base_income
+ for p in sectors:
+  if p.owner==s and not p.busy:total+=2
  for p in depots:
   if p.owner==s and not p.busy:total+=cfg.depot_income
  return total

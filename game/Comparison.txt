@@ -1,4 +1,4 @@
-RIDGELINE 3D 0.5.0   /   TERRITORY COMPARISON WITH HTML 0.40
+RIDGELINE 3D 0.6.0   /   TERRITORY COMPARISON WITH HTML 0.40
 
 The Godot simulation uses its own distances, timing and balance. Coverage of
 all 11 recruitable roles does not imply identical decision-making.
@@ -17,7 +17,7 @@ Artillery    Stay behind the front, deploy and fire at spotted or marked targets
 
 Differences to keep in mind
 * This is a Territory prototype. No Horde creatures, survival orders, weather,
-  separate elimination setup, or full strategy and upgrade interface.
+  or full strategy and upgrade interface.
 * Lane assignments, priority-based morale and automatic construction use
   simplified rules. Low priority changes resolve. High and critical redirect
   the associated lane. Automatic role-specific tasks can override these.

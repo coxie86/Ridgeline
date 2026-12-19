@@ -31,20 +31,25 @@ func _draw():
  var b=game.sim
  buttons.clear()
  if game.fog:
-  var corner=game.screen(Vector2(-80,-64))
-  draw_set_transform_matrix(Transform2D(game.screen(Vector2(-79,-64))-corner,game.screen(Vector2(-80,-63))-corner,corner))
+  var corner=game.screen(Vector2(-176,-120))
+  draw_set_transform_matrix(Transform2D(game.screen(Vector2(-175,-120))-corner,game.screen(Vector2(-176,-119))-corner,corner))
   draw_texture(game.mist,Vector2.ZERO)
   draw_set_transform_matrix(Transform2D.IDENTITY)
  tactical(b)
  for i in b.points.size():
   var site=b.points[i]
   var col=TEAM[site.owner] if site.owner>=0 else GOLD
+  if b.annihilation and site.owner>=0:
+   var outline=PackedVector2Array()
+   for j in 40:outline.append(game.screen(site.p+Vector2.from_angle(j*TAU/40)*22))
+   draw_colored_polygon(outline,Color(col,.09))
   ring(site.p,4.2,col)
   var p=game.screen(site.p,4)
   draw_circle(p,14,BG)
   draw_arc(p,14,-PI/2,-PI/2+TAU*abs(site.cap),40,TEAM[0 if site.cap>0 else 1],3,true)
   text(p+Vector2(0,5),"ABCDE"[i],15,col,true)
-  if b.ash and not site.busy:text(p+Vector2(0,-19),b.ash.NAMES[i],12,WHITE,true)
+  if b.annihilation and not site.busy:text(p+Vector2(0,-19),"SECTOR +2/s",12,col,true)
+  elif b.ash and not site.busy:text(p+Vector2(0,-19),b.ash.NAMES[i],12,WHITE,true)
   if site.busy:text(p+Vector2(0,-20),"CONTESTED",12,GOLD,true)
  for depot in b.supply.depots:
   var pos=game.screen(depot.p,3)
@@ -94,13 +99,15 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.5.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.6.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
-  text(Vector2(x+90,30),["BLUE    %03d","%03d    RED"][s]%int(b.scores[s]),20,TEAM[s],true)
-  bar(Vector2(x,42),180,b.scores[s]/b.cfg.victory_points,TEAM[s],5)
+  var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
+  var value="HQ %d%%"%ceili(fraction*100) if b.annihilation else "%03d"%int(b.scores[s])
+  text(Vector2(x+90,30),["BLUE   ","RED   "][s]+value,19,TEAM[s],true)
+  bar(Vector2(x,42),180,fraction,TEAM[s],5)
  text(Vector2(680,27),"%02d : %02d"%[int(b.clock/60),int(b.clock)%60],18,WHITE,true)
- text(Vector2(680,49),"%d VP  /  DESTROY HQ"%int(b.cfg.victory_points),12,GREY,true)
+ text(Vector2(680,49),"ANNIHILATION   /   DESTROY HQ" if b.annihilation else "%d VP  /  DESTROY HQ"%int(b.cfg.victory_points),12,GREY,true)
  button(8,1080,17,84,"Overview")
  button(7,1172,17,53,"%d×"%game.rate)
  button(6,1233,17,107,"Deploy" if b.clock==0 else ("Resume" if game.paused else "Pause"),game.paused)
@@ -117,7 +124,7 @@ func _draw():
  var cue="Left click or drag to select"
  if b.ash:
   var ground=game.ground(game.mouse)
-  if abs(ground.x)<76 and abs(ground.y)<48:
+  if abs(ground.x)<152 and abs(ground.y)<96:
    var kind="Ash"
    if b.ash.roads.has(ground.round()):kind="Road"
    if b.ash.shelter.has(ground.round()):kind="Terrain cover"

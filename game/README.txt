@@ -1,4 +1,4 @@
-RIDGELINE 3D     /     0.5.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.6.0     /     ASHFALL CRATER
 
 START
 Linux x86-64: extract the whole folder and run sh play.sh inside it.
@@ -10,7 +10,7 @@ The source edition requires Godot 4.4.1 or a compatible Godot 4 version.
 Import project.godot in Godot's project manager and press F5.
 
 ASHFALL CRATER
-Choose the battlefield, army and credits on the setup screen. Press Enter
+Choose the battlefield, army, credits and victory condition on the setup screen. Press Enter
 to load a paused match, then Space to deploy. N returns to setup and ends
 the current match. None starts with a working plant and barracks. Use P to turn off fog for an overview. Hover the terrain to see
 elevation and cover at bottom right. Roads accelerate movement. Climbing,
@@ -34,8 +34,10 @@ with automated construction enabled. The hospital shortens the return trip.
 
 YOUR FIRST MATCH
 You command blue. Press Space to start. Leave the army on automatic orders
-to see both sides contest the crossings. Uncontested held points generate
+to see both sides contest the crossings. In Victory Points, uncontested sites generate
 one point per second each. First to 500, or destroy the rival HQ.
+In Annihilation only HQ destruction ends the match. Each held, uncontested
+sector adds 2 credits per second. The top bars track remaining HQ health.
 Vehicles cannot capture. Get rifle squads inside the gold circles. A contested
 circle stops scoring. Watch the progress ring fill over six seconds.
 
@@ -106,7 +108,7 @@ Do not substitute the browser game's raw values without conversion.
 
 SCOPE
 This is a new Godot vertical slice, separate from HTML 0.40. Two maps, two
-armies and one victory ruleset. No Horde, multiplayer or saves yet. Squads use local steering and favour bridges.
+armies and two victory conditions. No Horde, multiplayer or saves yet. Squads use local steering and favour bridges.
 Kestrel trees are decorative. Ashfall rock spires block movement and direct fire. Units can overlap or pass through scenery.
 Soldiers are stylised models with simple group motion and squad-level damage.
 

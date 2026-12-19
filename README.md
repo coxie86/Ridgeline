@@ -4,7 +4,7 @@
 
 For Linux x86-64, extract the Linux ZIP, open a terminal inside Ridgeline and run `sh play.sh`. The engine is included. Press Space to deploy and Home to centre the view.
 
-For Faugus, extract the full Windows ZIP in a fresh folder. Press Enter in setup and Space to deploy. N ends the current match and opens setup.
+For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Points (500 points or destroy the opposing HQ) or Annihilation (destroy the opposing HQ). Press Enter in setup and Space to deploy. N ends the current match and opens setup.
 
 ## Optional automatic downloads on Linux
 
@@ -18,4 +18,4 @@ The script downloads the latest Linux ZIP immediately and checks hourly while si
 
 ## Development
 
-Open game/project.godot in Godot 4.4.1. See game/README.txt for controls. Run the headless tests from game with `godot --headless -s camera_test.gd` , `godot --headless -s setup_test.gd` and `godot --headless -s test.gd`. Publish each stable version as vX.Y.Z with Ridgeline-3D-X.Y.Z-Linux.zip in the matching version folder on the downloads branch so the updater can find it.
+Open game/project.godot in Godot 4.4.1. See game/README.txt for controls. Run the headless tests from game with `godot --headless -s camera_test.gd`, `godot --headless -s setup_test.gd`, `godot --headless -s mode_test.gd` and `godot --headless -s test.gd`. Publish each stable version as vX.Y.Z with Ridgeline-3D-X.Y.Z-Linux.zip in the matching version folder on the downloads branch so the updater can find it.

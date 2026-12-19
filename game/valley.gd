@@ -3,7 +3,8 @@ extends Node3D
 static var crater=true
 static var size_choice=2
 static var quick=false
-var sim=preload("res://battle.gd").new(crater,size_choice,quick)
+static var hq_only=false
+var sim=preload("res://battle.gd").new(crater,size_choice,quick,hq_only)
 var kit=preload("res://models.gd").new()
 var audio=preload("res://audio.gd").new()
 var cam=Camera3D.new()
@@ -28,8 +29,8 @@ var scar_count=0
 var page=0
 var fog=true
 var explore=true
-var explored=Image.create(160,128,false,Image.FORMAT_RGBA8)
-var mask=Image.create(160,128,false,Image.FORMAT_RGBA8)
+var explored=Image.create(352,240,false,Image.FORMAT_RGBA8)
+var mask=Image.create(352,240,false,Image.FORMAT_RGBA8)
 var mist
 var last_spot=-1.0
 var effects=[]
@@ -118,7 +119,7 @@ func _ready():
  var sun=DirectionalLight3D.new()
  sun.rotation_degrees=Vector3(-49,-33,0)
  sun.shadow_enabled=true
- sun.directional_shadow_max_distance=330
+ sun.directional_shadow_max_distance=660
  sun.light_energy=1.15
  sun.light_color=Color("ffe6c2")
  add_child(sun)
@@ -156,7 +157,7 @@ func reset_camera():
  focus=Vector3.ZERO
  pitch=.86
  yaw=.33
- cam.size=145
+ cam.size=290
  aim()
 # Camera deltas are horizontal vectors, never terrain sample positions.
 func pan(delta):
@@ -171,15 +172,15 @@ func plane_point(p):
 
 func aim():
  focus.y=0.0
- focus.x=clampf(focus.x,-76,76)
- focus.z=clampf(focus.z,-48,48)
- cam.position=focus+Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*195
+ focus.x=clampf(focus.x,-152,152)
+ focus.z=clampf(focus.z,-96,96)
+ cam.position=focus+Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*390
  cam.look_at(focus)
 func survey(center,r):
- for y in range(max(0,int(center.y+64-r)),min(128,ceili(center.y+64+r))):
-  var delta=y-63.5-center.y
+ for y in range(max(0,int(center.y+120-r)),min(240,ceili(center.y+120+r))):
+  var delta=y-119.5-center.y
   var width=sqrt(max(0,r*r-delta*delta))
-  var zone=Rect2i(roundi(center.x+80-width),y,roundi(width*2),1).intersection(Rect2i(0,0,160,128))
+  var zone=Rect2i(roundi(center.x+176-width),y,roundi(width*2),1).intersection(Rect2i(0,0,352,240))
   if zone.size.x<=0:continue
   explored.fill_rect(zone,Color("12213486"))
   mask.fill_rect(zone,Color.TRANSPARENT)
@@ -415,7 +416,7 @@ func _input(e):
   message("Attack move  /  %d squads"%selected.size())
  elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP]:
   var point=plane_point(mouse)
-  cam.size=clampf(cam.size*(.84 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.19),13,174)
+  cam.size=clampf(cam.size*(.84 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.19),13,348)
   pan(point-plane_point(mouse))
 func axis(a,b):
  return float(camera_keys.has(a))-float(camera_keys.has(b))
