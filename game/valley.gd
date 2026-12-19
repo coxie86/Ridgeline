@@ -19,6 +19,7 @@ var dragging=false
 var origin=Vector2.ZERO
 var mouse=Vector2.ZERO
 var actors={}
+var motion=preload("res://motion.gd").new()
 var strategy=0
 var action=-1
 var caster=null
@@ -119,6 +120,8 @@ func details():
   var vehicle=van_models[v.id]
   vehicle.visible=not fog or not v.patient.side or sim.visible_at(v.p)
   vehicle.position=Vector3(v.p.x,ground_level(v.p),v.p.y)
+  if vehicle.visible:motion.contact(self,v.p,v.dir.normalized() if v.dir.length_squared()>.01 else Vector2.RIGHT,5.4,3.1)
+  motion.trail(self,vehicle,v.p,false,.86)
   vehicle.rotation.y=lerp_angle(vehicle.rotation.y,-v.dir.angle(),.55)
   vehicle.rotation.z=atan((ground_level(v.p+v.dir)-ground_level(v.p-v.dir))*.5)
  for id in van_models.keys():
@@ -152,7 +155,7 @@ func details():
   n.rotation=Vector3(0,-event.angle,atan((ground_level(p+direction*.6)-ground_level(p-direction*.6))/1.2))
   visible_remains.append(n)
 
-func trace(a,b,gun):
+func trace(a,b,gun,source=null):
  if gun=="wreck":
   effects.append([a,sim.clock])
   audio.play("wreck",focus.distance_to(world(a)))
@@ -164,6 +167,21 @@ func trace(a,b,gun):
  var thick=.085 if gun in ["HT","LT","SNP"] else .043
  var start=world(a,(1.48 if gun in ["LT","HT","IFV"] else .85)+(.26 if not sim.ash and sim.surface(a)>0 else 0))
  var finish=world(b,1.0+(.26 if not sim.ash and sim.surface(b)>0 else 0))
+ if source!=null and actors.has(source.get("id",-1)):
+  var actor=actors[source.id]
+  if gun in ["HT","LT","IFV"]:
+   var length=2.22 if gun=="IFV" else 3.27
+   # The simulation may have traversed further since the last rendered frame.
+   var dir=Vector2.from_angle(source.bearing)*length*actor.scale.x
+   start=Vector3(a.x+dir.x,ground_level(a)+1.48*actor.scale.x,a.y+dir.y)
+  elif source.tank:start=actor.to_global(Vector3(.5,2,.3))
+  else:
+   var count=maxi(1,ceili(source.hp*source.stats.troops/100))
+   var man=actor.get_child(int(sim.clock*13)%count)
+   var reach=1.52 if gun=="SNP" else (1.25 if gun=="MG" else .98)
+   start=man.global_position+Vector3.UP*.79*man.scale.y
+   start+=start.direction_to(finish)*minf(reach,start.distance_to(finish)*.6)
+ motion.flash(start,finish,gun,sim.clock)
  shape.size=Vector3(thick,thick,max(.01,start.distance_to(finish)))
  n.mesh=shape
  var mat=StandardMaterial3D.new()
@@ -176,6 +194,7 @@ func trace(a,b,gun):
  if a.distance_to(b)>.01:n.look_at(finish)
  beams.append([n,sim.clock+(1.0 if gun=="SNP" else .105),gun])
 func _ready():
+ motion.setup(self)
  explored.fill(Color("081522ef"))
  mist=ImageTexture.create_from_image(mask)
  shroud=ImageTexture.create_from_image(explored)
@@ -193,6 +212,10 @@ func _ready():
  var sun=DirectionalLight3D.new()
  sun.rotation_degrees=Vector3(-49,-33,0)
  sun.shadow_enabled=true
+ sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+ sun.directional_shadow_blend_splits=true
+ sun.shadow_normal_bias=.55
+ sun.shadow_bias=.04
  sun.directional_shadow_max_distance=660
  sun.light_energy=1.15
  sun.light_color=Color("ffe6c2")
@@ -262,6 +285,7 @@ func survey(center,r):
   mask.fill_rect(zone,Color.TRANSPARENT)
 
 func sync():
+ motion.tick(self)
  details()
  for i in clinics.size():
   var h=sim.hospitals[i]
@@ -306,17 +330,9 @@ func sync():
    add_child(actors[u.id])
   var a=actors[u.id]
   a.visible=not fog or not u.side or u.seen
-  a.position=world(u.p,.26 if not sim.ash and abs(u.p.x)<5 and abs(u.p.y-sim.crossing(u.p.y))<2.5 else 0)
-  a.rotation.y=-u.dir.angle()
-  if not u.tank:
-   for i in a.get_child_count():
-    var man=a.get_child(i)
-    man.visible=i<ceil(u.hp*u.stats.troops/100)
-    man.position.y=.105*abs(sin(sim.clock*10+i)) if u.moving else 0.0
-    if sim.ash:
-     var offset=Vector2(man.position.x,man.position.z).rotated(u.dir.angle())
-     man.position.y+=sim.ash.height(u.p+offset)-a.position.y
-    man.scale.y=.69 if u.covered else 1.0
+  motion.pose(self,u,a)
+  if not a.visible:a.remove_meta("posed")
+ motion.contacts.visible_instance_count=motion.contact_count
  for id in actors.keys():
   if not sim.army.any(func(u):return u.id==id):
    actors[id].queue_free()

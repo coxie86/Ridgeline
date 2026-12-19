@@ -98,13 +98,29 @@ func unit(u):
   flush(root)
   return root
  if u.tank:
+  for d in [-1,1]:
+   for j in 5:
+    box(-1.22+j*.61,.81,1.06*d,.56,.45,.14,suit if j!=1 else col)
+  if u.k=="HT":root.scale=Vector3.ONE*1.24
+  for z in [-.81,.81]:
+   box(0,.42,z,3.25,.81,.45,"192126")
+   for i in 8:box(-1.45+i*.41,.84,z,.31,.07,.45,"495152")
+  box(0,.78,0,3.15,.78,1.49,suit)
+  box(.9,1.19,0,.48,.06,1.48,col)
+  for side in [-1,1]:
+   for x in 6:
+    box(x*.5-1.25,.42,side*1.04,.36,.38,.07,"4a504c")
+   box(1.59,.94,side*.52,.12,.16,.22,"ffe6a3")
+   box(-1.58,.94,side*.51,.1,.14,.24,"f66444")
+  flush(root)
+  var turret=Node3D.new()
+  turret.name="Turret"
+  root.add_child(turret)
   if u.k=="ART":
    box(2.15,1.88,0,5,.33,.33,"414144")
    box(4.55,1.88,0,.62,.46,.46,INK)
    box(-.7,1.57,0,1.74,.97,1.57,suit)
   for d in [-1,1]:
-   for j in 5:
-    box(-1.22+j*.61,.81,1.06*d,.56,.45,.14,suit if j!=1 else col)
    for j in 3:
     box(-.76+j*.54,1.45,d*.69,.48,.46,.18,suit,d*.09)
    box(.69,1.53,d*.49,.6,.48,.33,suit,d*.46)
@@ -113,34 +129,31 @@ func unit(u):
   box(.36,1.9,-.36,.28,.26,.33,INK)
   box(.51,1.93,-.36,.04,.11,.23,"85bfc9")
   if u.k=="IFV":box(-1.1,1.6,0,1,.5,1.7,col)
-  if u.k=="HT":root.scale=Vector3.ONE*1.24
-  for z in [-.81,.81]:
-   box(0,.42,z,3.25,.81,.45,"192126")
-   for i in 8:box(-1.45+i*.41,.84,z,.31,.07,.45,"495152")
-  box(0,.78,0,3.15,.78,1.49,suit)
-  box(.9,1.19,0,.48,.06,1.48,col)
   box(-.25,1.39,0,1.76,.62,1.35,col)
   box(-.25,1.72,0,1.53,.1,1.22,suit)
   if u.k!="ART":
    var length=1.65 if u.k=="IFV" else 2.7
    box(.35+length/2,1.48,0,length,.18,.18,INK)
    box(.35+length,1.48,0,.44,.27,.27,"11191f")
-  for side in [-1,1]:
-   for x in 6:
-    box(x*.5-1.25,.42,side*1.04,.36,.38,.07,"4a504c")
-   box(1.59,.94,side*.52,.12,.16,.22,"ffe6a3")
-   box(-1.58,.94,side*.51,.1,.14,.24,"f66444")
   box(-.83,2.13,-.5,.038,1.16,.038,INK)
   part(Vector3(.12,1.81,-.21),Vector3(.65,.13,.65),"363e3c",2)
   for i in 4:box(-1.45+i*.12,1.2,0,.07,.07,1.1,INK)
   if u.k=="HT":
    box(-.44,1.92,.3,.49,.34,.38,INK)
    box(.09,2,.3,.84,.08,.1,INK)
-  flush(root)
+  flush(turret)
  else:
   var sample=Node3D.new()
   for z in [-.12,.12]:
-   box(0,.22,z,.22,.44,.18,INK)
+   var leg=Node3D.new()
+   leg.position=Vector3(0,.44,z)
+   sample.add_child(leg)
+   box(0,-.22,0,.22,.44,.18,INK)
+   box(.04,-.35,0,.32,.17,.2,"282722")
+   box(.12,-.12,0,.08,.17,.17,suit)
+   if u.k=="HVI":box(.16,-.18,0,.1,.32,.19,suit)
+   flush(leg)
+  for z in [-.12,.12]:
    box(.18,.69,z*2,.41,.17,.14,suit)
   box(0,.63,0,.38,.52,.42,suit)
   box(-.24,.63,0,.16,.47,.39,col)
@@ -150,8 +163,6 @@ func unit(u):
   box(.17,1.12,0,.24,.055,.44,suit)
   box(-.32,.64,0,.15,.4,.32,"494c3c")
   for d in [-1,1]:
-   box(.04,.09,.12*d,.32,.17,.2,"282722")
-   box(.12,.32,.12*d,.08,.17,.17,suit)
    box(.2,.56,.115*d,.11,.19,.17,"353c32")
    box(.04,.79,.235*d,.19,.16,.09,col)
   box(.53,.68,.16,.13,.21,.09,INK)
@@ -162,7 +173,6 @@ func unit(u):
    box(.2,1.02,0,.19,.19,.43,"192930")
    for d in [-1,1]:
     box(.06,.84,d*.34,.38,.29,.21,col)
-    box(.16,.26,d*.13,.1,.32,.19,suit)
    box(.72,.79,.21,.85,.16,.17,INK)
   if u.k=="MG":box(.52,.65,.15,.24,.28,.24,"1a2528")
   if u.k=="MED":box(0,1.32,0,.42,.07,.42,"ffffff")

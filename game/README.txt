@@ -1,4 +1,4 @@
-RIDGELINE 3D     /     0.13.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.14.0     /     ASHFALL CRATER
 
 START
 Linux x86-64: extract the whole folder and run sh play.sh inside it.
@@ -204,3 +204,13 @@ When an outer lane has at least two automatic rifle squads, one can raid
 the nearby plant and then cross to the enemy side. Higher objective
 priorities and direct orders take precedence. Kestrel has two additional
 bridges. Ashfall has new roads, craters and rock formations on both flanks.
+
+UNIT MOVEMENT AND FIRE
+Tank and IFV hulls follow movement while their turrets track targets.
+Main guns wait for alignment. Heavy tank roof MGs retain independent fire.
+Infantry move between individual formation positions, shorten their spacing
+in cover and follow terrain elevation. Orders, pathfinding, damage and
+capture remain squad based. Zoom in for footsteps and contact shadows.
+Visible vehicles leave paired marks for up to 16 simulation seconds.
+The oldest marks recycle in large battles. Dust and muzzle smoke dissipate
+so the battlefield remains readable.

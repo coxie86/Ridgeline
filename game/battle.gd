@@ -1,6 +1,6 @@
 extends RefCounted
 
-signal shot(a,b,gun)
+signal shot(a,b,gun,source)
 signal bunker(pos,side)
 signal hospital(p)
 var remains=[]
@@ -121,6 +121,7 @@ func spawn(s,i,k,slot):
  var stats=cfg.units[k]
  serial+=1
  var u={"id":serial,"side":s,"lane":i,"k":k,"stats":stats,"tank":stats.troops==0,"slot":slot,"p":p,"home":home,"hp":100.0,"morale":100.0,"target":null,"cd":0.2*(serial%5),"mg":0.0,"still":0.0,"retreat":false,"wall":-1,"covered":false,"task":"Ready","dir":Vector2(1-2*s,0),"work":0.0,"moving":false,"incoming":0.0,"goal":p}
+ u.merge({"bearing":u.dir.angle(),"fired":-5.0})
  u.merge({"sup":0.0,"frag":0.0,"smoke_at":0.0,"reveal":0.0,"seen":false,"team":0,"sight":28.0 if k=="SNP" else (21.0 if u.tank else 16.0)})
  u.merge({"repair":0,"silent":false,"pursuit":0,"hold":false,"rescue":null,"path":[],"route_to":null,"mark":null,"casualties":0,"focus":null,"pack":0.0,"deployed":false})
  army.append(u)
@@ -186,6 +187,7 @@ func move(u,g,dt):
 
 func fire(u,t,secondary=false):
  var gun="MG" if secondary else u.k
+ if not secondary and u.has("id"):u.fired=clock
  var power=1.5 if secondary else u.stats.damage
  if secondary:u.mg=0.23
  else:u.cd=u.stats.reload
@@ -208,7 +210,7 @@ func fire(u,t,secondary=false):
  if gun=="SNP":
   events.SNP+=1
   u.reveal=clock+2.6
- if u.side==0 or u.seen:shot.emit(u.p,t.p,gun)
+ if u.side==0 or u.seen:shot.emit(u.p,t.p,gun,u)
  if not t.has("k"):
   t.hp=max(0,t.hp-power)
   if t.hp<=0:
@@ -358,6 +360,14 @@ func think(u,dt):
   if u.k in ["ART","MTR","RKT"]:
    if u.p.distance_to(h.p)>=10 and visible_at(h.p,s):enemy=h
   elif not blocked(u.p,h.p) and (u.k!="MG" or u.mark==null or u.dir.dot(u.p.direction_to(h.p))>=cos(.65)):enemy=h
+ # Traverse separately from motion. The roof MG keeps its own target.
+ var aligned=true
+ if u.k in ["LT","HT","IFV","ART"]:
+  var desired=u.dir.angle()
+  if enemy!=null:desired=u.p.angle_to_point(enemy.p)
+  if u.k=="ART" and u.mark!=null:desired=u.p.angle_to_point(u.mark)
+  u.bearing=rotate_toward(u.bearing,desired,dt*(1.65 if u.k=="HT" else 2.45))
+  aligned=abs(angle_difference(u.bearing,desired))<.09
  if u.k in ["MTR","ART","RKT"]:
   if u.hold and closest>=14 and u.incoming<=0:
    u.task="Hold"
@@ -522,7 +532,7 @@ func think(u,dt):
  if enemy!=null:
   if u.k=="MG" and u.still<(0.8 if u.covered else 2.2):
    u.task="Set %.1f"%((.8 if u.covered else 2.2)-u.still)
-  elif u.cd<=0 and enemy.hp>0 and u.pack<=0:
+  elif aligned and u.cd<=0 and enemy.hp>0 and u.pack<=0:
    if u.k=="MG":u.deployed=true
    fire(u,enemy)
 
@@ -730,7 +740,7 @@ func resolve():
    if a.i!=6 and a.p.distance_to(r.p)<r.radius:a.hp-=r.power
   for w in walls:
    if w.p.distance_to(r.p)<r.radius:w.hp-=r.power*1.7
-  if visible_at(r.p):shot.emit(r.p,r.p,"wreck")
+  if visible_at(r.p):shot.emit(r.p,r.p,"wreck",null)
   for v in army:
    if v.side==r.side:continue
    var d=r.p.distance_to(v.p)
@@ -932,7 +942,7 @@ func fixed_step(dt):
     if xy.distance_to(a.p)>REACH[9] or blocked(a.p,xy):continue
     rounds.erase(r)
     a.cd=4.0
-    if visible_at(xy):shot.emit(a.p,xy,"MG")
+    if visible_at(xy):shot.emit(a.p,xy,"MG",a)
     break
    continue
   a.cd=.3

@@ -39,6 +39,7 @@ func _draw():
   if game.fog:draw_texture(game.mist,Vector2.ZERO)
   if game.explore:draw_texture(game.shroud,Vector2.ZERO)
   draw_set_transform_matrix(Transform2D.IDENTITY)
+ weapon_effects()
  tactical(b)
  for i in b.points.size():
   var site=b.points[i]
@@ -126,7 +127,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.13.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.14.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -540,3 +541,35 @@ func badge(p,a,hover,b):
  draw_rect(rect,GOLD if hover else TEAM[a.side],false,1.5)
  text(p+Vector2(0,4),title,12,TEAM[a.side],true)
  if a.progress<1:bar(p+Vector2(-w/2,10),w,a.progress,GOLD)
+
+func weapon_effects():
+ var scale_px=game.cam_scale()
+ var now=game.sim.clock
+ if scale_px>5:
+  for puff in game.motion.dust:
+   var age=now-puff.time
+   var drift=Vector2(age*.48,sin(puff.time*12)*age*.24)
+   var center=game.screen(puff.p+drift,.25+age*.37)
+   draw_circle(center,scale_px*(.24+age*.52),Color(.73,.63,.45,.21*(1-age/1.5)))
+ for f in game.motion.flashes:
+  var age=now-f.time
+  var heavy=f.gun in ["HT","LT","ART","MTR","AT"]
+  var pos=game.cam.unproject_position(f.p)
+  var size=clampf(scale_px*(.38 if heavy else .14),2.2,19)
+  if age<.13:
+   var tip=game.cam.unproject_position(f.p+f.dir*(1.4 if heavy else .52))
+   draw_circle(pos,size*1.8,Color(1,.43,.08,.31))
+   draw_line(pos,tip,Color("ff9c39"),size*.92,true)
+   draw_circle(pos,size*.72,Color("fff7bb"))
+   draw_line(pos,pos.lerp(tip,.72),Color.WHITE,size*.41,true)
+  if scale_px<4:continue
+  var life=1.05 if heavy or f.gun=="SNP" else .43
+  if age>=life:continue
+  var alpha=(1-age/life)*.28
+  var amount=10 if f.gun=="SNP" else (6 if heavy else 3)
+  for i in amount:
+   var drift=Vector3(age*.55,age*(.65+i*.055),sin(i*4.5)*age*.22)
+   var dist=i*(.74 if f.gun=="SNP" else .19)+age*.48
+   var center=game.cam.unproject_position(f.p+f.dir*dist+drift)
+   var radius=scale_px*(.09+age*(.47 if heavy else .24))*(1+.18*sin(i*4))
+   draw_circle(center,maxf(1.2,radius),Color(.8,.79,.75,alpha))
