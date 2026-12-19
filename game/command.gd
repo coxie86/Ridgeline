@@ -99,7 +99,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.6.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.7.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -197,10 +197,20 @@ func tactical(b):
   var pos=game.screen(w.p,1.6)
   text(pos,"+" if w.stable else "+%d"%ceili(w.left),14,Color("72f5bc") if w.stable else GOLD,true)
  for v in b.vans:
-  if v.patient.side and game.fog and not b.visible_at(v.p):continue
-  var pos=game.screen(v.p,1)
-  draw_rect(Rect2(pos-Vector2(10,6),Vector2(20,12)),WHITE)
-  text(pos+Vector2(0,5),"+",16,Color.RED,true)
+  if game.van_models.has(v.id) and game.van_models[v.id].visible:
+   var pos=game.screen(v.p,3.3)
+   if game.cam.size>75 or game.mouse.distance_to(pos)<30:
+    draw_circle(pos,8,BG)
+    text(pos+Vector2(0,5),"+",16,Color("82f6bd"),true)
+   if game.mouse.distance_to(pos)<30:text(pos-Vector2(0,13),"Returning" if v.loaded else "Collecting",12,WHITE,true)
+ if game.cam.size<125:
+  for w in b.walls:
+   if w.side!=-1 or w.hp<=0:continue
+   var pos=game.screen(w.p,3.7)
+   if game.mouse.distance_to(game.screen(w.p,1))<30:
+    text(pos,"Garrison  %d%%"%ceili(100*w.hp/220),14,GOLD,true)
+   elif game.selected.size()==1 and game.selected[0].k in ["MG","ENG","AT","SNP","RIF"]:
+    text(pos,"⌂",17,GOLD,true)
  for h in b.hospitals:
   if game.fog and h.side and not b.visible_at(h.p):continue
   text(game.screen(h.p,3),"+ HOSPITAL",12,TEAM[h.side],true)

@@ -3,7 +3,12 @@ extends RefCounted
 signal shot(a,b,gun)
 signal bunker(pos,side)
 signal hospital(p)
-signal lost(pos,tank)
+var remains=[]
+var transport
+var vehicle_id=0
+func casualty(p,side,angle,kind=""):
+ remains.append({"p":p,"side":side,"angle":angle,"kind":kind})
+
 
 var cfg=JSON.parse_string(FileAccess.get_file_as_string("res://balance.json"))
 var army=[]
@@ -74,6 +79,16 @@ func _init(crater=false,size=2,quick=false,hq_only=false):
    if ash:
     var addition=spawn(s,i,["IFV","MED","ART"][i],3)
     addition.p=Vector2(-134*d,lanes[i]+4)
+ # Settlements beside the main routes are usable from either side.
+ if ash:
+  for a in [[420,900],[998,645],[1410,1120],[1580,930],[2410,1600],[3000,2020],[3350,2530],[3780,720],[1800,2720],[830,2350],[2850,880],[1150,1990]]:
+   var at=ash.pos(a)
+   if passable(at) and not ash.roads.has(at.round()):fort(at,-1)
+ else:
+  for d in [-1,1]:
+   for y in lanes:fort(Vector2(21*d,y+6*d),-1)
+   for y in [-32,32]:
+    for j in 2:fort(Vector2(d*(44+j*6),y),-1)
  # Keep builders near the production pads as travel distances increase.
  for a in army:
   if a.k=="ENG":
@@ -387,13 +402,18 @@ func think(u,dt):
   if held or u.p.x*d>75 or (clock>100 and u.slot in [1,4]):
    g=h.p
  u.task="Advance" if u.p.distance_to(g)>0.4 else "Hold"
- if enemy==null and not u.tank and u.target!=null:
+ if u.k in ["MG","RIF","AT","ENG","SNP"] and u.target!=null:
   for i in walls.size():
    if walls[i].hp>0 and walls[i].p.distance_to(u.target)<1.8:
+    if army.any(func(other):return other.id!=u.id and other.wall==i and other.hp>0):continue
     u.wall=i
     g=walls[i].p
     break
- if enemy!=null:
+ if u.wall>=0 and walls[u.wall].side==-1 and u.target!=null and u.target.distance_to(walls[u.wall].p)<1.8:
+  g=walls[u.wall].p
+  u.task="Garrison" if u.p.distance_to(g)<.6 else "Enter"
+  if enemy!=null:u.dir=u.p.direction_to(enemy.p)
+ elif enemy!=null:
   if not u.tank and u.wall<0:
    var reach=6.0
    for i in walls.size():
@@ -475,7 +495,7 @@ func step(dt):
  medical_step(dt)
  for u in army.duplicate():
   if u.hp>0:continue
-  lost.emit(u.p,u.tank)
+  if u.tank:casualty(u.p,u.side,u.dir.angle(),u.k)
   army.erase(u)
   disband(u)
  for p in points+supply.depots:
@@ -680,13 +700,19 @@ func medical_step(dt):
   var fallen=int((100-u.hp)*u.stats.troops/100)
   while u.casualties<fallen:
    u.casualties+=1
-   if (u.id+u.casualties)%2:continue
-   wounded.append({"side":u.side,"p":u.p,"unit":u.id,"left":40.0,"stable":false,"progress":0.0,"helper":0})
+   var offset=Vector2.from_angle(u.id+u.casualties*2.4)*(.45+.17*u.casualties)
+   var death_pos=u.p+offset
+   if (u.id+u.casualties)%2:
+    casualty(death_pos,u.side,offset.angle())
+    continue
+   wounded.append({"body":death_pos,"side":u.side,"p":u.p,"unit":u.id,"left":40.0,"stable":false,"progress":0.0,"helper":0})
   u.casualties=fallen
  for w in wounded.duplicate():
   if not w.stable:
    w.left-=dt
-   if w.left<=0:wounded.erase(w)
+   if w.left<=0:
+    casualty(w.get("body",w.p),w.side,w.unit*2.4)
+    wounded.erase(w)
    elif w.helper and not army.any(func(u):return u.id==w.helper and not u.retreat and u.hp>0):w.helper=0
    continue
   if vans.any(func(v):return v.patients.has(w)):continue
@@ -700,12 +726,13 @@ func medical_step(dt):
   var origin=bases[w.side].p
   for h in hospitals:
    if h.side==w.side and h.p.distance_to(w.p)<origin.distance_to(w.p):origin=h.p
-  vans.append({"patients":[w],"p":origin,"origin":origin,"patient":w,"loaded":false,"path":[],"route_to":null})
+  if transport==null:transport=preload("res://transport.gd").new(ash)
+  vehicle_id+=1
+  vans.append({"id":vehicle_id,"dir":Vector2.RIGHT,"patients":[w],"p":origin,"origin":origin,"patient":w,"loaded":false,"path":[],"route_to":null})
  for v in vans.duplicate():
   var w=v.patient
   var dest=v.origin if v.loaded else w.p
-  v.p=v.p.move_toward(ash.steer(v,dest) if ash else dest,dt*8)
-  if v.p.distance_to(dest)>1:continue
+  if not transport.advance(v,dest,dt):continue
   if not v.loaded:
    v.loaded=true
    for patient in v.patients:wounded.erase(patient)

@@ -1,4 +1,4 @@
-RIDGELINE 3D 0.6.0   /   TERRITORY COMPARISON WITH HTML 0.40
+RIDGELINE 3D 0.7.0   /   TERRITORY COMPARISON WITH HTML 0.40
 
 The Godot simulation uses its own distances, timing and balance. Coverage of
 all 11 recruitable roles does not imply identical decision-making.
@@ -22,7 +22,7 @@ Differences to keep in mind
   simplified rules. Low priority changes resolve. High and critical redirect
   the associated lane. Automatic role-specific tasks can override these.
 * Damage is squad-based. Wounded soldiers are derived from lost strength.
-  Ambulances are map icons, including on short trips. Hospitals are automatic.
+  Ambulances follow roads and use bridge crossings. Hospitals are automatic.
   There is no separate short-distance stretcher animation or individual roster.
 * Ruins are single cover positions. Infantry and engineers repair nearby
   eligible destroyed cover automatically. Building damage, garrison behaviour

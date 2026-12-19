@@ -5,7 +5,7 @@ static var size_choice=2
 static var quick=false
 static var hq_only=false
 var sim=preload("res://battle.gd").new(crater,size_choice,quick,hq_only)
-var kit=preload("res://models.gd").new()
+var kit=preload("res://scenery.gd").new()
 var audio=preload("res://audio.gd").new()
 var cam=Camera3D.new()
 var hud=preload("res://command.gd").new()
@@ -62,9 +62,22 @@ func at(p):
 func wall(p,_s):
  var post=at(p)
  if _s<0:
-  kit.box(0,1,0,3,2,2.6,"685853")
+  var style=absi(roundi(p.x+p.y))%3
+  kit.box(0,.76,0,3,2.52,2.6,["827369","8b805e","585f60"][style])
+  for d in [-1,1]:
+   kit.box(1.51*d,1.39,0,.08,.48,1.93,"202728")
+   kit.box(1.56*d,1.4,0,.12,.52,.1,"999184")
+   kit.box(.38,.59,d*1.33,.55,1.18,.08,"383a34")
+   kit.box(-1,1.7,d*1.36,.31,.09,.08,"fbd37b")
   kit.box(0,2,0,3.3,.2,2.9,"302d30")
   for z in [-1.31,1.31]:kit.box(0,1.35,z,2.75,.46,.12,"221d1d")
+  if not sim.ash and style==0:
+   for side in [-1,1]:
+    for j in 6:kit.box(0,2.19+j*.125,side*(1.38-j*.25),3.45,.17,.3,"884a37")
+  elif style==2:
+   kit.box(-.82,2.42,0,.78,.78,1.24,"848076")
+   kit.box(-.82,2.86,0,.92,.16,1.36,kit.INK)
+   kit.box(-.82,3.53,0,.06,1.27,.06,kit.INK)
   for i in 5:
    kit.box(-1.25+i*.62,2.25,-1.29,.48,.35+(i%3)*.21,.22,"877263")
    for d in [-1,1]:kit.box(-1.4+i*.71,1.1,d*1.35,.15,1.9,.19,"a18b72")
@@ -72,15 +85,68 @@ func wall(p,_s):
   kit.box(.9,2.5,.7,.45,1,.45,"944e36")
   kit.flush(post)
  else:kit.wall(post)
- barricades.append([post,p,_s])
-func wreck(p,tank):
- if fog and not sim.visible_at(p):return
- if tank:effects.append([p,sim.clock])
- if tank:audio.play("wreck",focus.distance_to(world(p)))
- var node=at(p)
- kit.box(0,.05,0,2.4 if tank else 1.1,.1,1.8 if tank else .7,"514632",p.x)
- if tank:kit.box(0,.38,0,1.7,.66,1.2,"323333",p.x)
- kit.flush(node)
+ var ruin=null
+ if _s<0:
+  ruin=at(p)
+  kit.collapse(Vector3.ZERO)
+  kit.flush(ruin)
+  ruin.visible=false
+ barricades.append([post,p,_s,ruin])
+
+var van_models={}
+var prototypes={}
+var undiscovered=[]
+var record_count=0
+var visible_remains=[]
+func ground_level(p):
+ if sim.ash:return sim.ash.height(p)
+ if abs(p.y-sim.lanes[sim.closest_lane(p.y)])<2.5:return .28 if abs(p.x)<5 else .11
+ return .045
+
+func details():
+ var ids={}
+ for v in sim.vans:
+  ids[v.id]=true
+  if not van_models.has(v.id):
+   var vehicle=at(v.p)
+   kit.ambulance(vehicle,v.patient.side)
+   van_models[v.id]=vehicle
+  var vehicle=van_models[v.id]
+  vehicle.visible=not fog or not v.patient.side or sim.visible_at(v.p)
+  vehicle.position=Vector3(v.p.x,ground_level(v.p),v.p.y)
+  vehicle.rotation.y=lerp_angle(vehicle.rotation.y,-v.dir.angle(),.55)
+  vehicle.rotation.z=atan((ground_level(v.p+v.dir)-ground_level(v.p-v.dir))*.5)
+ for id in van_models.keys():
+  if not ids.has(id):
+   van_models[id].queue_free()
+   van_models.erase(id)
+ while record_count<sim.remains.size():
+  var event=sim.remains[record_count]
+  record_count+=1
+  undiscovered.append(event)
+  if event.kind!="" and (not fog or event.side==0 or sim.visible_at(event.p)):
+   effects.append([event.p,sim.clock])
+   audio.play("wreck",focus.distance_to(world(event.p)))
+ if last_spot==sim.visibility_due and fog and not undiscovered.any(func(e):return e.side==0):return
+ for event in undiscovered.duplicate():
+  if fog and event.side and not sim.visible_at(event.p):continue
+  undiscovered.erase(event)
+  var key=event.kind if event.kind!="" else str(event.side)
+  var n
+  if prototypes.has(key):
+   n=prototypes[key].duplicate()
+   add_child(n)
+  else:
+   n=at(event.p)
+   if event.kind!="":kit.hull(n,event.kind)
+   else:kit.fallen(n,event.side)
+   prototypes[key]=n
+  var p=event.p
+  var direction=Vector2.from_angle(event.angle)
+  n.position=Vector3(p.x,ground_level(p)+.035,p.y)
+  n.rotation=Vector3(0,-event.angle,atan((ground_level(p+direction*.6)-ground_level(p-direction*.6))/1.2))
+  visible_remains.append(n)
+
 func trace(a,b,gun):
  if gun=="wreck":
   effects.append([a,sim.clock])
@@ -125,6 +191,7 @@ func _ready():
  add_child(sun)
  if sim.ash:sim.ash.render(self,kit)
  else:kit.landscape(self,sim.lanes)
+ kit.landscape_detail(self,sim)
  for p in sim.supply.depots:kit.supply_site(at(p.p),-1,-1)
  for side in 2:
   for site in sim.supply.yards[side]:
@@ -145,7 +212,6 @@ func _ready():
   kit.flush(n))
  sim.shot.connect(trace)
  sim.bunker.connect(wall)
- sim.lost.connect(wreck)
  var layer=CanvasLayer.new()
  add_child(layer)
  layer.add_child(hud)
@@ -186,6 +252,7 @@ func survey(center,r):
   mask.fill_rect(zone,Color.TRANSPARENT)
 
 func sync():
+ details()
  for i in clinics.size():
   var h=sim.hospitals[i]
   clinics[i].visible=not fog or not h.side or sim.visible_at(h.p)
@@ -219,6 +286,7 @@ func sync():
   mist.update(mask)
   for i in barricades.size():
    var item=barricades[i]
+   if item[3]!=null:item[3].visible=sim.walls[i].hp<=0
    item[0].visible=sim.walls[i].hp>0 and (not fog or item[2]<=0 or sim.visible_at(item[1]))
  effects=effects.filter(func(e):return sim.clock-e[1]<2.6)
  for pair in buildings:
@@ -412,6 +480,17 @@ func _input(e):
     if u.k in ["MTR","ART","MG"]:u.mark=p
    message("Fire position assigned   /   F to clear")
    return
+  if selected.size()==1 and selected[0].k in ["RIF","MG","ENG","SNP","AT"]:
+   for i in sim.walls.size():
+    var w=sim.walls[i]
+    if w.side!=-1 or w.hp<=0:continue
+    if p.distance_to(w.p)>2.45 and screen(w.p,1.65).distance_to(mouse)>min(34,cam_scale()*1.65):continue
+    if sim.army.any(func(a):return a.id!=selected[0].id and a.wall==i and (not a.side or a.seen or not fog)):
+     message("Building occupied")
+    else:
+     sim.order(selected,w.p)
+     message("Garrison building")
+    return
   sim.order(selected,p)
   message("Attack move  /  %d squads"%selected.size())
  elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP]:

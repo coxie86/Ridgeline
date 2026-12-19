@@ -13,6 +13,12 @@ func flush(parent):
  for k in batches:
   var geo
   if k==0:geo=BoxMesh.new()
+  elif k==3:
+   geo=SphereMesh.new()
+   geo.radial_segments=7
+   geo.rings=4
+   geo.height=1
+   geo.radius=.5
   else:
    geo=CylinderMesh.new()
    geo.radial_segments=7 if k==1 else 12
@@ -177,14 +183,6 @@ func landscape(parent,lanes):
   box(x,.43,z,.22,.86,.22,"584334")
   for j in 2:
    part(Vector3(x,h*(.49+j*.27),z),Vector3(h*.57,h*.7,h*.57),["24483b","355f43","4c7347"][i%2+j],1,i)
- for d in [-1,1]:
-  for y in [-32,32]:
-   for j in 3:
-    var x=d*(44+j*3)
-    box(x,.68,y,2.7,1.36,4.3,"c3b9a0")
-    box(x,1.46,y,2.9,.22,4.55,"535f60")
-    box(x,1.7,y+.98,1.2,.3,1.2,"818c88")
-    for z in [-1.3,0,1.3]:box(x+1.36,.86,y+z,.04,.51,.77,INK)
  flush(parent)
 
 func supply_site(parent,index,side):

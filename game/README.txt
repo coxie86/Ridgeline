@@ -1,4 +1,4 @@
-RIDGELINE 3D     /     0.6.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.7.0     /     ASHFALL CRATER
 
 START
 Linux x86-64: extract the whole folder and run sh play.sh inside it.
@@ -17,7 +17,7 @@ elevation and cover at bottom right. Roads accelerate movement. Climbing,
 rubble and craters slow it. High ground helps against direct infantry fire.
 Rocks block movement and vision. Ridges interrupt fire. Use allied spotters
 and indirect fire to reach the far side. Right-click a ruin with a single
-infantry squad to garrison it. Engineers can repair nearby destroyed ruins.
+rifle, MG, AT, sniper or engineer squad to garrison it. Engineers can repair nearby destroyed ruins.
 
 Shift + right-click with an MG to cover a sector or with mortars and mobile
 artillery to bombard a position in range. Press F to cancel. With no units
@@ -28,7 +28,7 @@ Right-click to cancel placement. Engineers handle construction.
 
 MED stabilises casualties. IFV escorts infantry. ART provides indirect fire.
 Medics need three seconds before the 40-second bleed-out timer expires.
-Ambulance icons pick up up to four nearby stable casualties automatically.
+Ambulances automatically collect up to four nearby stabilised casualties.
 An engineer can build a forward hospital for 250 credits at a held point
 with automated construction enabled. The hospital shortens the return trip.
 
@@ -121,3 +121,14 @@ valley.gd      Camera, input and presentation
 command.gd     Command overlay
 audio.gd       Synthesised weapon audio
 test.gd        Headless simulation and controls checks
+
+WORLD DETAIL IN 0.7.0
+Zoom in to see medical vehicles and individual casualties. Ambulances are
+automatic. They prefer roads, cross Kestrel by bridge, leave the road for
+pickups and disappear at the hospital or HQ. A small + marks them at distance.
+Fallen soldiers and wrecks stay on the field until the next match. Wounded
+troops become permanent casualties only if their treatment timer expires.
+Remains and vegetation are visual scenery and do not block movement.
+Select a single eligible squad and zoom in for building markers. Hover to
+see durability. Right-click a building to enter. Rubble without a marker
+is scenery. Destroyed garrisons lose their protection until repaired.
