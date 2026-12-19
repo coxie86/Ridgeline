@@ -92,10 +92,13 @@ func run():
  g.command(24)
  assert(e.queues[0].size()==2 and e.queues[0][1].k=="HT")
  g.command(50)
- g.command(52)
+ for index in [7,8,9]:
+  g.command(70+index)
+  assert(g.strategy==50 and g.placing==index)
+ g.command(71)
  click(g,g.hud.map_xy(Vector2(-92,6)))
  assert(b.posts.size()==1)
- g.command(57)
+ g.command(76)
  click(g,g.hud.map_xy(Vector2(-83,7)))
  assert(b.posts.size()==2)
  for post in b.posts:

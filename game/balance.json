@@ -122,6 +122,28 @@
       "cost": 520,
       "seconds": 42,
       "pop": 45
+    },
+    "HVI": {
+      "troops": 7,
+      "speed": 2.95,
+      "range": 13,
+      "damage": 8,
+      "reload": 0.98,
+      "armor": 0.65,
+      "cost": 190,
+      "seconds": 19,
+      "pop": 16
+    },
+    "RKT": {
+      "troops": 0,
+      "speed": 4.6,
+      "range": 60,
+      "damage": 31,
+      "reload": 18,
+      "armor": 1.35,
+      "cost": 610,
+      "seconds": 48,
+      "pop": 50
     }
   },
   "population": 1000,

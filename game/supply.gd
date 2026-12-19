@@ -1,6 +1,6 @@
 extends RefCounted
 
-const TYPES=["RIF","MG","ENG","LT","HT","SNP","MTR","AT","MED","IFV","ART"]
+const TYPES=["RIF","MG","ENG","LT","HT","SNP","MTR","AT","MED","IFV","ART","HVI","RKT"]
 const POSTS=["Power plant","Barracks","Barracks II"]
 var cash=[850.0,850.0]
 var auto_train=[true,true]
@@ -124,7 +124,7 @@ func plan(s):
  for u in army:
   if u.side==s:count[u.k]+=1
  for q in queues[s]:count[q.k]+=1
- var mix=["AT","SNP","MTR","RIF","MG","IFV","MED","ART","LT","ENG","RIF","HT"]
+ var mix=["AT","SNP","MTR","HVI","MG","IFV","MED","ART","LT","ENG","RKT","HT","RIF"]
  while queues[s].size()<online(s):
   var k=mix[turn[s]%mix.size()]
   if count.ENG<2:k="ENG"
@@ -149,7 +149,7 @@ func update(battle,dt):
    q.left-=dt
    if q.left>0:continue
    queue.remove_at(i)
-   var slot={"RIF":produced[s]%2,"MG":2,"ENG":3,"LT":4,"HT":4,"SNP":1,"MTR":2,"AT":3,"ART":2,"MED":3,"IFV":4}[q.k]
+   var slot={"RIF":produced[s]%2,"MG":2,"ENG":3,"LT":4,"HT":4,"SNP":1,"MTR":2,"AT":3,"ART":2,"HVI":0,"RKT":2,"MED":3,"IFV":4}[q.k]
    var u=battle.spawn(s,q.lane,q.k,slot)
    u.p=yards[s][i+1].p+Vector2((1-2*s)*2,0)
    produced[s]+=1

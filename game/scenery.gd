@@ -1,14 +1,5 @@
 extends "res://models.gd"
 
-func beam(a,b,width,color):
- var length=a.distance_to(b)
- if length<.001:return
- var axis=(b-a)/length
- var cross=axis.cross(Vector3.FORWARD if abs(axis.z)<.99 else Vector3.RIGHT).normalized()
- var basis=Basis(cross,axis,cross.cross(axis)) * Basis.from_scale(Vector3(width,length,width))
- if not batches.has(0):batches[0]=[]
- batches[0].append([Transform3D(basis,(a+b)*.5),Color(color).srgb_to_linear()])
-
 func ambulance(node,side):
  var paint="e2e4db"
  var red="bc3027"
@@ -150,7 +141,33 @@ func defence(node,i,side):
  var steel="626c65"
  var stone="979383"
  node.rotation.y=PI*side
- if i==0:
+ if i==7:
+  box(0,.035,0,1.95,.09,5.5,"34271e")
+  for j in 13:box(0,.11,j*.41-2.46,1.44,.09,.33,"685647" if j%2 else "83694e")
+  for d in [-1,1]:
+   for j in 9:
+    var z=j*.62-2.48
+    part(Vector3(1.21*d,.16,z),Vector3(1.28,1.02,.96),"745337",3,j)
+    box(.83*d,.39,z,.19,.76,.57,"544332")
+    box(d,.78,z,.62,.25,.59,"aa956e" if j%2 else "98825c")
+   box(.82*d,.91,0,.22,.12,1.13,paint)
+ elif i==8:
+  part(Vector3(0,.34,0),Vector3(2.1,.75,2.1),steel,2)
+  box(0,2.22,0,.24,4.3,.24,INK)
+  for d in [-1,1]:
+   beam(Vector3(d,0,0),Vector3(0,3,0),.09,steel)
+   box(d*.72,3.8,0,.15,1.6,.15,paint)
+  box(0,4.15,0,2.5,.86,.3,steel)
+  box(0,4.16,.17,2.22,.59,.08,paint)
+  part(Vector3(0,4.82,0),Vector3(.44,.44,.44),"ffc564",3)
+ elif i==9:
+  part(Vector3(0,.6,0),Vector3(2.6,1.4,2.6),steel,2)
+  part(Vector3(0,1.29,0),Vector3(2.48,.25,2.48),paint,2)
+  box(0,1.82,0,1.38,.9,1.57,INK)
+  part(Vector3(-.23,2.44,0),Vector3(1.26,1.32,1.26),"e1ded0",3)
+  for d in [-1,1]:
+   for j in 3:beam(Vector3(.35,1.62+j*.18,d*.6),Vector3(1.79,2.21+j*.18,d*.6),.13,steel)
+ elif i==0:
   part(Vector3(0,.09,0),Vector3(1.15,.22,1.15),INK,2)
   part(Vector3(0,.22,0),Vector3(.85,.1,.85),"edaf37",2)
   for j in 3:box(0,.31,0,.94,.08,.12,INK,j*PI/3)

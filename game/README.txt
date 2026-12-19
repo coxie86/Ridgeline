@@ -1,4 +1,4 @@
-RIDGELINE 3D     /     0.11.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.12.0     /     ASHFALL CRATER
 
 START
 Linux x86-64: extract the whole folder and run sh play.sh inside it.
@@ -176,3 +176,19 @@ Mortars use a high arc, artillery a flatter arc and AT rockets a shallow
 direct path. Flight time varies with range. Ashfall ridges can intercept
 rounds. Grenades land before the frag fuse expires, and smoke starts on
 landing. Small arms and tank guns still use immediate hits with tracers.
+
+NEW UNITS AND DEFENCES
+Open Strategy with B. Production offers both units for manual recruitment
+and automatic recruitment includes them for both armies.
+HVI   Heavy infantry (190 credits, 16 population). Seven armoured troops
+      take 35% less direct and blast damage but move slower than rifles.
+RKT   Rocket truck (610 credits, 50 population). Four rockets per salvo.
+      Range 10–60, reload 18 seconds. Select Bombard ground to mark a
+      target or F for automatic fire support. Keep these trucks screened.
+
+Pick a site under Defences. Engineers on Auto will build it.
+TRN   Trench (95 credits). Right-click with one infantry squad to occupy.
+      Units can also seek this cover during combat. Either side can use it.
+RAD   Sensor mast (180 credits). Spots out to 35 with clear sight lines.
+PDS   Point defence (350 credits). Intercepts a hostile AT or truck rocket
+      within 14 every four seconds. Mortar and gun shells pass through.

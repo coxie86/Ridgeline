@@ -87,6 +87,7 @@ func wall(p,_s):
   for j in 3:kit.box(-.82+j*.36,2.28,.33,.25,.3,1.2,"3d3936")
   kit.box(.9,2.5,.7,.45,1,.45,"944e36")
   kit.flush(post)
+ elif sim.posts.any(func(a):return a.i==7 and a.p==p):kit.defence(post,7,_s)
  elif sim.posts.any(func(a):return a.i==5 and a.p==p):kit.defence(post,5,_s)
  else:kit.wall(post)
  var ruin=null
@@ -270,7 +271,7 @@ func sync():
   fixed_models.append(n)
  for i in sim.posts.size():
   var a=sim.posts[i]
-  fixed_models[i].visible=a.hp>0 and (a.i not in [5,6] or a.progress<1) and (not fog or not a.side or (a.i!=0 and sim.visible_at(a.p)))
+  fixed_models[i].visible=a.hp>0 and (a.i not in [5,6,7] or a.progress<1) and (not fog or not a.side or (a.i!=0 and sim.visible_at(a.p)))
   fixed_models[i].scale.y=max(.06,min(a.progress,1))
  while scar_count<sim.scars.size():
   var p=sim.scars[scar_count]
@@ -282,6 +283,8 @@ func sync():
   last_spot=sim.visibility_due
   mask.fill(Color("12213486"))
   survey(sim.bases[0].p,12)
+  for mast in sim.posts:
+   if mast.i==8 and mast.side==0 and mast.progress>=1 and mast.hp>0:survey(mast.p,sim.REACH[8])
   for u in sim.army:
    if not u.side and not u.retreat:survey(u.p,u.sight)
   mist.update(mask)
@@ -346,8 +349,8 @@ func command(i):
     placing=-1
     message("Right-click the map to redirect this platoon")
   return
- if i>=51 and i<=57:
-  placing=i-51
+ if i>=70 and i<70+sim.WORKS.size():
+  placing=i-70
   message("Place "+sim.WORKS[placing]+" on the map")
   return
  if i==68:
@@ -377,7 +380,7 @@ func command(i):
  if i==49 and sim.clock==0:
   get_tree().change_scene_to_file("res://Setup.tscn")
   return
- if i>=20 and i<=30:
+ if i>=20 and i<20+econ.TYPES.size():
   message(econ.recruit(0,econ.TYPES[i-20],lane))
   return
  if i>=40 and i<=42:
@@ -588,23 +591,24 @@ func _input(e):
   if e.shift_pressed:
    var result="Select an MG, mortar or artillery crew"
    for u in selected:
-    if u.k in ["MTR","ART","MG"]:result=sim.ability(u,63,p)
+    if u.k in ["MTR","ART","RKT","MG"]:result=sim.ability(u,63,p)
    message(result)
    return
   var enemy=enemy_at(mouse)
   if enemy!=null:
    message(sim.focus_fire(selected,enemy))
    return
-  if selected.size()==1 and selected[0].k in ["RIF","MG","ENG","SNP","AT"]:
+  if selected.size()==1 and selected[0].k in ["RIF","MG","ENG","SNP","AT","HVI"]:
    for i in sim.walls.size():
     var w=sim.walls[i]
-    if w.side!=-1 or w.hp<=0:continue
+    if (w.side!=-1 and not w.get("trench",false)) or w.hp<=0:continue
+    if w.side==1 and fog and not sim.visible_at(w.p):continue
     if p.distance_to(w.p)>2.45 and screen(w.p,1.65).distance_to(mouse)>min(34,cam_scale()*1.65):continue
     if sim.army.any(func(a):return a.id!=selected[0].id and a.wall==i and (not a.side or a.seen or not fog)):
      message("Building occupied")
     else:
      sim.order(selected,w.p)
-     message("Garrison building")
+     message("Occupy trench" if w.get("trench",false) else "Garrison building")
     return
   sim.order(selected,p)
   message("Attack move  /  %d squads"%selected.size())

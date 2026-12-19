@@ -88,7 +88,7 @@ func _draw():
     for rot in [-.65,.65]:draw_line(game.screen(a.p),game.screen(a.p+a.p.direction_to(point).rotated(rot)*a.stats.range),GOLD,2)
    else:
     ring(a.p,10,TEAM[1])
-    ring(point,5.5 if a.k=="ART" else 4.2,GOLD)
+    ring(point,6.35 if a.k=="RKT" else 5.5 if a.k=="ART" else 4.2,GOLD)
   elif game.action==60:
    var contact=game.enemy_at(game.mouse)
    if contact!=null:ring(contact.p,2.7,TEAM[1])
@@ -125,7 +125,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.11.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.12.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -156,7 +156,7 @@ func _draw():
    if u.k=="RIF":
     button(61,718,723,118,"Frag  %ds"%ceili(u.frag-b.clock) if u.frag>b.clock else "Frag",game.action==61)
     button(62,845,723,127,"Smoke  %ds"%ceili(u.smoke_at-b.clock) if u.smoke_at>b.clock else "Smoke",game.action==62)
-   elif u.k in ["MG","ART","MTR"]:
+   elif u.k in ["MG","ART","MTR","RKT"]:
     button(63,718,723,184,"Face sector" if u.k=="MG" else "Bombard ground",game.action==63)
    elif u.k=="ENG":button(66,718,723,184,"Repair vehicle",game.action==66)
    elif u.k=="SNP":button(67,718,723,184,"Weapons free" if u.silent else "Hold fire",u.silent)
@@ -211,8 +211,8 @@ func panel(e):
  button(13,1123,383,208,"Send to   /   "+["Auto","A North","B Centre","C South"][game.lane+1])
  for i in e.TYPES.size():
   var k=e.TYPES[i]
-  button(20+i,995+(i%3)*116,428+floor(i/3.0)*41,112,["Rifle","MG","Eng","Light","Heavy","Sniper","Mortar","AT","Medic","IFV","Artillery"][i]+"  "+str(int(e.cfg.units[k].cost)))
- button(14,1190,595,140,"Refund last")
+  button(20+i,995+(i%3)*116,421+floor(i/3.0)*36,112,["Rifle","MG","Eng","LT","HT","Sniper","Mortar","AT","Medic","IFV","Artillery","Hvy inf","Rockets"][i]+"  "+str(int(e.cfg.units[k].cost)))
+ button(14,1190,601,140,"Refund last")
  var q=e.queues[0]
  text(Vector2(1000,618),"TRAINING    /    %d orders"%q.size(),14,GREY)
  if q.is_empty():
@@ -227,7 +227,7 @@ func tactical(b):
   if b.priorities.get(a.p,1)!=1:text(game.screen(a.p,3)+Vector2(28,-15),["LOW","","HIGH","CRIT","MAX"][b.priorities[a.p]],12,GOLD,true)
  for a in b.posts:
   if a.hp<=0 or (game.fog and a.side and (a.i==0 or not b.visible_at(a.p))):continue
-  var pt=game.screen(a.p,[.5,2.6,7,3.6,4.5,2.4,3][a.i])-Vector2(0,9)
+  var pt=game.screen(a.p,[.5,2.6,7,3.6,4.5,2.4,3,1,5,3][a.i])-Vector2(0,9)
   var hover=game.mouse.distance_to(pt)<25 or game.mouse.distance_to(game.screen(a.p))<24
   if hover and b.REACH[a.i]>0:
    ring(a.p,b.REACH[a.i],GOLD)
@@ -250,7 +250,7 @@ func tactical(b):
    var pos=game.screen(w.p,3.7)
    if game.mouse.distance_to(game.screen(w.p,1))<30:
     text(pos,"Garrison  %d%%"%ceili(100*w.hp/220),14,GOLD,true)
-   elif game.selected.size()==1 and game.selected[0].k in ["MG","ENG","AT","SNP","RIF"]:
+   elif game.selected.size()==1 and game.selected[0].k in ["MG","ENG","AT","SNP","RIF","HVI"]:
     text(pos,"⌂",17,GOLD,true)
  for h in b.hospitals:
   if game.fog and h.side and not b.visible_at(h.p):continue
@@ -261,13 +261,14 @@ func tactical(b):
    ring(u.mark,2,GOLD)
   if u.k=="MG":
    for angle in [-.65,.65]:draw_line(game.screen(u.p),game.screen(u.p+u.dir.rotated(angle)*u.stats.range),GOLD,1.5)
-  if u.k in ["ART","MTR"]:ring(u.p,u.stats.range,Color(GOLD,.5))
+  if u.k in ["ART","MTR","RKT"]:ring(u.p,u.stats.range,Color(GOLD,.5))
  for cl in b.smoke:
   if game.fog and not b.visible_at(cl.p) and not b.army.any(func(u):return u.side==0 and cl.p.distance_to(u.p)<14):continue
   for i in 16:
    var r=Vector2.from_angle(i*2.4+b.clock*.23)*(i%5)*.58
    draw_circle(game.screen(cl.p+r,.75+i%3*.34),game.cam_scale()*1.25,Color("dae2e55a"))
  for r in b.rounds:
+  if b.clock<r.time:continue
   var elapsed=b.clock-r.time+game.accumulator
   var pos=b.flight_position(r,elapsed)
   var p=Vector2(pos.x,pos.z)
@@ -276,7 +277,7 @@ func tactical(b):
    var xy=game.cam.unproject_position(pos)
    if r.k in ["AT","ART","MTR"]:
     var rad=game.cam_scale()
-    var rocket=r.k=="AT"
+    var rocket=r.rocket
     for i in range(1,33):
      var age=i*.020
      if age>elapsed:break
@@ -290,10 +291,12 @@ func tactical(b):
    draw_circle(xy,3.5,GOLD)
    draw_circle(xy,1.8,Color.WHITE)
   if r.k not in ["AT","SMOKE"] and (not game.fog or r.side==0 or b.visible_at(r.p)):
-   ring(r.p,r.radius,col)
-   var pt=game.screen(r.p)+Vector2(0,23)
+   if r.has("salvo") and r.salvo!=0:continue
+   var aim=r.get("aim",r.p)
+   ring(aim,6.35 if r.has("salvo") else r.radius,col)
+   var pt=game.screen(aim)+Vector2(0,23)
    draw_rect(Rect2(pt-Vector2(42,14),Vector2(84,20)),BG)
-   text(pt,r.k+" %.1fs"%(r.end-b.clock),13,col,true)
+   text(pt,("RKT" if r.rocket else r.k)+" %.1fs"%(r.end-b.clock),13,col,true)
  for hit in game.effects:
   burst(hit[0],b.clock-hit[1])
 
@@ -432,7 +435,7 @@ func strategic(b):
   var problem=b.site_error(map_point(game.mouse),game.placing)
   var color=TEAM[1] if problem!="" else GOLD
   draw_circle(game.mouse,10,color,false,2,true)
-  if game.placing<7 and b.REACH[game.placing]>0:draw_circle(game.mouse,b.REACH[game.placing]*3,Color(color,.65),false,1.5,true)
+  if game.placing<b.WORKS.size() and b.REACH[game.placing]>0:draw_circle(game.mouse,b.REACH[game.placing]*3,Color(color,.65),false,1.5,true)
   if game.placing==4:draw_circle(game.mouse,39,TEAM[1],false,1.5,true)
   if problem!="":text(game.mouse+Vector2(14,-10),problem,13,TEAM[1])
  if game.strategy==10:panel(e)
@@ -442,7 +445,7 @@ func strategic(b):
   text(Vector2(1000,111),"FIELD CONSTRUCTION",19)
   text(Vector2(1000,143),"Pick a structure and place it on the map.",15,GREY)
   for i in b.WORKS.size():
-   button(51+i,1000,172+i*60,328,b.WORKS[i]+"     /     %d cr"%b.COST[i],game.placing==i)
+   button(70+i,1000,163+i*44,328,b.WORKS[i]+"     /     %d cr"%b.COST[i],game.placing==i)
   text(Vector2(1000,627),"Engineers on Auto handle construction.",15,GREY)
   text(Vector2(1000,655),"Right click cancels placement.",15,GOLD)
  draw_rect(Rect2(0,706,1360,94),BG)
@@ -517,10 +520,11 @@ func draw_territory(b):
  draw_rect(Rect2(943-912*totals[1],87,912*totals[1],12),TEAM[1])
 
 func badge(p,a,hover,b):
- var title=["MIN","HMG","OBS","POD","BAT","BNK","MED"][a.i]
+ var title=["MIN","HMG","OBS","POD","BAT","BNK","MED","TRN","RAD","PDS"][a.i]
  if hover:
   title=b.WORKS[a.i]
   if a.i==2:title="Sniper tower"
+  if a.i==9 and a.cd>0:title+="  %.1fs"%a.cd
   if b.REACH[a.i]>0:title+="  /  "+("13–" if a.i==4 else "")+str(b.REACH[a.i])
  var w=ThemeDB.fallback_font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x+12
  var rect=Rect2(p-Vector2(w/2,10),Vector2(w,20))

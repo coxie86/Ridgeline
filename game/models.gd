@@ -80,6 +80,23 @@ func unit(u):
  var root=Node3D.new()
  var col=TEAM[u.side]
  var suit="53634f" if not u.side else "715848"
+ if u.k=="RKT":
+  box(0,.72,0,4.9,.53,1.85,suit)
+  box(1.7,1.3,0,1.35,1.34,1.94,suit)
+  box(1.81,1.64,0,1.21,.51,1.99,"233849")
+  box(1.68,1.99,0,1.5,.14,2,col)
+  for d in [-1,1]:
+   for x in [-1.9,-.93,.25,1.7]:
+    part(Vector3(x,.44,d*.99),Vector3(.91,.91,.48),"182124",3)
+    box(x,.44,d*1.21,.36,.36,.1,"55594f")
+   box(2.4,1,d*.69,.1,.24,.34,"ffea9d")
+   box(-.85,1.37,.84*d,2.87,.75,.17,col)
+   for j in 2:
+    var offset=Vector3(0,j*.54,d*.37)
+    beam(Vector3(-2.34,1.16,0)+offset,Vector3(.7,2.56,0)+offset,.61,suit)
+    beam(Vector3(.7,2.56,0)+offset,Vector3(.81,2.61,0)+offset,.47,INK)
+  flush(root)
+  return root
  if u.tank:
   if u.k=="ART":
    box(2.15,1.88,0,5,.33,.33,"414144")
@@ -140,6 +157,13 @@ func unit(u):
   box(.53,.68,.16,.13,.21,.09,INK)
   box(.58,.89,.16,.19,.09,.08,INK)
   box(.55,.79,.16,1.4 if u.k=="MG" else .85,.11,.11,INK)
+  if u.k=="HVI":
+   box(.11,.69,0,.41,.56,.56,INK)
+   box(.2,1.02,0,.19,.19,.43,"192930")
+   for d in [-1,1]:
+    box(.06,.84,d*.34,.38,.29,.21,col)
+    box(.16,.26,d*.13,.1,.32,.19,suit)
+   box(.72,.79,.21,.85,.16,.17,INK)
   if u.k=="MG":box(.52,.65,.15,.24,.28,.24,"1a2528")
   if u.k=="MED":box(0,1.32,0,.42,.07,.42,"ffffff")
   if u.k=="SNP":
@@ -254,3 +278,12 @@ func grit():
  img.generate_mipmaps()
  grain=ImageTexture.create_from_image(img)
  return grain
+
+func beam(a,b,width,color):
+ var length=a.distance_to(b)
+ if length<.001:return
+ var axis=(b-a)/length
+ var cross=axis.cross(Vector3.FORWARD if abs(axis.z)<.99 else Vector3.RIGHT).normalized()
+ var basis=Basis(cross,axis,cross.cross(axis)) * Basis.from_scale(Vector3(width,length,width))
+ if not batches.has(0):batches[0]=[]
+ batches[0].append([Transform3D(basis,(a+b)*.5),Color(color).srgb_to_linear()])
