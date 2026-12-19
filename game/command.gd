@@ -34,8 +34,8 @@ func _draw():
   strategic(b)
   return
  if game.fog or game.explore:
-  var corner=game.screen(Vector2(-176,-120))
-  draw_set_transform_matrix(Transform2D(game.screen(Vector2(-175,-120))-corner,game.screen(Vector2(-176,-119))-corner,corner))
+  var corner=game.screen(Vector2(-176,-216))
+  draw_set_transform_matrix(Transform2D(game.screen(Vector2(-175,-216))-corner,game.screen(Vector2(-176,-215))-corner,corner))
   if game.fog:draw_texture(game.mist,Vector2.ZERO)
   if game.explore:draw_texture(game.shroud,Vector2.ZERO)
   draw_set_transform_matrix(Transform2D.IDENTITY)
@@ -56,11 +56,12 @@ func _draw():
   elif b.ash and not site.busy:text(p+Vector2(0,-19),b.ash.NAMES[i],12,WHITE,true)
   if site.busy:text(p+Vector2(0,-20),"CONTESTED",12,GOLD,true)
  for depot in b.supply.depots:
-  var pos=game.screen(depot.p,3)
+  var pos=game.screen(depot.p,7 if depot.has("facility") else 3)
+  if depot.has("facility"):text(pos-Vector2(0,16),depot.facility,13,WHITE,true)
   var col=TEAM[depot.owner] if depot.owner>=0 else GOLD
   ring(depot.p,4.2,Color(col,.7))
   draw_rect(Rect2(pos-Vector2(29,12),Vector2(58,23)),BG)
-  text(pos+Vector2(0,4),"BUSY" if depot.busy else ("DEPOT" if depot.owner<0 else "+4 / s"),12,col,true)
+  text(pos+Vector2(0,4),"BUSY" if depot.busy else ("+7 / s" if depot.has("facility") else ("DEPOT" if depot.owner<0 else "+4 / s")),12,col,true)
   bar(pos+Vector2(-29,10),58,abs(depot.cap),TEAM[0 if depot.cap>0 else 1])
  for pair in game.buildings:
   var site=pair[0]
@@ -125,7 +126,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.12.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.13.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -165,7 +166,7 @@ func _draw():
  var cue="Left click or drag to select"
  if b.ash:
   var ground=game.ground(game.mouse)
-  if abs(ground.x)<152 and abs(ground.y)<96:
+  if abs(ground.x)<152 and abs(ground.y)<192:
    var kind="Ash"
    if b.ash.roads.has(ground.round()):kind="Road"
    if b.ash.shelter.has(ground.round()):kind="Terrain cover"
@@ -353,9 +354,14 @@ func roster_panel(b):
 const MAP=Rect2(31,112,912,576)
 const PRIORITY=["Low","Normal","High","Critical","Absolute"]
 func map_xy(p):
- return MAP.get_center()+p*3
+ return MAP.get_center()+p*Vector2(3,1.5)
 func map_point(pos):
- return (pos-MAP.get_center())/3
+ return (pos-MAP.get_center())/Vector2(3,1.5)
+
+func map_ring(center,r,color):
+ var line=PackedVector2Array()
+ for i in 49:line.append(center+Vector2.from_angle(i*TAU/48)*Vector2(3,1.5)*r)
+ draw_polyline(line,color,1.5,true)
 
 func strategic(b):
  var e=b.supply
@@ -381,10 +387,10 @@ func strategic(b):
   for rock in b.ash.rocks:draw_circle(map_xy(rock),6,Color("312d29"))
  else:
   draw_rect(Rect2(474,112,26,576),Color("377895"))
-  for y in b.lanes:
+  for y in b.CROSSINGS:
    draw_line(map_xy(Vector2(-152,y)),map_xy(Vector2(152,y)),Color("ac9775"),7)
    draw_line(map_xy(Vector2(-5,y)),map_xy(Vector2(5,y)),WHITE,9)
-  for d in [-1,1]:draw_line(map_xy(Vector2(d*120,-75)),map_xy(Vector2(d*120,75)),Color("ac9775"),4)
+  for d in [-1,1]:draw_line(map_xy(Vector2(d*120,-150)),map_xy(Vector2(d*120,150)),Color("ac9775"),4)
  for i in 19:
   var x=31+48*i
   draw_line(Vector2(x,112),Vector2(x,688),Color("dee8ef14"))
@@ -392,8 +398,8 @@ func strategic(b):
   var y=112+48*i
   draw_line(Vector2(31,y),Vector2(943,y),Color("dee8ef14"))
  if game.fog:
-  draw_texture_rect_region(game.mist,MAP,Rect2(24,24,304,192),Color(1,1,1,.72))
- if game.explore:draw_texture_rect_region(game.shroud,MAP,Rect2(24,24,304,192))
+  draw_texture_rect_region(game.mist,MAP,Rect2(24,24,304,384),Color(1,1,1,.72))
+ if game.explore:draw_texture_rect_region(game.shroud,MAP,Rect2(24,24,304,384))
  draw_territory(b)
  for a in b.bases:
   var p=map_xy(a.p)
@@ -404,7 +410,8 @@ func strategic(b):
   var col=TEAM[a.owner] if a.owner>=0 else GOLD
   draw_circle(p,14,BG)
   draw_circle(p,14,col,false,2,true)
-  text(p+Vector2(0,5),"$" if a.has("depot") else "ABCDE"[b.points.find(a)],14,col,true)
+  text(p+Vector2(0,5),"F" if a.has("facility") else "$" if a.has("depot") else "ABCDE"[b.points.find(a)],14,col,true)
+  if a.has("facility"):text(p+Vector2(0,30),a.facility+"  +7/s" if not a.busy else "Contested",13,WHITE,true)
   if a.busy:draw_arc(p,17,0,TAU,32,GOLD,2,true)
   var priority=b.priorities.get(a.p,1)
   if priority!=1:text(p+Vector2(0,-20),PRIORITY[priority],13,GOLD,true)
@@ -414,8 +421,8 @@ func strategic(b):
   if a.has("i"):
    var hover=game.mouse.distance_to(p)<16
    if hover and b.REACH[a.i]>0:
-    draw_circle(p,b.REACH[a.i]*3,GOLD,false,1.5,true)
-    if a.i==4:draw_circle(p,39,TEAM[1],false,1.5,true)
+    map_ring(p,b.REACH[a.i],GOLD)
+    if a.i==4:map_ring(p,13,TEAM[1])
    badge(p,a,hover,b)
    continue
   draw_rect(Rect2(p-Vector2(6,6),Vector2(12,12)),TEAM[0],a.get("progress",1)>=1)
@@ -435,8 +442,8 @@ func strategic(b):
   var problem=b.site_error(map_point(game.mouse),game.placing)
   var color=TEAM[1] if problem!="" else GOLD
   draw_circle(game.mouse,10,color,false,2,true)
-  if game.placing<b.WORKS.size() and b.REACH[game.placing]>0:draw_circle(game.mouse,b.REACH[game.placing]*3,Color(color,.65),false,1.5,true)
-  if game.placing==4:draw_circle(game.mouse,39,TEAM[1],false,1.5,true)
+  if game.placing<b.WORKS.size() and b.REACH[game.placing]>0:map_ring(game.mouse,b.REACH[game.placing],Color(color,.65))
+  if game.placing==4:map_ring(game.mouse,13,TEAM[1])
   if problem!="":text(game.mouse+Vector2(14,-10),problem,13,TEAM[1])
  if game.strategy==10:panel(e)
  elif game.strategy==15:roster_panel(b)
@@ -477,6 +484,7 @@ func prepare_sectors(points):
    if other.p==site.p:continue
    var normal=map_xy(other.p)-origin
    var midpoint=origin+normal*.5
+   normal.y*=4
    var clipped=PackedVector2Array()
    for i in poly.size():
     var a=poly[i]

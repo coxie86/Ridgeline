@@ -1,4 +1,4 @@
-RIDGELINE 3D     /     0.12.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.13.0     /     ASHFALL CRATER
 
 START
 Linux x86-64: extract the whole folder and run sh play.sh inside it.
@@ -192,3 +192,15 @@ TRN   Trench (95 credits). Right-click with one infantry squad to occupy.
 RAD   Sensor mast (180 credits). Spots out to 35 with clear sight lines.
 PDS   Point defence (350 credits). Intercepts a hostile AT or truck rocket
       within 14 every four seconds. Mortar and gun shells pass through.
+
+INDUSTRIAL FLANKS
+Both maps now span 304 by 384 map units. The north and south each have
+a fuel terminal and power station. F on Strategy marks these facilities.
+Each held site earns 7 credits per second, suspended while contested.
+Facilities do not score victory points. Infantry capture them like depots.
+Nearby intact buildings can be garrisoned. The ruined blocks are scenery.
+
+When an outer lane has at least two automatic rifle squads, one can raid
+the nearby plant and then cross to the enemy side. Higher objective
+priorities and direct orders take precedence. Kestrel has two additional
+bridges. Ashfall has new roads, craters and rock formations on both flanks.

@@ -27,6 +27,8 @@ var rounds=[]
 var smoke=[]
 var events={"ART":0,"MTR":0,"FRAG":0,"AT":0,"SMOKE":0,"SNP":0}
 var visibility_due=0.0
+const CROSSINGS=[-150,-66,0,66,150]
+var facilities=[]
 var lanes=[-66.0,0.0,66.0]
 
 var ash
@@ -89,6 +91,16 @@ func _init(crater=false,size=2,quick=false,hq_only=false):
    for y in lanes:fort(Vector2(21*d,y+6*d),-1)
    for y in [-32,32]:
     for j in 2:fort(Vector2(d*(44+j*6),y),-1)
+ # Two industrial corridors. Keep the main objective and depot indices stable.
+ for z in [-150,150]:
+  for x in [-42,42]:
+   var site={"p":Vector2(x,z),"owner":-1,"cap":0.0,"busy":false,"depot":true,
+    "facility":["Fuel terminal","Power station","Power station","Fuel terminal"][facilities.size()],"income":7}
+   facilities.append(site)
+   supply.depots.append(site)
+   for offset in [Vector2(-9,7),Vector2(8,-8)]:
+    var pos=site.p+offset
+    if passable(pos):fort(pos,-1)
  # Keep builders near the production pads as travel distances increase.
  for a in army:
   if a.k=="ENG":
@@ -130,9 +142,12 @@ func order(group,dest):
    u.target=null
   else:
    var offset=Vector2((floor(i/4.0)-floor((group.size()-1)/4.0)*0.5)*3.4,((i%4)-(min(4,group.size())-1)*0.5)*3.4)
-   u.target=(dest+offset).clamp(Vector2(-152,-96),Vector2(152,96))
+   u.target=(dest+offset).clamp(Vector2(-152,-192),Vector2(152,192))
    u.lane=closest_lane(dest.y)
   i+=1
+
+func crossing(y):
+ return sign(y)*150 if abs(y)>108 else lanes[closest_lane(y)]
 
 func closest_lane(y):
  return clampi(roundi(y/66.0)+1,0,2)
@@ -148,7 +163,7 @@ func move(u,g,dt):
   u.task="Pack %.1f"%u.pack
   return
  if ash:
-  g=g.clamp(Vector2(-152,-96),Vector2(152,96))
+  g=g.clamp(Vector2(-152,-192),Vector2(152,192))
   var next=ash.steer(u,g)
   var climb=ash.height(next)-ash.height(u.p)
   var pace=(1.34 if ash.roads.has(u.p.round()) else 1.0)/(1+max(0,climb)*1.7)
@@ -158,12 +173,12 @@ func move(u,g,dt):
   u.moving=true
   u.still=0
   return
- var bridge=closest_lane(u.p.y)
+ var bridge=crossing(u.p.y)
  var bank=abs(u.p.x)<4.4
- var wet=bank and abs(u.p.y-lanes[bridge])>2.4
- if u.p.x*g.x<0 and not bank and abs(u.p.y-lanes[bridge])>1.9:
-  delta=Vector2(sign(u.p.x)*4.6,lanes[bridge])-u.p
- var speed=u.stats.speed*(1.0 if u.retreat or u.task=="Evade" else 1.0-u.sup*.006)*(0.29 if wet else (1.3 if abs(u.p.y-lanes[bridge])<1.9 else 1.0))
+ var wet=bank and abs(u.p.y-bridge)>2.4
+ if u.p.x*g.x<0 and not bank and abs(u.p.y-bridge)>1.9:
+  delta=Vector2(sign(u.p.x)*4.6,bridge)-u.p
+ var speed=u.stats.speed*(1.0 if u.retreat or u.task=="Evade" else 1.0-u.sup*.006)*(0.29 if wet else (1.3 if abs(u.p.y-bridge)<1.9 else 1.0))
  u.dir=delta.normalized()
  u.p+=u.dir*min(delta.length(),speed*dt)
  u.moving=true
@@ -438,11 +453,22 @@ func think(u,dt):
       u.work=0
      return
    else:g=post
+ # Commit at most one automatic rifle squad per outer lane to the flank.
+ var raid=false
+ if u.k=="RIF" and u.target==null and u.lane!=1 and not (s==0 and priorities.get(p.p,1)>1):
+  var scout=army.filter(func(v):return v.side==s and v.k=="RIF" and v.lane==u.lane and v.target==null and v.hp>0)
+  if scout.size()>=2 and scout[1]==u:
+   var near=facilities[u.lane+s]
+   var far=facilities[u.lane+1-s]
+   var site=near if near.owner!=s or near.busy else far
+   if (site.owner!=s or site.busy) and (s==1 or priorities.get(site.p,1)>0):
+    g=site.p
+    raid=true
  # Once a lane is secured, send the fighting line through to the HQ.
- if annihilation and u.target==null and u.k in ["HVI","RIF","MG","AT","IFV","LT","HT"]:
+ if annihilation and not raid and u.target==null and u.k in ["HVI","RIF","MG","AT","IFV","LT","HT"]:
   if held or u.p.x*d>75 or (clock>100 and u.slot in [1,4]):
    g=h.p
- u.task="Advance" if u.p.distance_to(g)>0.4 else "Hold"
+ u.task="Flank raid" if raid else ("Advance" if u.p.distance_to(g)>0.4 else "Hold")
  if u.k in ["MG","RIF","AT","ENG","SNP","HVI"] and u.target!=null:
   for i in walls.size():
    if walls[i].hp>0 and walls[i].p.distance_to(u.target)<1.8:
@@ -489,7 +515,7 @@ func think(u,dt):
  else:
   if u.target==null or u.wall<0 or g!=walls[u.wall].p:u.wall=-1
   u.morale=min(100,u.morale+dt*3)
- g=g.clamp(Vector2(-152,-96),Vector2(152,96))
+ g=g.clamp(Vector2(-152,-192),Vector2(152,192))
  move(u,g,dt)
  u.covered=u.wall>=0 and u.p.distance_to(g)<0.6
  if ash and not u.tank and ash.shelter.has(u.p.round()):u.covered=true
@@ -628,7 +654,7 @@ func spot():
 # sample the ground. Time is in simulation seconds, including at fast speed.
 func surface(p):
  if ash:return ash.height(p)
- return .26 if abs(p.x)<5 and abs(p.y-lanes[closest_lane(p.y)])<2.5 else 0.0
+ return .26 if abs(p.x)<5 and abs(p.y-crossing(p.y))<2.5 else 0.0
 
 func flight_position(r,elapsed):
  var t=clampf(elapsed/r.flight,0,1)
@@ -684,7 +710,7 @@ func evade(u,dt):
   u.task="Evade"
   u.covered=false
   u.wall=-1
-  move(u,(r.p+away*6).clamp(Vector2(-152,-96),Vector2(152,96)),dt)
+  move(u,(r.p+away*6).clamp(Vector2(-152,-192),Vector2(152,192)),dt)
   return true
  return false
 
@@ -859,7 +885,7 @@ var scars=[]
 var priorities={}
 var reserve_grenades=false
 func construct(p,s,i):
- if not passable(p) or abs(p.x)>151 or abs(p.y)>95:return "Outside build area"
+ if not passable(p) or abs(p.x)>151 or abs(p.y)>191:return "Outside build area"
  if supply.cash[s]<COST[i]:return "Insufficient credits"
  for a in points+supply.depots+posts:
   if i==7 and a.p.distance_to(p)<7.2:return "Leave room for the trench"
@@ -1003,7 +1029,7 @@ func ability(u,action,p):
 
 # IDs 0..6 are field works. 10..12 are the three production sites.
 func site_error(p,code):
- if abs(p.x)>148 or abs(p.y)>92 or not passable(p):return "Outside build area"
+ if abs(p.x)>148 or abs(p.y)>188 or not passable(p):return "Outside build area"
  if not ash and abs(p.x)<5:return "Keep river crossings clear"
  var radius=3.0 if code>=10 or code==7 else 1.6
  for a in points+supply.depots+bases+posts+walls+hospitals:

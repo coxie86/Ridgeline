@@ -30,7 +30,7 @@ func income(s):
  for p in sectors:
   if p.owner==s and not p.busy:total+=2
  for p in depots:
-  if p.owner==s and not p.busy:total+=cfg.depot_income
+  if p.owner==s and not p.busy:total+=p.get("income",cfg.depot_income)
  return total
 
 func pop(s):

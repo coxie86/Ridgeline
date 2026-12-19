@@ -65,9 +65,9 @@ func landscape_detail(parent,sim):
  rng.seed=816
  var ash=sim.ash
  var sites=sim.walls+sim.points+sim.supply.depots+sim.bases+sim.supply.yards[0]+sim.supply.yards[1]
- for i in 1650:
-  var xy=Vector2(rng.randf_range(-149,149),rng.randf_range(-93,93))
-  var road=ash.roads.has(xy.round()) if ash else (abs(xy.y-round(xy.y/66)*66)<3 or abs(abs(xy.x)-120)<3)
+ for i in 2940:
+  var xy=Vector2(rng.randf_range(-149,149),rng.randf_range(-189,189))
+  var road=ash.roads.has(xy.round()) if ash else (abs(xy.y-sim.crossing(xy.y))<3 or abs(abs(xy.x)-120)<3)
   if road or (not ash and abs(xy.x)<5) or not sim.passable(xy):continue
   if sites.any(func(a):return a.p.distance_squared_to(xy)<24):continue
   var pos=parent.world(xy)
@@ -112,19 +112,37 @@ func landscape_detail(parent,sim):
  else:
   # Reeds along the river and steel trusses at the crossings.
   for d in [-1,1]:
-   for z in range(-96,97):
-    if abs(z)<4 or abs(abs(z)-66)<4:continue
+   for z in range(-192,193):
+    if abs(z)<4 or abs(z-sim.crossing(z))<4:continue
     if sin(z*.54+d)<0:continue
     for j in 6:
      var p=Vector3(d*(3.91+.29*sin(j*z)),-.23,z+j*.17)
      beam(p,p+Vector3(.13*sin(j),.72+.29*cos(j*z),.12),.065,"86843e" if j%2 else "65703d")
-   for lane in sim.lanes:
+   for lane in sim.CROSSINGS:
     var z=lane+d*2.48
     box(0,1.33,z,9.3,.12,.14,INK)
     for j in 10:
      var x=-4.6+.92*j
      beam(Vector3(x,.54 if j%2 else 1.33,z),Vector3(x+.92,1.33 if j%2 else .54,z),.11,"785445")
     for x in [-4.6,4.6]:box(x,1.28,z,.38,.19,.38,"ffca65")
+ # Burnt residential blocks framing each industrial site.
+ for site in sim.facilities:
+  for d in [-1,1]:
+   for j in 3:
+    var xy=site.p+Vector2((j-1)*9+3*d,d*(15+4*(j%2)))
+    if not sim.passable(xy) or (ash and ash.roads.has(xy.round())):continue
+    var o=parent.world(xy)
+    collapse(o)
+    box(o.x,o.y-.16,o.z,6,.48,4.6,"494440")
+    for k in 5:
+     var x=o.x-2.5+k*1.24
+     var h=1.4+((k+j*2)%4)*.91
+     box(x,o.y+h*.5,o.z+1.95,.32,h,.44,"847669")
+     box(x+.46,o.y+.33,o.z+1.95,.79,.69,.36,"685449")
+     if h>2:box(x+.42,o.y+1.99,o.z+1.95,1.17,.32,.44,"766557")
+     beam(Vector3(x,o.y+h,o.z+1.95),Vector3(x+.15,o.y+h+.54,o.z+2),.065,INK)
+    box(o.x-2.5,o.y+.64,o.z,.38,1.58,4.1,"765b4a")
+    beam(o+Vector3(-2,3,1.8),o+Vector3(1,.1,-2),.24,INK)
  # Utility poles, hazard stripes and roadside barriers at the settlements.
  for site in sim.walls:
   if site.side!=-1:continue
@@ -219,4 +237,21 @@ func defence(node,i,side):
    beam(Vector3(0,2,0),Vector3(4,4,0),.36,INK)
    beam(Vector3(0,2,0),Vector3(2,3,0),.61,stone)
    beam(Vector3(3.6,3.8,0),Vector3(4.3,4.15,0),.54,steel)
+ flush(node)
+
+func industry(node,title):
+ box(0,-.16,0,6.3,.62,5.8,"534f49")
+ for d in [-1,1]:
+  for j in 6:box(-2.5+j,.22,d*2.72,.68,.16,.22,"eab552" if j%2 else INK)
+  if title=="Fuel terminal":
+   part(Vector3(d*1.41,1.66,0),Vector3(2.48,3.1,2.48),"a8997c",2)
+   for y in [.53,2.5,3.22]:part(Vector3(d*1.41,y,0),Vector3(2.55,.18,2.55),"a14b32",2)
+   box(d*1.41,3.43,0,.65,.32,.65,INK)
+   box(d*1.41,1.28,1.48,.24,2.35,.33,"d69739")
+  else:
+   box(0,1,0,4.4,2,2.7,"735444")
+   part(Vector3(1.39*d,3.52,-.9),Vector3(.89,6,.89),"99958b",2)
+   for y in [5,6]:part(Vector3(1.39*d,y,-.9),Vector3(.96,.45,.96),"b45134",2)
+   for j in 5:box(d*(.24+j*.41),1.01,1.52,.22,1.43,.4,INK)
+ box(0,.74,1.77,4,.24,.28,"dfa447")
  flush(node)

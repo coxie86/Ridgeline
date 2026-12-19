@@ -32,8 +32,8 @@ static var start_explored=false
 var fog=start_fog
 var explore=not start_explored
 var shroud
-var explored=Image.create(352,240,false,Image.FORMAT_RGBA8)
-var mask=Image.create(352,240,false,Image.FORMAT_RGBA8)
+var explored=Image.create(352,432,false,Image.FORMAT_RGBA8)
+var mask=Image.create(352,432,false,Image.FORMAT_RGBA8)
 var mist
 var last_spot=-1.0
 var effects=[]
@@ -105,7 +105,7 @@ var record_count=0
 var visible_remains=[]
 func ground_level(p):
  if sim.ash:return sim.ash.height(p)
- if abs(p.y-sim.lanes[sim.closest_lane(p.y)])<2.5:return .28 if abs(p.x)<5 else .11
+ if abs(p.y-sim.crossing(p.y))<2.5:return .28 if abs(p.x)<5 else .11
  return .045
 
 func details():
@@ -198,9 +198,11 @@ func _ready():
  sun.light_color=Color("ffe6c2")
  add_child(sun)
  if sim.ash:sim.ash.render(self,kit)
- else:kit.landscape(self,sim.lanes)
+ else:kit.landscape(self,sim.CROSSINGS)
  kit.landscape_detail(self,sim)
- for p in sim.supply.depots:kit.supply_site(at(p.p),-1,-1)
+ for p in sim.supply.depots:
+  if p.has("facility"):kit.industry(at(p.p),p.facility)
+  else:kit.supply_site(at(p.p),-1,-1)
  for side in 2:
   for site in sim.supply.yards[side]:
    var model=at(site.p)
@@ -231,7 +233,7 @@ func reset_camera():
  focus=Vector3.ZERO
  pitch=.86
  yaw=.33
- cam.size=290
+ cam.size=404
  aim()
 # Camera deltas are horizontal vectors, never terrain sample positions.
 func pan(delta):
@@ -247,14 +249,14 @@ func plane_point(p):
 func aim():
  focus.y=0.0
  focus.x=clampf(focus.x,-152,152)
- focus.z=clampf(focus.z,-96,96)
+ focus.z=clampf(focus.z,-192,192)
  cam.position=focus+Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*390
  cam.look_at(focus)
 func survey(center,r):
- for y in range(max(0,int(center.y+120-r)),min(240,ceili(center.y+120+r))):
-  var delta=y-119.5-center.y
+ for y in range(max(0,int(center.y+216-r)),min(432,ceili(center.y+216+r))):
+  var delta=y-215.5-center.y
   var width=sqrt(max(0,r*r-delta*delta))
-  var zone=Rect2i(roundi(center.x+176-width),y,roundi(width*2),1).intersection(Rect2i(0,0,352,240))
+  var zone=Rect2i(roundi(center.x+176-width),y,roundi(width*2),1).intersection(Rect2i(0,0,352,432))
   if zone.size.x<=0:continue
   explored.fill_rect(zone,Color.TRANSPARENT)
   mask.fill_rect(zone,Color.TRANSPARENT)
@@ -304,7 +306,7 @@ func sync():
    add_child(actors[u.id])
   var a=actors[u.id]
   a.visible=not fog or not u.side or u.seen
-  a.position=world(u.p,.26 if not sim.ash and abs(u.p.x)<5 and abs(u.p.y-sim.lanes[sim.closest_lane(u.p.y)])<2.5 else 0)
+  a.position=world(u.p,.26 if not sim.ash and abs(u.p.x)<5 and abs(u.p.y-sim.crossing(u.p.y))<2.5 else 0)
   a.rotation.y=-u.dir.angle()
   if not u.tank:
    for i in a.get_child_count():
@@ -459,7 +461,7 @@ func map_order(button):
     sync()
    return
   for a in sim.points+sim.supply.depots:
-   if p.distance_to(a.p)<5:
+   if mouse.distance_to(hud.map_xy(a.p))<14:
     sim.priorities[a.p]=(sim.priorities.get(a.p,1)+1)%5
     message("Priority  /  "+hud.PRIORITY[sim.priorities[a.p]])
     return
@@ -480,7 +482,7 @@ func map_order(button):
    message("Choose a front or platoon first")
    return
   for a in sim.points+sim.supply.depots:
-   if p.distance_to(a.p)<5:p=a.p
+   if mouse.distance_to(hud.map_xy(a.p))<14:p=a.p
   sim.order(selected,p)
   message("Advance order issued to %d units"%selected.size())
 
@@ -614,7 +616,7 @@ func _input(e):
   message("Attack move  /  %d squads"%selected.size())
  elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP]:
   var point=plane_point(mouse)
-  cam.size=clampf(cam.size*(.84 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.19),13,348)
+  cam.size=clampf(cam.size*(.84 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.19),13,480)
   pan(point-plane_point(mouse))
 func axis(a,b):
  return float(camera_keys.has(a))-float(camera_keys.has(b))

@@ -18,15 +18,15 @@ func option(id,x,y,w,msg,active=false):
  label(x+18,y+34,msg,18,INK if active else PAPER)
  if id==hover:draw_rect(rect,PAPER,false,2)
 func loc(a):
- return Vector2(84+a[0]*.145,230+a[1]*.128)
+ return Vector2(84+a[0]*.145,430+(a[1]-1560)*.075)
 func _draw():
  draw_rect(Rect2(0,0,1360,800),INK)
  for i in 35:draw_line(Vector2(i*40,0),Vector2(i*40,800),Color("19272d"))
  label(65,67,"RIDGELINE    /    3D",23,GOLD)
- label(1175,67,"V  0.12.0",16,DIM)
+ label(1175,67,"V  0.13.0",16,DIM)
  draw_line(Vector2(65,95),Vector2(1290,95),Color("42545d"))
  label(65,162,"Ashfall Crater" if Match.crater else "Kestrel Valley",42)
- label(66,197,"05   OBJECTIVES     /     10   DEPOTS" if Match.crater else "03   OBJECTIVES     /     04   DEPOTS",15,DIM)
+ label(66,197,"05   OBJECTIVES     /     10   DEPOTS    /    04   FACILITIES" if Match.crater else "03   OBJECTIVES     /     04   DEPOTS    /    04   FACILITIES",15,DIM)
  draw_rect(Rect2(65,218,666,424),Color("503e36" if Match.crater else "30493d"))
  var rng=RandomNumberGenerator.new()
  rng.seed=791
@@ -41,13 +41,17 @@ func _draw():
    for i in range(1,road.size()):draw_line(loc(road[i-1]),loc(road[i]),Color("ad937b"),3,true)
  else:
   draw_rect(Rect2(375,218,46,424),Color("356b80"))
-  for y in [308,430,552]:
+  for y in [265,357,430,503,595]:
    draw_line(Vector2(84,y),Vector2(710,y),Color("9b957b"),7)
    draw_line(Vector2(370,y),Vector2(426,y),PAPER,10)
  for i in 16:draw_line(Vector2(96+i*40,218),Vector2(96+i*40,642),Color("e4efe918"))
  for i in 10:draw_line(Vector2(65,250+i*40),Vector2(731,250+i*40),Color("e4efe918"))
  for a in (Ash.PLANTS if Match.crater else [[1200,830],[1200,2290],[3120,830],[3120,2290]]):
   draw_rect(Rect2(loc(a)-Vector2(6,6),Vector2(12,12)),GOLD)
+ for x in [316,478]:
+  for y in [265,595]:
+   draw_circle(Vector2(x,y),13,INK)
+   label(x-5,y+5,"F",15,GOLD)
  var pts=Ash.NODES if Match.crater else [[2160,610],[2160,1560],[2160,2510]]
  for i in pts.size():
   var p=loc(pts[i])
@@ -58,7 +62,7 @@ func _draw():
   var x=103+side*546
   draw_rect(Rect2(x,411,43,36),BLUE if side==0 else Color("ff8767"))
   label(x+8,435,"HQ",16,INK)
- label(65,682,"Crater rims offer cover. Spot targets beyond ridges for artillery." if Match.crater else "Control three crossings. Roads lead to the bridges.",17,DIM)
+ label(65,682,"Crater rims offer cover. Spot targets beyond ridges for artillery." if Match.crater else "Five crossings. Raid the fuel and power sites on the flanks.",17,DIM)
  label(794,130,"01    BATTLEFIELD",16,GOLD)
  option(0,794,144,242,"Ashfall Crater",Match.crater)
  option(1,1047,144,242,"Kestrel Valley",not Match.crater)

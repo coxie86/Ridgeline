@@ -7,7 +7,7 @@ func _init():
    assert(b.bases[0].p.distance_to(b.bases[1].p)==280)
    var unit=b.army[0]
    b.order([unit],Vector2(300,200))
-   assert(unit.target==Vector2(152,96))
+   assert(unit.target==Vector2(152,192))
    unit.p=site.p
    unit.target=site.p
    b.cfg.victory_points=1

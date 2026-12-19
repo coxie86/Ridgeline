@@ -81,7 +81,7 @@ func run():
  check(tactics.events.SMOKE==1 and not foe.seen,"smoke blocks contact")
  var field=load("res://battle.gd").new(true)
  var land=field.ash
- check(field.points.size()==5 and field.supply.depots.size()==10,"Ashfall layout")
+ check(field.points.size()==5 and field.supply.depots.size()==14,"Ashfall layout")
  var rock=land.rocks[0]
  check(land.occluded(rock-Vector2(4,0),rock+Vector2(4,0)),"rock sightline")
  var runner=field.army[0]

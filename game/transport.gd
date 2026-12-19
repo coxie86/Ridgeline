@@ -4,11 +4,11 @@ var grid=AStarGrid2D.new()
 var ash
 func _init(terrain):
  ash=terrain
- grid.region=Rect2i(-152,-96,305,193)
+ grid.region=Rect2i(-152,-192,305,385)
  grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
  grid.update()
  for x in range(-152,153):
-  for y in range(-96,97):
+  for y in range(-192,193):
    var p=Vector2i(x,y)
    if ash:
     if ash.grid.is_point_solid(p):grid.set_point_solid(p)
@@ -18,7 +18,7 @@ func _init(terrain):
 
 func road(p):
  if ash:return ash.roads.has(Vector2(p).round())
- return abs(p.y-round(p.y/66.0)*66)<=1 or (abs(abs(p.x)-120)<=1 and abs(p.y)<=75)
+ return (abs(p.y)<=1 or abs(abs(p.y)-66)<=1 or abs(abs(p.y)-150)<=1) or (abs(abs(p.x)-120)<=1 and abs(p.y)<=150)
 
 func stop(p):
  var cell=Vector2i(p.round()).clamp(grid.region.position,grid.region.end-Vector2i.ONE)
