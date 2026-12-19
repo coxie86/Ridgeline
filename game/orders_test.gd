@@ -68,13 +68,13 @@ func run():
  assert(mortar.mark!=null)
  print("PASS smoke, frag, cooldowns, repair and bombard")
  g.command(4)
+ e.auto_build[0]=false
+ e.auto_train[0]=false
  g.paused=false
  var old=g.focus
  g.command(10)
  g._process(.4)
- assert(g.strategy==10 and b.clock==0)
- e.auto_build[0]=false
- e.auto_train[0]=false
+ assert(g.strategy==10 and b.clock>0)
  e.cash[0]=2500
  g.command(40)
  var site=Vector2(-118,-10)
@@ -109,6 +109,6 @@ func run():
  assert(g.focus==old and not g.paused and not g.strategy)
  g._process(.1)
  assert(b.clock>0)
- print("PASS strategy pause, custom buildings, orders, training, defences, hospital and priority")
+ print("PASS live strategy, custom buildings, orders, training, defences, hospital and priority")
  await create_timer(1.4).timeout
  quit()

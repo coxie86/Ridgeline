@@ -27,8 +27,11 @@ var clinics=[]
 var fixed_models=[]
 var scar_count=0
 var page=0
-var fog=true
-var explore=true
+static var start_fog=true
+static var start_explored=false
+var fog=start_fog
+var explore=not start_explored
+var shroud
 var explored=Image.create(352,240,false,Image.FORMAT_RGBA8)
 var mask=Image.create(352,240,false,Image.FORMAT_RGBA8)
 var mist
@@ -171,6 +174,7 @@ func trace(a,b,gun):
 func _ready():
  explored.fill(Color("081522ef"))
  mist=ImageTexture.create_from_image(mask)
+ shroud=ImageTexture.create_from_image(explored)
  add_child(audio)
  var env=Environment.new()
  env.background_mode=Environment.BG_COLOR
@@ -248,7 +252,7 @@ func survey(center,r):
   var width=sqrt(max(0,r*r-delta*delta))
   var zone=Rect2i(roundi(center.x+176-width),y,roundi(width*2),1).intersection(Rect2i(0,0,352,240))
   if zone.size.x<=0:continue
-  explored.fill_rect(zone,Color("12213486"))
+  explored.fill_rect(zone,Color.TRANSPARENT)
   mask.fill_rect(zone,Color.TRANSPARENT)
 
 func sync():
@@ -278,12 +282,12 @@ func sync():
   kit.flush(n)
  if last_spot!=sim.visibility_due:
   last_spot=sim.visibility_due
-  if explore:mask.copy_from(explored)
-  else:mask.fill(Color("12213486"))
+  mask.fill(Color("12213486"))
   survey(sim.bases[0].p,12)
   for u in sim.army:
    if not u.side and not u.retreat:survey(u.p,u.sight)
   mist.update(mask)
+  if explore:shroud.update(explored)
   for i in barricades.size():
    var item=barricades[i]
    if item[3]!=null:item[3].visible=sim.walls[i].hp<=0
@@ -396,7 +400,7 @@ func command(i):
    for u in selected:u.retreat=true
    message("Returning to HQ for refit")
   6:
-   if not strategy:paused=not paused
+   paused=not paused
   7:rate=1 if rate==4 else rate*2
   8:reset_camera()
   9:get_tree().change_scene_to_file("res://Setup.tscn")
@@ -487,6 +491,8 @@ func _input(e):
     message("Placement cancelled")
    elif e.keycode in [KEY_ESCAPE,KEY_B]:command(58)
    elif e.keycode==KEY_P:command(15)
+   elif e.keycode==KEY_SPACE:command(6)
+   elif e.keycode==KEY_TAB:command(7)
    elif e.keycode>=KEY_1 and e.keycode<=KEY_4:command(e.keycode-KEY_1)
    elif e.keycode==KEY_F:command(4)
    elif e.keycode==KEY_R:command(5)
@@ -612,19 +618,21 @@ func axis(a,b):
  return float(camera_keys.has(a))-float(camera_keys.has(b))
 func _process(dt):
  age+=dt
- if strategy:
-  hud.queue_redraw()
-  return
  if action>=0 and not selected.has(caster):action=-1
- yaw+=dt*axis(KEY_E,KEY_Q)
- pitch=clampf(pitch+dt*axis(KEY_T,KEY_G),.39,1.48)
- pan(Vector2(axis(KEY_D,KEY_A),axis(KEY_S,KEY_W)).rotated(-yaw)*dt*cam.size*.72)
+ if not strategy:
+  yaw+=dt*axis(KEY_E,KEY_Q)
+  pitch=clampf(pitch+dt*axis(KEY_T,KEY_G),.39,1.48)
+  pan(Vector2(axis(KEY_D,KEY_A),axis(KEY_S,KEY_W)).rotated(-yaw)*dt*cam.size*.72)
  if not paused and sim.victor<0:
   accumulator+=min(dt,.18)*rate
   while accumulator>=.05:
    sim.step(.05)
    accumulator-=.05
   sync()
+  if strategy and sim.victor>=0:
+   strategy=0
+   placing=-1
+   hud.buttons.clear()
  hud.queue_redraw()
 
 func cam_scale():

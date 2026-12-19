@@ -23,7 +23,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,800),INK)
  for i in 35:draw_line(Vector2(i*40,0),Vector2(i*40,800),Color("19272d"))
  label(65,67,"RIDGELINE    /    3D",23,GOLD)
- label(1175,67,"V  0.8.0",16,DIM)
+ label(1175,67,"V  0.9.0",16,DIM)
  draw_line(Vector2(65,95),Vector2(1290,95),Color("42545d"))
  label(65,162,"Ashfall Crater" if Match.crater else "Kestrel Valley",42)
  label(66,197,"05   OBJECTIVES     /     10   DEPOTS" if Match.crater else "03   OBJECTIVES     /     04   DEPOTS",15,DIM)
@@ -59,29 +59,35 @@ func _draw():
   draw_rect(Rect2(x,411,43,36),BLUE if side==0 else Color("ff8767"))
   label(x+8,435,"HQ",16,INK)
  label(65,682,"Crater rims offer cover. Spot targets beyond ridges for artillery." if Match.crater else "Control three crossings. Roads lead to the bridges.",17,DIM)
- label(794,157,"01    BATTLEFIELD",16,GOLD)
- option(0,794,177,242,"Ashfall Crater",Match.crater)
- option(1,1047,177,242,"Kestrel Valley",not Match.crater)
- label(794,262,"02    STARTING ARMY",16,GOLD)
- for i in 4:option(2+i,794+i*126,277,116,["None","Small","Normal","Large"][i],Match.size_choice==i)
+ label(794,130,"01    BATTLEFIELD",16,GOLD)
+ option(0,794,144,242,"Ashfall Crater",Match.crater)
+ option(1,1047,144,242,"Kestrel Valley",not Match.crater)
+ label(794,229,"02    STARTING ARMY",16,GOLD)
+ for i in 4:option(2+i,794+i*126,243,116,["None","Small","Normal","Large"][i],Match.size_choice==i)
  var n=[0,6,21 if Match.crater else 18,30 if Match.crater else 27][Match.size_choice]
- label(794,357,"Empty HQ with power and barracks online." if n==0 else "%d squads and vehicles per side"%n,16,DIM)
- label(794,398,"03    STARTING CREDITS",16,GOLD)
- option(6,794,414,242,"Normal     850",not Match.quick)
- option(7,1047,414,242,"Quick start     2,500",Match.quick)
- label(794,504,"04    VICTORY CONDITION",16,GOLD)
- option(9,794,520,242,"Victory Points",not Match.hq_only)
- option(10,1047,520,242,"Annihilation",Match.hq_only)
- label(794,604,"Sectors earn +2 credits per second. No score limit." if Match.hq_only else "Held objectives score one point per second.",16,DIM)
- option(8,794,635,495,"Preparing terrain..." if busy else "Start match                                      ENTER",true)
+ label(794,319,"Empty HQ with power and barracks online." if n==0 else "%d squads and vehicles per side"%n,16,DIM)
+ label(794,350,"03    STARTING CREDITS",16,GOLD)
+ option(6,794,365,242,"Normal     850",not Match.quick)
+ option(7,1047,365,242,"Quick start     2,500",Match.quick)
+ label(794,449,"04    VICTORY CONDITION",16,GOLD)
+ option(9,794,464,242,"Victory Points",not Match.hq_only)
+ option(10,1047,464,242,"Annihilation",Match.hq_only)
+ label(794,542,"Sectors earn +2 credits per second. No score limit." if Match.hq_only else "Held objectives score one point per second.",16,DIM)
+ label(794,575,"05    VISIBILITY",16,GOLD)
+ option(11,794,589,242,"Fog of war    "+("ON" if Match.start_fog else "OFF"),Match.start_fog)
+ option(12,1047,589,242,"Explored map    "+("ON" if Match.start_explored else "OFF"),Match.start_explored)
+ label(794,666,("Enemies need spotting" if Match.start_fog else "All enemies visible")+"   /   "+("Terrain revealed" if Match.start_explored else "Scout to reveal terrain"),15,DIM)
+ option(8,794,682,495,"Preparing terrain..." if busy else "Start match                                      ENTER",true)
  label(65,751,"ANNIHILATION     /     Destroy the enemy HQ to win." if Match.hq_only else "VICTORY     /     Reach 500 points or destroy the enemy HQ.",16,PAPER)
- label(794,751,"N    Return to setup during a match",16,DIM)
+ label(794,766,"N    Return to setup during a match",16,DIM)
 func action(id):
  if busy:return
  if id in [0,1]:Match.crater=id==0
  elif id>=2 and id<=5:Match.size_choice=id-2
  elif id in [6,7]:Match.quick=id==7
  elif id in [9,10]:Match.hq_only=id==10
+ elif id==11:Match.start_fog=not Match.start_fog
+ elif id==12:Match.start_explored=not Match.start_explored
  elif id==8:
   busy=true
   queue_redraw()

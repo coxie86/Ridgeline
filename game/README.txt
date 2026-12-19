@@ -1,4 +1,4 @@
-RIDGELINE 3D     /     0.8.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.9.0     /     ASHFALL CRATER
 
 START
 Linux x86-64: extract the whole folder and run sh play.sh inside it.
@@ -33,8 +33,9 @@ Medics can prioritise a wounded soldier when safe. Engineers can approach
 and repair a damaged vehicle. Give them F to resume construction.
 
 STRATEGY
-B opens a paused overhead map. P opens the Platoons tab directly. Use
-B to return with your previous pause state. Click a site to cycle its
+B opens the live strategy map. P opens the Platoons tab directly. Both keep
+the current speed and pause state. Space pauses or resumes and Tab cycles
+speed. B returns to battle. Click a site to cycle its
 priority or right-click to order your selection there. Click empty ground
 to return to the battlefield at that location. Absolute priority draws
 automatic orders from all lanes. Select a structure from Production or
@@ -149,3 +150,13 @@ Remains and vegetation are visual scenery and do not block movement.
 Select a single eligible squad and zoom in for building markers. Hover to
 see durability. Right-click a building to enter. Rubble without a marker
 is scenery. Destroyed garrisons lose their protection until repaired.
+
+VISIBILITY AND TERRITORY
+Fog of war starts on and hides enemies outside friendly sight. Explored map
+starts off. Scout to reveal terrain permanently or switch Explored map on
+at setup to see the terrain from the start. These settings are independent.
+
+Each lettered objective controls the land closest to it. The strategy bar
+measures area held by Blue and Red, with neutral land in grey. Gold rings
+mark contested points. The territory lead is separate from victory points
+and does not measure army strength.

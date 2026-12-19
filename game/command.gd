@@ -33,10 +33,11 @@ func _draw():
  if game.strategy:
   strategic(b)
   return
- if game.fog:
+ if game.fog or game.explore:
   var corner=game.screen(Vector2(-176,-120))
   draw_set_transform_matrix(Transform2D(game.screen(Vector2(-175,-120))-corner,game.screen(Vector2(-176,-119))-corner,corner))
-  draw_texture(game.mist,Vector2.ZERO)
+  if game.fog:draw_texture(game.mist,Vector2.ZERO)
+  if game.explore:draw_texture(game.shroud,Vector2.ZERO)
   draw_set_transform_matrix(Transform2D.IDENTITY)
  tactical(b)
  for i in b.points.size():
@@ -124,7 +125,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.8.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.9.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -341,9 +342,9 @@ func roster_panel(b):
  button(17,1250,561,82,"Next")
  text(Vector2(1000,620),"MAP VISIBILITY    /    player view only",13,GREY)
  button(18,994,636,152,"Fog "+("ON" if game.fog else "OFF"),game.fog)
- button(19,1155,636,177,"Exploration "+("ON" if game.explore else "OFF"),game.explore)
+ button(19,1155,636,177,"Explored map "+("OFF" if game.explore else "ON"),not game.explore)
 
-const MAP=Rect2(31,94,912,576)
+const MAP=Rect2(31,112,912,576)
 const PRIORITY=["Low","Normal","High","Critical","Absolute"]
 func map_xy(p):
  return MAP.get_center()+p*3
@@ -354,7 +355,10 @@ func strategic(b):
  var e=b.supply
  draw_rect(Rect2(0,0,1360,800),Color("101a21"))
  text(Vector2(29,42),"STRATEGY",24,GOLD)
- text(Vector2(204,39),"PAUSED    /    %d cr    +%d/s    /    %d pop"%[e.cash[0],e.income(0),e.pop(0)],15,GREY)
+ text(Vector2(186,39),"%02d:%02d"%[int(b.clock/60),int(b.clock)%60],16,WHITE)
+ button(6,250,16,94,"Deploy" if b.clock==0 and game.paused else ("Resume" if game.paused else "Pause"),game.paused)
+ button(7,351,16,51,"%d×"%game.rate)
+ text(Vector2(417,39),"%d cr  +%d/s"%[e.cash[0],e.income(0)],14,GOLD)
  button(15,551,16,173,"P   Platoons",game.strategy==15)
  button(10,734,16,177,"Production",game.strategy==10)
  button(50,921,16,177,"Defences",game.strategy==50)
@@ -370,19 +374,21 @@ func strategic(b):
     draw_line(start,end,Color("ae927a"),4,true)
   for rock in b.ash.rocks:draw_circle(map_xy(rock),6,Color("312d29"))
  else:
-  draw_rect(Rect2(474,94,26,576),Color("377895"))
+  draw_rect(Rect2(474,112,26,576),Color("377895"))
   for y in b.lanes:
    draw_line(map_xy(Vector2(-152,y)),map_xy(Vector2(152,y)),Color("ac9775"),7)
    draw_line(map_xy(Vector2(-5,y)),map_xy(Vector2(5,y)),WHITE,9)
   for d in [-1,1]:draw_line(map_xy(Vector2(d*120,-75)),map_xy(Vector2(d*120,75)),Color("ac9775"),4)
  for i in 19:
   var x=31+48*i
-  draw_line(Vector2(x,94),Vector2(x,670),Color("dee8ef14"))
+  draw_line(Vector2(x,112),Vector2(x,688),Color("dee8ef14"))
  for i in 12:
-  var y=94+48*i
+  var y=112+48*i
   draw_line(Vector2(31,y),Vector2(943,y),Color("dee8ef14"))
  if game.fog:
-  draw_texture_rect_region(game.mist,MAP,Rect2(24,24,304,192),Color(1,1,1,.63))
+  draw_texture_rect_region(game.mist,MAP,Rect2(24,24,304,192),Color(1,1,1,.72))
+ if game.explore:draw_texture_rect_region(game.shroud,MAP,Rect2(24,24,304,192))
+ draw_territory(b)
  for a in b.bases:
   var p=map_xy(a.p)
   draw_rect(Rect2(p-Vector2(16,12),Vector2(32,24)),TEAM[a.side])
@@ -393,6 +399,7 @@ func strategic(b):
   draw_circle(p,14,BG)
   draw_circle(p,14,col,false,2,true)
   text(p+Vector2(0,5),"$" if a.has("depot") else "ABCDE"[b.points.find(a)],14,col,true)
+  if a.busy:draw_arc(p,17,0,TAU,32,GOLD,2,true)
   var priority=b.priorities.get(a.p,1)
   if priority!=1:text(p+Vector2(0,-20),PRIORITY[priority],13,GOLD,true)
  for a in e.yards[0]+b.posts+b.hospitals:
@@ -435,4 +442,65 @@ func strategic(b):
  text(Vector2(28,783),"Click an objective to change priority    /    Right click to order selected forces    /    Click open ground to return there",15,GREY)
  if game.age<game.expiry:text(Vector2(884,743),game.notice,15,GOLD)
  elif game.placing>=0:text(Vector2(884,743),"Place on map    /    Esc cancels",15,GOLD)
- else:text(Vector2(884,743),"Orders take effect when battle resumes",15,GREY)
+ else:
+  var blue=b.bases[0].hp/b.cfg.hq_health
+  var red=b.bases[1].hp/b.cfg.hq_health
+  var score="HQ    %d%%  /  %d%%"%[ceili(100*blue),ceili(100*red)] if b.annihilation else "VP    %d  /  %d"%[b.scores[0],b.scores[1]]
+  text(Vector2(887,743),score,15,WHITE)
+  text(Vector2(1105,743),"PAUSED" if game.paused else "LIVE    /    %d×"%game.rate,15,GOLD if game.paused else TEAM[0])
+
+# Clip the map to the half-plane nearer each objective than its neighbour.
+# The visible boundaries and territory meter use the same polygons.
+var sectors=[]
+var shares=[]
+func prepare_sectors(points):
+ sectors.clear()
+ shares.clear()
+ for site in points:
+  var poly=PackedVector2Array([MAP.position,Vector2(MAP.end.x,MAP.position.y),MAP.end,Vector2(MAP.position.x,MAP.end.y)])
+  var origin=map_xy(site.p)
+  for other in points:
+   if other.p==site.p:continue
+   var normal=map_xy(other.p)-origin
+   var midpoint=origin+normal*.5
+   var clipped=PackedVector2Array()
+   for i in poly.size():
+    var a=poly[i]
+    var b=poly[(i+1)%poly.size()]
+    var da=normal.dot(a-midpoint)
+    var db=normal.dot(b-midpoint)
+    if da<=0:clipped.append(a)
+    if (da<=0)!=(db<=0):clipped.append(a.lerp(b,da/(da-db)))
+   poly=clipped
+  var twice_area=0.0
+  for i in poly.size():twice_area+=poly[i].cross(poly[(i+1)%poly.size()])
+  shares.append(abs(twice_area)*.5/MAP.get_area())
+  sectors.append(poly)
+
+func territory(points):
+ if sectors.size()!=points.size():prepare_sectors(points)
+ var totals=[0.0,0.0,0.0]
+ for i in points.size():
+  var owner=points[i].owner
+  totals[owner if owner>=0 else 2]+=shares[i]
+ return totals
+
+func draw_territory(b):
+ var totals=territory(b.points)
+ var neutral=Color("7b858b")
+ for i in sectors.size():
+  var site=b.points[i]
+  var poly=sectors[i]
+  var col=TEAM[site.owner] if site.owner>=0 else neutral
+  draw_colored_polygon(poly,Color(col,.25 if site.owner>=0 else .075))
+  var outline=poly.duplicate()
+  outline.append(poly[0])
+  draw_polyline(outline,Color(GOLD if site.busy else col,.85),2 if site.busy else 1.2,true)
+ var lead="Even"
+ if abs(totals[0]-totals[1])>.0001:lead="Blue leads" if totals[0]>totals[1] else "Red leads"
+ text(Vector2(31,78),"BLUE   %.1f%%"%(totals[0]*100),15,TEAM[0])
+ text(Vector2(487,78),"TERRITORY    /    %s    •    %.1f%% neutral"%[lead,totals[2]*100],14,WHITE,true)
+ text(Vector2(839,78),"RED   %.1f%%"%(totals[1]*100),15,TEAM[1])
+ draw_rect(Rect2(31,87,912,12),neutral)
+ draw_rect(Rect2(31,87,912*totals[0],12),TEAM[0])
+ draw_rect(Rect2(943-912*totals[1],87,912*totals[1],12),TEAM[1])
