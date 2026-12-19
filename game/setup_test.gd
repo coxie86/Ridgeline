@@ -1,0 +1,27 @@
+extends SceneTree
+func _initialize():
+ run.call_deferred()
+func run():
+ for ash in [true,false]:
+  for size in 4:
+   for quick in [true,false]:
+    var b=load("res://battle.gd").new(ash,size,quick)
+    var counts=[0,6,21 if ash else 18,30 if ash else 27]
+    assert(b.army.size()==counts[size]*2)
+    assert(b.supply.cash[0]==(2500 if quick else 850))
+    assert(b.supply.cash[0]==b.supply.cash[1])
+    if size==0:
+     for i in 330:b.step(.05)
+     assert(b.supply.produced.min()>0)
+ print("PASS 16 setups and empty army recruitment")
+ var m=load("res://Setup.tscn").instantiate()
+ root.add_child(m)
+ current_scene=m
+ m.action(1)
+ m.action(5)
+ m.action(7)
+ m.action(8)
+ for i in 4:await process_frame
+ assert(current_scene.sim.army.size()==54 and current_scene.sim.supply.cash[0]==2500)
+ print("PASS configuration transferred to Kestrel")
+ quit()

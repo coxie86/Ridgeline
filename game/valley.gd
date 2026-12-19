@@ -1,7 +1,9 @@
 extends Node3D
 
 static var crater=true
-var sim=preload("res://battle.gd").new(crater)
+static var size_choice=2
+static var quick=false
+var sim=preload("res://battle.gd").new(crater,size_choice,quick)
 var kit=preload("res://models.gd").new()
 var audio=preload("res://audio.gd").new()
 var cam=Camera3D.new()
@@ -62,12 +64,17 @@ func wall(p,_s):
   kit.box(0,1,0,3,2,2.6,"685853")
   kit.box(0,2,0,3.3,.2,2.9,"302d30")
   for z in [-1.31,1.31]:kit.box(0,1.35,z,2.75,.46,.12,"221d1d")
+  for i in 5:
+   kit.box(-1.25+i*.62,2.25,-1.29,.48,.35+(i%3)*.21,.22,"877263")
+   for d in [-1,1]:kit.box(-1.4+i*.71,1.1,d*1.35,.15,1.9,.19,"a18b72")
+  for j in 3:kit.box(-.82+j*.36,2.28,.33,.25,.3,1.2,"3d3936")
   kit.box(.9,2.5,.7,.45,1,.45,"944e36")
   kit.flush(post)
  else:kit.wall(post)
  barricades.append([post,p,_s])
 func wreck(p,tank):
  if fog and not sim.visible_at(p):return
+ if tank:effects.append([p,sim.clock])
  if tank:audio.play("wreck",focus.distance_to(world(p)))
  var node=at(p)
  kit.box(0,.05,0,2.4 if tank else 1.1,.1,1.8 if tank else .7,"514632",p.x)
@@ -111,7 +118,7 @@ func _ready():
  var sun=DirectionalLight3D.new()
  sun.rotation_degrees=Vector3(-49,-33,0)
  sun.shadow_enabled=true
- sun.directional_shadow_max_distance=240
+ sun.directional_shadow_max_distance=330
  sun.light_energy=1.15
  sun.light_color=Color("ffe6c2")
  add_child(sun)
@@ -149,7 +156,7 @@ func reset_camera():
  focus=Vector3.ZERO
  pitch=.86
  yaw=.33
- cam.size=94
+ cam.size=145
  aim()
 # Camera deltas are horizontal vectors, never terrain sample positions.
 func pan(delta):
@@ -164,9 +171,9 @@ func plane_point(p):
 
 func aim():
  focus.y=0.0
- focus.x=clampf(focus.x,-50,50)
- focus.z=clampf(focus.z,-32,32)
- cam.position=focus+Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*137
+ focus.x=clampf(focus.x,-76,76)
+ focus.z=clampf(focus.z,-48,48)
+ cam.position=focus+Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*195
  cam.look_at(focus)
 func survey(center,r):
  for y in range(max(0,int(center.y+64-r)),min(128,ceili(center.y+64+r))):
@@ -212,7 +219,7 @@ func sync():
   for i in barricades.size():
    var item=barricades[i]
    item[0].visible=sim.walls[i].hp>0 and (not fog or item[2]<=0 or sim.visible_at(item[1]))
- effects=effects.filter(func(e):return sim.clock-e[1]<.48)
+ effects=effects.filter(func(e):return sim.clock-e[1]<2.6)
  for pair in buildings:
   pair[1].visible=pair[0].paid and (not fog or not pair[0].side or sim.visible_at(pair[0].p))
   pair[1].scale.y=max(.04,pair[0].progress)
@@ -268,8 +275,7 @@ func command(i):
   message("Left click to place "+sim.WORKS[placing])
   return
  if i==49 and sim.clock==0:
-  crater=not crater
-  get_tree().reload_current_scene()
+  get_tree().change_scene_to_file("res://Setup.tscn")
   return
  if i>=20 and i<=30:
   message(econ.recruit(0,econ.TYPES[i-20],lane))
@@ -288,7 +294,7 @@ func command(i):
   6:paused=not paused
   7:rate=1 if rate==4 else rate*2
   8:reset_camera()
-  9:get_tree().reload_current_scene()
+  9:get_tree().change_scene_to_file("res://Setup.tscn")
   10:
    economy=not economy
    roster=false
@@ -409,7 +415,7 @@ func _input(e):
   message("Attack move  /  %d squads"%selected.size())
  elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP]:
   var point=plane_point(mouse)
-  cam.size=clampf(cam.size*(.84 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.19),13,110)
+  cam.size=clampf(cam.size*(.84 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.19),13,174)
   pan(point-plane_point(mouse))
 func axis(a,b):
  return float(camera_keys.has(a))-float(camera_keys.has(b))

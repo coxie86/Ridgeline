@@ -19,10 +19,10 @@ func _init(config,forces):
  army=forces
  for s in 2:
   var d=s*2-1
-  for z in [-17,17]:
-   depots.append({"p":Vector2(d*24,z),"owner":-1,"cap":0.0,"busy":false,"depot":true})
+  for z in [-25,25]:
+   depots.append({"p":Vector2(d*36,z),"owner":-1,"cap":0.0,"busy":false,"depot":true})
   for i in 3:
-   yards[s].append({"p":Vector2(d*[48,43,48][i],[-8,8,8][i]),"index":i,"progress":0.0,"paid":false,"worker":-1,"side":s})
+   yards[s].append({"p":Vector2(d*[72,65,72][i],[-8,8,8][i]),"index":i,"progress":0.0,"paid":false,"worker":-1,"side":s})
 
 func income(s):
  var total=cfg.base_income

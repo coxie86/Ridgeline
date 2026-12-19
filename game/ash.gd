@@ -10,9 +10,9 @@ var roads={}
 var shelter={}
 var rocks=[]
 func pos(a):
- return Vector2(a[0]/40.0-54,a[1]/43.3333-36)
+ return Vector2(a[0]/40.0-54,a[1]/43.3333-36)*1.5
 func _init():
- grid.region=Rect2i(-51,-32,103,65)
+ grid.region=Rect2i(-76,-48,153,97)
  grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
  grid.update()
  for line in ROADS:
@@ -22,18 +22,19 @@ func _init():
    for j in 120:
     var p=a.lerp(b,j/120.0).round()
     for v in [Vector2.ZERO,Vector2.UP,Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT]:roads[p+v]=true
- for x in range(-56,57):
-  for y in range(-38,39):
+ for x in range(-83,84):
+  for y in range(-57,58):
    var p=Vector2(x,y)
-   var h=(sin(x*.22+y*.14)*1.35+cos(y*.32)*.73+sin(x*.41-y*.24)*.43)*clampf((41-abs(x))*.2,0,1)
+   var h=(sin(x*.22+y*.14)*1.35+cos(y*.32)*.73+sin(x*.41-y*.24)*.43)*clampf((61-abs(x))*.2,0,1)
    for pit in PITS:
-    var r=p.distance_to(pos(pit))*40/pit[2]
+    var r=p.distance_to(pos(pit))*27/pit[2]
     if r>1.45:continue
     h+=max(0,1-abs(r-1)*2.45)*1.36-max(0,1-r*r)*2.2
     if r<.98:shelter[p]=true
    heights[p]=h
    if grid.is_in_bounds(x,y):grid.set_point_weight_scale(Vector2i(p),1 if roads.has(p) else (2 if shelter.has(p) else 1.36))
  for p in [Vector2(-32,-9),Vector2(-16,-15),Vector2(-5,6),Vector2(5,13),Vector2(18,-23),Vector2(15,4),Vector2(34,13),Vector2(-19,20),Vector2(6,-19),Vector2(-11,29),Vector2(31,-12),Vector2(-28,28)]:
+  p=(p*1.5).round()
   rocks.append(p)
   for i in range(-2,3):
    for j in range(-2,3):
@@ -55,7 +56,7 @@ func occluded(a,b):
   if (grid.is_in_boundsv(Vector2i(q)) and grid.is_point_solid(Vector2i(q))) or heights.get(q,0)>lerpf(start,end,t):return true
  return false
 func steer(u,g):
- var dest=Vector2i(g.round().clamp(Vector2(-51,-32),Vector2(51,32)))
+ var dest=Vector2i(g.round().clamp(Vector2(-76,-48),Vector2(76,48)))
  if u.route_to!=dest or (u.path.is_empty() and u.p.distance_to(g)>2):
   u.route_to=dest
   u.path=Array(grid.get_id_path(Vector2i(u.p.round()),dest,true))
@@ -68,8 +69,8 @@ func render(parent,kit):
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
  var rng=RandomNumberGenerator.new()
  rng.seed=724
- for x in range(-55,55):
-  for y in range(-37,37):
+ for x in range(-81,81):
+  for y in range(-53,53):
    var p=Vector2(x,y)
    var c=Color("b18863").lerp(Color("70554a"),.43+.21*sin(x*.47+y*.33)+.21*cos(x*.27-y*.75))
    if shelter.has(p):c=Color("62504a")
@@ -81,12 +82,15 @@ func render(parent,kit):
     var tint=c
     if roads.has(a):tint=Color("49484b")
     st.set_color(tint.srgb_to_linear())
+    st.set_uv(a*.085)
     st.add_vertex(Vector3(a.x,heights[a],a.y))
  st.generate_normals()
  var node=MeshInstance3D.new()
  node.mesh=st.commit()
  var mat=StandardMaterial3D.new()
  mat.vertex_color_use_as_albedo=true
+ mat.albedo_texture=kit.grit()
+ mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
  mat.cull_mode=BaseMaterial3D.CULL_DISABLED
  node.material_override=mat
  parent.add_child(node)
@@ -94,9 +98,17 @@ func render(parent,kit):
   for i in 7:
    var v=p+Vector2.from_angle(i*2.4)*.95
    var h=rng.randf_range(2.6,4.8)
+   kit.part(Vector3(v.x,height(v)+h*.83,v.y),Vector3(1.7,h*.56,1.65),"6a584c",1,i*.45)
    kit.box(v.x,height(v)+h*.4,v.y,1.35,h,1.4,"493f3d" if i%2 else "685953",i*.45)
- for i in 820:
-  var v=Vector2(rng.randf_range(-54,54),rng.randf_range(-35,35))
+ # Wreckage around the crater lips, clear of the road network.
+ for pit in PITS:
+  for i in 58:
+   var v=pos(pit)+Vector2.from_angle(i*2.4)*pit[2]/27.0*rng.randf_range(.85,1.28)
+   if roads.has(v.round()):continue
+   var r=rng.randf_range(.12,.67)
+   kit.part(Vector3(v.x,height(v)+.05,v.y),Vector3(r*1.6,r,r),["4f4540","8a6c59","6c5546"][i%3],1,i)
+ for i in 2400:
+  var v=Vector2(rng.randf_range(-79,79),rng.randf_range(-52,52))
   if roads.has(v.round()):continue
   var size=rng.randf_range(.09,.58)
   kit.box(v.x,height(v),v.y,size,size*.85,size*.63,"564641" if i%3 else "b69872",i*.85)

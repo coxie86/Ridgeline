@@ -29,7 +29,7 @@ func run():
  wheel.button_index=MOUSE_BUTTON_WHEEL_UP
  var anchor=g.plane_point(wheel.position)
  g._input(wheel)
- assert(g.cam.size<94 and g.plane_point(wheel.position).distance_to(anchor)<.01)
+ assert(g.cam.size<145 and g.plane_point(wheel.position).distance_to(anchor)<.01)
  assert(g.focus.y==0)
  var drag=InputEventMouseMotion.new()
  drag.position=wheel.position

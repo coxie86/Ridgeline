@@ -94,7 +94,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.4.1",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.5.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   text(Vector2(x+90,30),["BLUE    %03d","%03d    RED"][s]%int(b.scores[s]),20,TEAM[s],true)
@@ -117,7 +117,7 @@ func _draw():
  var cue="Left click or drag to select"
  if b.ash:
   var ground=game.ground(game.mouse)
-  if abs(ground.x)<51 and abs(ground.y)<32:
+  if abs(ground.x)<76 and abs(ground.y)<48:
    var kind="Ash"
    if b.ash.roads.has(ground.round()):kind="Road"
    if b.ash.shelter.has(ground.round()):kind="Terrain cover"
@@ -125,11 +125,11 @@ func _draw():
    cue="%s   /   Elevation %+.1f"%[kind,b.ash.height(ground)]
  text(Vector2(995,735),cue,14)
  text(Vector2(995,755),"Right click to advance and engage",14,GREY)
- text(Vector2(22,786),"WASD   Pan      •      Wheel   Zoom      •      Q / E   Rotate      •      T / G   Tilt      •      Space   Pause      •      Shift   Add      •      Esc   Clear      •      N   Restart      •      M   Sound      •      F11   Fullscreen",13,GREY)
+ text(Vector2(22,786),"WASD   Pan      •      Wheel   Zoom      •      Q / E   Rotate      •      T / G   Tilt      •      Space   Pause      •      Shift   Add      •      Esc   Clear      •      N   Setup      •      M   Sound      •      F11   Fullscreen",13,GREY)
  if b.victor<0:
   var e=b.supply
   button(10,195,16,148,"B   Base   %d cr"%int(e.cash[0]),game.economy)
-  if b.clock==0:button(49,20,121,178,"Map   /   "+("Ashfall Crater" if b.ash else "Kestrel Valley"))
+  if b.clock==0:button(49,20,121,178,"Match setup")
   button(15,20,80,132,"P   Platoons",game.roster)
   button(50,20,164,132,"Defences",game.build_menu)
   if game.build_menu:
@@ -216,19 +216,54 @@ func tactical(b):
   var col=TEAM[r.side]
   if not game.fog or b.visible_at(p):
    var xy=game.screen(p,alt)
-   if r.k=="AT":
-    for i in 12:
-     var trail=r.start.lerp(r.p,max(0,t-i*.021))
-     draw_circle(game.screen(trail,alt),2+i*.33,Color(.9,.89,.8,.55-i*.04))
-   draw_circle(xy,4,GOLD)
+   if r.k!="FRAG":
+    var arc={"ART":13.0,"MTR":10.0,"AT":.24}[r.k]
+    var rad=game.cam_scale()
+    for i in range(1,33):
+     var age=i*.020
+     var f=t-age/(r.end-r.time)
+     if f<0:break
+     var trail=r.start.lerp(r.p,f)
+     if game.fog and i%4==3 and not b.visible_at(trail):break
+     var center=game.screen(trail+Vector2(.45*age,0),1+sin(f*PI)*arc+age*.7)
+     draw_circle(center,max(1.4,rad*(.12+age*.46)),Color(.88,.85,.78,(1-age*1.46)*.51))
+    draw_circle(xy,max(4,rad*.38),Color("ff8b3655"))
+   draw_circle(xy,3.5,GOLD)
+   draw_circle(xy,1.8,Color.WHITE)
   if r.k!="AT" and (not game.fog or r.side==0 or b.visible_at(r.p)):
    ring(r.p,r.radius,col)
    var pt=game.screen(r.p)+Vector2(0,23)
    draw_rect(Rect2(pt-Vector2(42,14),Vector2(84,20)),BG)
    text(pt,r.k+" %.1fs"%(r.end-b.clock),13,col,true)
  for hit in game.effects:
-  var t=(b.clock-hit[1])/.48
-  draw_circle(game.screen(hit[0],.8),game.cam_scale()*(.6+2*t),Color(1,.57,.14,.86*(1-t)))
+  burst(hit[0],b.clock-hit[1])
+
+func burst(p,t):
+ var size=game.cam_scale()
+ var origin=game.screen(p,.25)
+ var seed_angle=p.x+p.y*3
+ if t<.48:
+  var fade=1-t/.48
+  draw_circle(origin,size*(1+t*7),Color(1,.42,.08,fade*.36))
+  draw_arc(origin,size*(.35+t*8),0,TAU,32,Color(1,.78,.45,fade*.85),2,true)
+ for i in 15:
+  var direction=Vector2.from_angle(seed_angle+i*2.4)
+  var dt=max(0,t-(i%4)*.036)
+  var wind=Vector2(dt*.83,dt*.17)
+  var loc=p+direction*(.28+sqrt(dt)*(.6+i%4*.37))+wind
+  var smoke=game.screen(loc,.5+dt*(1.1+i%3*.66))
+  var shade=.17+.042*(i%5)+dt*.065
+  draw_circle(smoke,size*(.33+.68*sqrt(dt)),Color(shade,shade*.96,shade*.9,(1-t/2.6)*.45))
+  if t<.38:
+   var heat=1-t/.38
+   draw_circle(smoke,size*(.32+heat*.48),Color(1,.26+.52*heat,.08,heat))
+  var h=(5.4+i%6)*t-10*t*t
+  if h>0:
+   var piece=p+direction*t*(3+i%5)
+   var pos=game.screen(piece,h)
+   var tail=game.screen(piece-direction*.23,h-(5.4+i%6-20*t)*.044)
+   draw_line(tail,pos,Color("ffd37a" if i%3==0 else "352b26"),clampf(.13*size,1,4),true)
+ if t<.22:draw_circle(origin,size*(1-t/.22),Color("fff9cd"))
 
 func roster_panel(b):
  var groups=b.teams.filter(func(t):return t.side==0)

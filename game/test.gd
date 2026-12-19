@@ -91,7 +91,7 @@ func run():
  runner.p=land.pos(land.PITS[6])
  check(field.protection(runner.p,runner)<1,"crater protection")
  var doctor=field.army.filter(func(z):return z.k=="MED")[0]
- doctor.p=Vector2(-38,0)
+ doctor.p=Vector2(-61,0)
  runner.p=doctor.p
  runner.hp=80
  field.medical_step(.05)
@@ -107,7 +107,7 @@ func run():
  field.think(gun,.05)
  check(field.events.ART==1 and field.rounds.back().p==gun.mark,"manual howitzer target")
  var eng=field.army[3]
- eng.p=Vector2(-36,0)
+ eng.p=Vector2(-56,0)
  field.construct(eng.p,0,1)
  for i in 130:field.work_post(eng,.05)
  check(field.posts.size()==1 and field.posts[0].progress>=1,"engineer emplacement")

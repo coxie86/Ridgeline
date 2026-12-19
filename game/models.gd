@@ -24,6 +24,11 @@ func flush(parent):
   mat.vertex_color_use_as_albedo=true
   mat.vertex_color_is_srgb=true
   mat.roughness=0.9
+  if batches[k].size()>500:
+   mat.albedo_texture=grit()
+   mat.uv1_triplanar=true
+   mat.uv1_world_triplanar=true
+   mat.uv1_scale=Vector3.ONE*.13
   geo.material=mat
   var mesh=MultiMesh.new()
   mesh.transform_format=MultiMesh.TRANSFORM_3D
@@ -56,6 +61,12 @@ func headquarters(parent,s):
  for y in [3,4,5]:
   box(-1.6,y,2,.11,2,.11,INK)
   box(-1.6,y,2,.4,.09,.4,"efc369")
+ for i in 6:
+  box(.48,2.74,-.72+i*.26,.76,.16,.1,INK)
+  box(2.22,.26+i*.19,0,.14,.055,1.85,"85918a")
+ for side in [-1,1]:
+  for i in 5:box(side*2.1,1.76,i*.91-1.84,.12,.55,.075,"a3aca0")
+  box(2.26,1.32,side*.87,.22,.18,.23,"ffd783")
  box(-.58,5.6,2,2,1,.08,col)
  box(2.08,.7,0,.2,1.4,2,INK)
  flush(parent)
@@ -76,6 +87,13 @@ func unit(u):
   box(-.25,1.72,0,1.53,.1,1.22,suit)
   box(1.7,1.48,0,2.7,.18,.18,INK)
   box(2.92,1.48,0,.44,.27,.27,"11191f")
+  for side in [-1,1]:
+   for x in 6:
+    box(x*.5-1.25,.42,side*1.04,.36,.38,.07,"4a504c")
+   box(1.59,.94,side*.52,.12,.16,.22,"ffe6a3")
+   box(-1.58,.94,side*.51,.1,.14,.24,"f66444")
+  box(-.83,2.13,-.5,.038,1.16,.038,INK)
+  part(Vector3(.12,1.81,-.21),Vector3(.65,.13,.65),"363e3c",2)
   for i in 4:box(-1.45+i*.12,1.2,0,.07,.07,1.1,INK)
   if u.k=="HT":
    box(-.44,1.92,.3,.49,.34,.38,INK)
@@ -109,25 +127,25 @@ func unit(u):
  return root
 func landscape(parent,lanes):
  rng.seed=402
- box(0,-2,0,160,3,128,"61684e")
+ box(0,-2,0,192,3,144,"61684e")
  for side in [-1,1]:
-  box(side*42,-1,0,76,2,128,"909b60")
+  box(side*50,-1,0,92,2,144,"909b60")
   box(side*4.16,-.18,0,.68,.27,128,"b4aa78")
  box(0,-.31,0,8,.18,128,"387f91")
  for i in 240:
   box(rng.randf_range(-3.7,3.7),-.212,rng.randf_range(-50,50),.06,.01,rng.randf_range(.25,2),"68abb1")
  for i in 1150:
-  var x=rng.randf_range(7,62)*(-1 if i%2 else 1)
-  var z=rng.randf_range(-46,46)
+  var x=rng.randf_range(7,79)*(-1 if i%2 else 1)
+  var z=rng.randf_range(-52,52)
   part(Vector3(x,.002,z),Vector3(rng.randf_range(2,6),.005,rng.randf_range(1,4)),["899957","96a266","94a262","8b995e"][i%4],2,rng.randf()*3)
  for i in 3300:
-  var x=rng.randf_range(5,64)*(-1 if i%2 else 1)
-  var z=rng.randf_range(-46,46)
+  var x=rng.randf_range(5,79)*(-1 if i%2 else 1)
+  var z=rng.randf_range(-52,52)
   box(x,.005,z,rng.randf_range(.3,2),.01,rng.randf_range(.15,.55),["849355","a4a86c","74864f"][i%3],rng.randf())
  for y in lanes:
-  box(0,.03,y,113,.065,4.3,"ac996f")
-  box(0,.07,y,112,.03,3.4,"77796b")
-  for x in range(-54,55,3):box(x,.09,y,1.38,.02,.085,"e1cf9a")
+  box(0,.03,y,164,.065,4.3,"ac996f")
+  box(0,.07,y,163,.03,3.4,"77796b")
+  for x in range(-81,82,3):box(x,.09,y,1.38,.02,.085,"e1cf9a")
   box(0,.13,y,10,.2,5,"464e4e")
   for j in 19:box(j*.51-4.58,.245,y,.47,.04,4.9,"928979")
   for d in [-1,1]:
@@ -135,32 +153,32 @@ func landscape(parent,lanes):
    for x in [-4.6,4.6]:box(x,.68,y+d*2.48,.52,1,.48,INK)
   box(0,2,y-2.67,.1,4,.1,INK)
  for d in [-1,1]:
-  box(40*d,.023,0,3,.04,50,"b29e73")
+  box(60*d,.023,0,3,.04,75,"b29e73")
  for j in 2:
   var d=1-2*j
   for i in 150:
-   var z=rng.randf_range(-39,39)
-   if abs(z)<3 or abs(abs(z)-22)<3:continue
+   var z=rng.randf_range(-53,53)
+   if abs(z)<3 or abs(abs(z)-33)<3:continue
    var p=Vector3(d*rng.randf_range(3.6,4.9),-.03,z)
    part(p,Vector3(.68,.5,.78),["888571","acaa91","666955"][i%3],1,i)
  for i in 90:
   var edge=i%2
-  var x=rng.randf_range(-74,74) if edge else rng.randf_range(60,78)*(-1 if i%4 else 1)
-  var z=rng.randf_range(43,61)*(-1 if i%4==1 else 1) if edge else rng.randf_range(-46,46)
+  var x=rng.randf_range(-74,74) if edge else rng.randf_range(89,99)*(-1 if i%4 else 1)
+  var z=rng.randf_range(61,74)*(-1 if i%4==1 else 1) if edge else rng.randf_range(-52,52)
   var h=rng.randf_range(5,20)
   part(Vector3(x,h*.45,z),Vector3(23,h,21),["576859","667665","4a5e54"][i%3],1,i)
   if h>14:part(Vector3(x,h*.81,z),Vector3(8,h*.31,7),"bdc5b8",1,i)
- for i in 720:
-  var x=rng.randf_range(-62,62)
-  var z=rng.randf_range(-43,43)
-  if abs(x)<5 or abs(z)<5 or abs(abs(z)-22)<5 or abs(abs(x)-40)<4:continue
-  if abs(z)<33 and abs(x)<52 and sin(x*.38+z*.22)<.68:continue
+ for i in 1400:
+  var x=rng.randf_range(-80,80)
+  var z=rng.randf_range(-51,51)
+  if abs(x)<5 or abs(z)<5 or abs(abs(z)-33)<5 or abs(abs(x)-60)<4:continue
+  if abs(z)<50 and abs(x)<77 and sin(x*.38+z*.22)<.68:continue
   var h=rng.randf_range(1.6,4.4)
   box(x,.43,z,.22,.86,.22,"584334")
   for j in 2:
    part(Vector3(x,h*(.49+j*.27),z),Vector3(h*.57,h*.7,h*.57),["24483b","355f43","4c7347"][i%2+j],1,i)
  for d in [-1,1]:
-  for y in [-11,11]:
+  for y in [-16,16]:
    for j in 3:
     var x=d*(22+j*3)
     box(x,.68,y,2.7,1.36,4.3,"c3b9a0")
@@ -173,6 +191,10 @@ func supply_site(parent,index,side):
  var trim=TEAM[side] if side>=0 else "e8ab44"
  box(0,.10,0,5,.2,4.5,"454d4e")
  if index<0:
+  for edge in [-1,1]:
+   box(2.1*edge,1.4,1.8,.1,2.8,.1,INK)
+   box(2.1*edge,2.8,1.8,.36,.18,.32,"ffe5ad")
+   for i in 5:box(edge*1.55,.5,-1.6+i*.79,.25,.7,.26,"d7aa4e")
   for z in [-1,0,1]:
    box(0,.76,z,3.8,1.15,.95,"ab642f" if z else "eac277")
    for i in 7:box(i*.53-1.6,1.38,z,.09,.1,.93,"764832")
@@ -191,3 +213,22 @@ func supply_site(parent,index,side):
    box(i*2,.8,0,.12,1.48,2.3,INK)
    box(i,2,0,.6,.2,3.68,"38474c")
  flush(parent)
+
+var grain
+func grit():
+ if grain:return grain
+ var noise=FastNoiseLite.new()
+ noise.seed=391
+ noise.frequency=.044
+ noise.fractal_octaves=5
+ var tile=noise.get_seamless_image(256,256)
+ var img=Image.create(256,256,false,Image.FORMAT_RGB8)
+ var rand=RandomNumberGenerator.new()
+ rand.seed=82
+ for y in 256:
+  for x in 256:
+   var value=.56+tile.get_pixel(x,y).r*.51+rand.randf_range(-.16,.16)
+   img.set_pixel(x,y,Color(value,value,value))
+ img.generate_mipmaps()
+ grain=ImageTexture.create_from_image(img)
+ return grain

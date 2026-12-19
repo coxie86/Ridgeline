@@ -22,14 +22,15 @@ var rounds=[]
 var smoke=[]
 var events={"ART":0,"MTR":0,"FRAG":0,"AT":0,"SMOKE":0,"SNP":0}
 var visibility_due=0.0
-var lanes=[-22.0,0.0,22.0]
+var lanes=[-33.0,0.0,33.0]
 
 var ash
 var wounded=[]
 var vans=[]
 var hospitals=[]
 var reorg=0.0
-func _init(crater=false):
+func _init(crater=false,size=2,quick=false):
+ if quick:supply.cash=[2500.0,2500.0]
  if crater:ash=preload("res://ash.gd").new()
  for y in lanes:
   points.append({"p":Vector2(0,y),"owner":-1,"cap":0.0,"busy":false})
@@ -43,8 +44,22 @@ func _init(crater=false):
    for signum in [-1,1]:fort(p+Vector2(5,2 if points.size()%2 else -2)*signum,-1)
  for s in 2:
   var d=1-2*s
-  bases.append({"p":Vector2(-47*d,0),"hp":float(cfg.hq_health),"side":s})
+  bases.append({"p":Vector2(-70*d,0),"hp":float(cfg.hq_health),"side":s})
+  if size==0:
+   for index in 2:
+    var yard=supply.yards[s][index]
+    yard.paid=true
+    yard.progress=1
+   continue
   for i in 3:
+   if size==1:
+    spawn(s,i,"RIF",0)
+    spawn(s,i,"ENG" if i==1 else "MG",2)
+    continue
+   if size==3:
+    for j in 3:
+     var reinforcement=spawn(s,i,["RIF","MG","AT"][j],j)
+     reinforcement.p=Vector2(-71*d,lanes[i]+(j-1)*3)
    for j in (0 if ash else 2):
     fort(Vector2(-12*d,lanes[i]+(4 if j else -4)),s)
    var slot=0
@@ -55,18 +70,18 @@ func _init(crater=false):
    extra.p=home_position(s,i)
    if ash:
     var addition=spawn(s,i,["IFV","MED","ART"][i],3)
-    addition.p=Vector2(-45*d,lanes[i]+4)
+    addition.p=Vector2(-67*d,lanes[i]+4)
  spot()
 
 func home_position(s,i):
- return Vector2((2*s-1)*44,lanes[i]-3)
+ return Vector2((2*s-1)*66,lanes[i]-3)
 
 func fort(p,s):
  walls.append({"p":p,"side":s,"hp":220 if s<0 else 110})
  bunker.emit(p,s)
 
 func spawn(s,i,k,slot):
- var home=Vector2((2*s-1)*40,lanes[i])
+ var home=Vector2((2*s-1)*60,lanes[i])
  var p=home+Vector2((1-2*s)*(6-slot*1.9),[0,-4,4,7,-7][slot])
  var stats=cfg.units[k]
  serial+=1
@@ -87,12 +102,12 @@ func order(group,dest):
    u.target=null
   else:
    var offset=Vector2((floor(i/4.0)-floor((group.size()-1)/4.0)*0.5)*3.4,((i%4)-(min(4,group.size())-1)*0.5)*3.4)
-   u.target=(dest+offset).clamp(Vector2(-50,-31),Vector2(50,31))
+   u.target=(dest+offset).clamp(Vector2(-76,-48),Vector2(76,48))
    u.lane=closest_lane(dest.y)
   i+=1
 
 func closest_lane(y):
- return clampi(roundi(y/22.0)+1,0,2)
+ return clampi(roundi(y/33.0)+1,0,2)
 
 func move(u,g,dt):
  u.goal=g
@@ -105,7 +120,7 @@ func move(u,g,dt):
   u.task="Pack %.1f"%u.pack
   return
  if ash:
-  g=g.clamp(Vector2(-51,-32),Vector2(51,32))
+  g=g.clamp(Vector2(-76,-48),Vector2(76,48))
   var next=ash.steer(u,g)
   var climb=ash.height(next)-ash.height(u.p)
   var pace=(1.34 if ash.roads.has(u.p.round()) else 1.0)/(1+max(0,climb)*1.7)
@@ -309,7 +324,7 @@ func think(u,dt):
    for a in posts:
     if a.i==2 and a.side==s and a.progress>=1 and a.hp>0 and a.p.distance_to(g)<20:g=a.p
   if u.tank and not held:
-   var lead=-40
+   var lead=-60
    for a in army:
     if a.side==s and a.lane==u.lane and a.k=="RIF" and not a.retreat:lead=max(lead,a.p.x*d)
    g.x=min(g.x*d,lead-4)*d
@@ -397,7 +412,7 @@ func think(u,dt):
  else:
   if u.target==null or u.wall<0 or g!=walls[u.wall].p:u.wall=-1
   u.morale=min(100,u.morale+dt*3)
- g=g.clamp(Vector2(-51,-32),Vector2(51,32))
+ g=g.clamp(Vector2(-76,-48),Vector2(76,48))
  move(u,g,dt)
  u.covered=u.wall>=0 and u.p.distance_to(g)<0.6
  if ash and not u.tank and ash.shelter.has(u.p.round()):u.covered=true
@@ -544,7 +559,7 @@ func evade(u,dt):
   u.task="Evade"
   u.covered=false
   u.wall=-1
-  move(u,(r.p+away*6).clamp(Vector2(-51,-32),Vector2(51,32)),dt)
+  move(u,(r.p+away*6).clamp(Vector2(-76,-48),Vector2(76,48)),dt)
   return true
  return false
 
@@ -582,12 +597,12 @@ func resolve():
 
 func mortar(u,enemy,closest,dt):
  var d=1-2*u.side
- var front=-40.0
+ var front=-60.0
  for v in army:
   if v.side==u.side and v.lane==u.lane and not v.retreat and v.k in ["RIF","LT","HT"]:
    front=max(front,v.p.x*d)
  var y=lanes[u.lane]
- var x=max(-42,front-(23 if u.k=="ART" else 15))
+ var x=max(-63,front-(23 if u.k=="ART" else 15))
  if u.target!=null:
   x=min(x,d*u.target.x)
   y=u.target.y
@@ -597,7 +612,7 @@ func mortar(u,enemy,closest,dt):
   if u.still>(1.8 if u.k=="ART" else .65) and u.cd<=0:fire(u,enemy)
   return
  if closest<14 or u.incoming>0:
-  x=max(-46,u.p.x*d-6)
+  x=max(-69,u.p.x*d-6)
   u.task="Displace"
  elif enemy!=null and u.p.x*d<=front-8:
   u.task="Reload" if u.cd>0 else "Bombard"
@@ -641,7 +656,7 @@ func medic(u,dt):
   return
  u.task="Stand by"
  var d=1-2*u.side
- var front=-32
+ var front=-52
  for v in army:
   if v.side==u.side and v.k=="RIF" and not v.retreat:front=max(front,v.p.x*d)
  move(u,u.target if u.target!=null else Vector2((front-10)*d,lanes[u.lane]),dt)
@@ -696,7 +711,7 @@ var posts=[]
 var scars=[]
 var priorities={}
 func construct(p,s,i):
- if not passable(p) or abs(p.x)>50 or abs(p.y)>31:return "Outside build area"
+ if not passable(p) or abs(p.x)>75 or abs(p.y)>47:return "Outside build area"
  if supply.cash[s]<COST[i]:return "Insufficient credits"
  for a in points+supply.depots+posts:
   if a.p.distance_to(p)<(4.5 if a.has("cap") else 2):return "Choose open ground"

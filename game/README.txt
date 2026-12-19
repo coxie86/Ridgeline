@@ -1,4 +1,4 @@
-RIDGELINE 3D     /     0.4.1     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.5.0     /     ASHFALL CRATER
 
 START
 Linux x86-64: extract the whole folder and run sh play.sh inside it.
@@ -10,8 +10,9 @@ The source edition requires Godot 4.4.1 or a compatible Godot 4 version.
 Import project.godot in Godot's project manager and press F5.
 
 ASHFALL CRATER
-The Map button under Platoons switches maps before deployment. Ashfall opens
-by default. Use P to turn off fog for an overview. Hover the terrain to see
+Choose the battlefield, army and credits on the setup screen. Press Enter
+to load a paused match, then Space to deploy. N returns to setup and ends
+the current match. None starts with a working plant and barracks. Use P to turn off fog for an overview. Hover the terrain to see
 elevation and cover at bottom right. Roads accelerate movement. Climbing,
 rubble and craters slow it. High ground helps against direct infantry fire.
 Rocks block movement and vision. Ridges interrupt fire. Use allied spotters
@@ -65,7 +66,7 @@ Under fire, suppressed rifles can screen themselves with smoke for seven
 seconds. Platoon cooldowns are 30 seconds for frags and 36 for smoke.
 
 BASE COMMAND
-Both sides start with 850 credits and earn 3 per second. Infantry capture
+Both sides start with 850 credits (2,500 for Quick Start) and earn 3 per second. Infantry capture
 orange depots (4 credits per second each). Contested depots pay nothing.
 Automatic building and recruitment are on by default. Engineers construct a
 150-credit power plant and 250-credit barracks at fixed pads near HQ. A second
@@ -92,7 +93,7 @@ WASD or middle drag    Pan
 Q / E                  Rotate
 T / G                  Raise or lower view angle
 Wheel / Home           Zoom at cursor / reset view
-M / F11 / N            Toggle sound / fullscreen / restart immediately
+M / F11 / N            Toggle sound / fullscreen / return to setup
 Close the window to quit.
 
 TUNING (source project only)

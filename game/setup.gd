@@ -1,0 +1,94 @@
+extends Node2D
+const Match=preload("res://valley.gd")
+const Ash=preload("res://ash.gd")
+const INK=Color("101b21")
+const PAPER=Color("edf3e9")
+const DIM=Color("9cb1b4")
+const GOLD=Color("ffcc78")
+const BLUE=Color("67d8ff")
+var hover=-1
+var controls={}
+var busy=false
+func label(x,y,msg,size=16,color=PAPER):
+ draw_string(ThemeDB.fallback_font,Vector2(x,y),msg,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
+func option(id,x,y,w,msg,active=false):
+ var rect=Rect2(x,y,w,54)
+ controls[id]=rect
+ draw_rect(rect,GOLD if active else (Color("42585f") if id==hover else Color("23353e")))
+ label(x+18,y+34,msg,18,INK if active else PAPER)
+ if id==hover:draw_rect(rect,PAPER,false,2)
+func loc(a):
+ return Vector2(84+a[0]*.145,230+a[1]*.128)
+func _draw():
+ draw_rect(Rect2(0,0,1360,800),INK)
+ for i in 35:draw_line(Vector2(i*40,0),Vector2(i*40,800),Color("19272d"))
+ label(65,67,"RIDGELINE    /    3D",23,GOLD)
+ label(1175,67,"V  0.5.0",16,DIM)
+ draw_line(Vector2(65,95),Vector2(1290,95),Color("42545d"))
+ label(65,162,"Ashfall Crater" if Match.crater else "Kestrel Valley",42)
+ label(66,197,"05   OBJECTIVES     /     10   DEPOTS" if Match.crater else "03   OBJECTIVES     /     04   DEPOTS",15,DIM)
+ draw_rect(Rect2(65,218,666,424),Color("503e36" if Match.crater else "30493d"))
+ var rng=RandomNumberGenerator.new()
+ rng.seed=791
+ for i in 186:
+  var p=Vector2(rng.randf_range(95,700),rng.randf_range(248,610))
+  draw_circle(p,rng.randf_range(5,30),Color("c1986620" if Match.crater else "70ab8521"))
+ if Match.crater:
+  for pit in Ash.PITS:
+   draw_circle(loc(pit),pit[2]*.14,Color("352b29"))
+   draw_circle(loc(pit),pit[2]*.14,Color("ab8263"),false,2,true)
+  for road in Ash.ROADS:
+   for i in range(1,road.size()):draw_line(loc(road[i-1]),loc(road[i]),Color("ad937b"),3,true)
+ else:
+  draw_rect(Rect2(375,218,46,424),Color("356b80"))
+  for y in [308,430,552]:
+   draw_line(Vector2(84,y),Vector2(710,y),Color("9b957b"),7)
+   draw_line(Vector2(370,y),Vector2(426,y),PAPER,10)
+ for i in 16:draw_line(Vector2(96+i*40,218),Vector2(96+i*40,642),Color("e4efe918"))
+ for i in 10:draw_line(Vector2(65,250+i*40),Vector2(731,250+i*40),Color("e4efe918"))
+ for a in (Ash.PLANTS if Match.crater else [[1200,830],[1200,2290],[3120,830],[3120,2290]]):
+  draw_rect(Rect2(loc(a)-Vector2(6,6),Vector2(12,12)),GOLD)
+ var pts=Ash.NODES if Match.crater else [[2160,610],[2160,1560],[2160,2510]]
+ for i in pts.size():
+  var p=loc(pts[i])
+  draw_circle(p,17,INK)
+  draw_circle(p,17,PAPER,false,2,true)
+  label(p.x-6,p.y+6,"ABCDE"[i],17)
+ for side in 2:
+  var x=103+side*546
+  draw_rect(Rect2(x,411,43,36),BLUE if side==0 else Color("ff8767"))
+  label(x+8,435,"HQ",16,INK)
+ label(65,682,"Crater rims offer cover. Spot targets beyond ridges for artillery." if Match.crater else "Control three crossings. Roads lead to the bridges.",17,DIM)
+ label(794,157,"01    BATTLEFIELD",16,GOLD)
+ option(0,794,177,242,"Ashfall Crater",Match.crater)
+ option(1,1047,177,242,"Kestrel Valley",not Match.crater)
+ label(794,285,"02    STARTING ARMY",16,GOLD)
+ for i in 4:option(2+i,794+i*126,305,116,["None","Small","Normal","Large"][i],Match.size_choice==i)
+ var n=[0,6,21 if Match.crater else 18,30 if Match.crater else 27][Match.size_choice]
+ label(794,390,"Empty HQ with power and barracks online." if n==0 else "%d squads and vehicles per side"%n,16,DIM)
+ label(794,450,"03    STARTING CREDITS",16,GOLD)
+ option(6,794,470,242,"Normal     850",not Match.quick)
+ option(7,1047,470,242,"Quick start     2,500",Match.quick)
+ label(794,558,"Both sides receive the same starting resources.",16,DIM)
+ option(8,794,588,495,"Preparing terrain..." if busy else "Start match                                      ENTER",true)
+ label(65,751,"VICTORY     /     Reach 500 points or destroy the enemy HQ.",16,PAPER)
+ label(794,751,"N    Return to setup during a match",16,DIM)
+func action(id):
+ if busy:return
+ if id in [0,1]:Match.crater=id==0
+ elif id>=2 and id<=5:Match.size_choice=id-2
+ elif id in [6,7]:Match.quick=id==7
+ elif id==8:
+  busy=true
+  queue_redraw()
+  await get_tree().process_frame
+  get_tree().change_scene_to_file("res://Valley.tscn")
+ queue_redraw()
+func _input(e):
+ if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_ENTER:action(8)
+ if e is InputEventMouse:
+  hover=-1
+  for id in controls:
+   if controls[id].has_point(e.position):hover=id
+  queue_redraw()
+  if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:action(hover)
