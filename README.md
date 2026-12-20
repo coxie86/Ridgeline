@@ -10,7 +10,9 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.24.0
+## Field guide for v0.25.0
+
+Build multiple barracks and vehicle depots with the same buttons. Each has its own queue. Select a friendly medic to reveal casualty icons. Mortars must finish setup before firing. [View the firing line](screenshots/Battery-0.25.png)
 
 Select one vehicle in an uncontested friendly sector or within 38 map units of HQ. Choose a module on the right of the bottom bar. Only that vehicle changes. During installation it cannot move, fire, spot or use its shield. Losing the sector pauses progress. Cancel to recover unused materiel and energy. The vehicle holds position afterward. Press F to resume automatic orders.
 

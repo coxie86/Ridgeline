@@ -117,11 +117,8 @@ func unit(u):
     shaft(Vector3(x,.44,d*1.18),Vector3(x,.44,d*1.22),.52,"676658")
    box(2.4,1,d*.69,.1,.24,.34,"ffea9d")
    box(-.85,1.37,.84*d,2.87,.75,.17,suit)
-   for j in 2:
-    var offset=Vector3(0,j*.54,d*.37)
-    beam(Vector3(-2.34,1.16,0)+offset,Vector3(.7,2.56,0)+offset,.61,suit)
-    beam(Vector3(.7,2.56,0)+offset,Vector3(.81,2.61,0)+offset,.47,INK)
   flush(root)
+  launcher(root,"RKT")
   painting_armour=false
   return root
  if u.tank:
@@ -166,8 +163,7 @@ func unit(u):
   turret.name="Turret"
   root.add_child(turret)
   if u.k=="ART":
-   box(2.15,1.88,0,5,.33,.33,"414144")
-   box(4.55,1.88,0,.62,.46,.46,INK)
+   launcher(root,"ART")
    box(-.7,1.57,0,1.74,.97,1.57,suit)
   for d in [-1,1]:
    for j in 3:
@@ -237,6 +233,7 @@ func unit(u):
    man.get_node("Body").scale=Vector3.ONE*(.97+.016*(i%4))
    man.position=Vector3(-floor(i/3.0)*.94+.68,0,(i%3-1)*.96)
    root.add_child(man)
+  if u.k=="MTR":launcher(root.get_child(0),"MTR")
   if u.k in ["MG","AT"]:sample.free()
  return root
 func landscape(parent,lanes):
@@ -478,9 +475,6 @@ func soldier(sample,u,col,suit):
  if heavy:
   box(.204,.321,0,.076,.163,.376,plate)
   box(.531,.37,.202,.167,.168,.13,"514d37")
- if u.k=="MTR":
-  shaft(Vector3(.48,-.74,-.25),Vector3(.74,.26,-.25),.21,INK)
-  box(.48,-.72,-.25,.56,.115,.52,"4e5141")
  # Body coordinates are relative to the hips.
  flush(body)
 
@@ -536,3 +530,26 @@ func rail_turret(turret):
    box(.92+j*.25,1.48,d*.27,.15,.45,.21,"718082")
    box(-1.14+j*.226,1.59,d*.86,.105,.14,.052,"62c8dc")
  flush(turret)
+
+func launcher(parent,kind):
+ var dims=preload("res://battle.gd").BORES[kind]
+ var pivot=Node3D.new()
+ pivot.name="Launcher"
+ parent.add_child(pivot)
+ pivot.position.y=dims.x
+ pivot.rotation.z=1.1 if kind=="MTR" else .44
+ var length=dims.y
+ if kind in ["RKT","Pod"]:
+  for d in [-1,1]:
+   for h in [-1,1]:
+    var off=Vector3(0,h*.27,d*.38)
+    beam(off-Vector3.RIGHT*length*.68,off+Vector3.RIGHT*(length-.1),.5,"545c4c")
+    beam(off+Vector3.RIGHT*(length-.1),off+Vector3.RIGHT*length,.4,INK)
+ else:
+  var width=.17 if kind=="MTR" else .32
+  shaft(Vector3.ZERO,Vector3.RIGHT*length,width,INK)
+  shaft(Vector3.ZERO,Vector3.RIGHT*length*.46,width*1.48,"636955")
+  shaft(Vector3.RIGHT*(length-.2),Vector3.RIGHT*length,width*1.29,"383c39")
+  if kind=="MTR":
+   for d in [-1,1]:shaft(Vector3(.75,0,0),Vector3(.16,-.59,d*.4),.05,INK)
+ flush(pivot)

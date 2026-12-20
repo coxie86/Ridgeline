@@ -276,17 +276,11 @@ func defence(node,i,side):
   elif i==3:
    for d in [-1,1]:
     box(0,1.74,d*.71,.28,1.2,.2,steel)
-    for j in 2:
-     var pos=Vector3(0,1.94+j*.54,d*.39)
-     beam(pos-Vector3(.84,.51,0),pos+Vector3(.84,.51,0),.49,steel)
-     beam(pos+Vector3(.83,.5,0),pos+Vector3(.94,.57,0),.36,INK)
   else:
    box(-.29,1.75,0,2.1,1.05,1.68,steel)
    for d in [-1,1]:box(.38,2,d*.76,1.56,1,.34,paint)
-   beam(Vector3(0,2,0),Vector3(4,4,0),.36,INK)
-   beam(Vector3(0,2,0),Vector3(2,3,0),.61,stone)
-   beam(Vector3(3.6,3.8,0),Vector3(4.3,4.15,0),.54,steel)
  flush(node)
+ if i in [3,4]:launcher(node,"Pod" if i==3 else "Battery")
 
 func industry(node,title):
  box(0,-.16,0,6.3,.62,5.8,"534f49")

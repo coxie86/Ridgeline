@@ -67,10 +67,10 @@ func _draw():
   bar(pos+Vector2(-29,10),58,abs(depot.cap),TEAM[0 if depot.cap>0 else 1])
  for pair in game.buildings:
   var site=pair[0]
-  if pair[1].visible and (site.progress<1 or site.index>=3 or (not site.side and site.index in [1,2])):
+  if pair[1].visible and (site.progress<1 or site.kind>=3 or (not site.side and site.kind==1)):
    var pos=game.screen(site.p,3)
    draw_rect(Rect2(pos-Vector2(39,11),Vector2(78,22)),BG)
-   text(pos+Vector2(0,3),["Power","Barracks","Bks II","Depot","Armory"][site.index]+(" %d%%"%int(site.progress*100) if site.progress<1 else ""),11,WHITE,true)
+   text(pos+Vector2(0,3),b.supply.title(site).replace("Vehicle depot","Depot")+(" %d%%"%int(site.progress*100) if site.progress<1 else ""),11,WHITE,true)
    bar(pos+Vector2(-39,8),78,site.progress,TEAM[site.side])
  for base in b.bases:
   var p=game.screen(base.p,6)
@@ -146,7 +146,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.24.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.25.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -241,11 +241,12 @@ func _draw():
   draw_rect(Rect2(980,76,368,622),BG)
   text(Vector2(998,106),"ENGINEER   /   MP • MAT • EN",16,GOLD)
   for i in 15:
+   if i==12:continue
    var title=b.WORKS[i] if i<10 else b.supply.POSTS[i-10]
    var cost=b.COST[i] if i<10 else b.supply.price(i-10)
    var price=b.supply.label(b.supply.split(cost))
-   if i>=10 and b.supply.yards[0][i-10].paid:price="Ordered"
-   button(i+70 if i<10 else i+30,997,117+i*38,334,title+"    "+price)
+   if i in [10,14] and b.supply.yards[0][i-10].paid:price="Ordered"
+   button(i+70 if i<10 else i+30,997,117+(i-1 if i>12 else i)*40,334,title+"    "+price)
  elif game.facility>=0:
   ring(b.supply.yards[0][game.facility].p,4,GOLD)
   panel(b.supply)
@@ -348,7 +349,7 @@ func draw_mini(b):
 func panel(e):
  draw_rect(Rect2(980,76,368,622),BG)
  var site=game.facility
- text(Vector2(1000,108),e.POSTS[site] if site>=0 else "PRODUCTION",18,WHITE)
+ text(Vector2(1000,108),e.title(e.yards[0][site]) if site>=0 else "PRODUCTION",18,WHITE)
  text(Vector2(1280,108),"%d / %d pop"%[e.pop(0),e.cfg.population],14,GOLD,true)
  var rates=e.income(0)
  text(Vector2(1000,135),"MP / MAT / EN   + %.1f / %.1f / %.1f per sec"%[rates.x,rates.y,rates.z],14,GREY)
@@ -359,13 +360,14 @@ func panel(e):
   button(11,995,201,162,"Auto build "+("ON" if e.auto_build[0] else "OFF"),e.auto_build[0])
   button(12,1165,201,166,"Auto recruit "+("ON" if e.auto_train[0] else "OFF"),e.auto_train[0])
   text(Vector2(999,263),"Choose a building, then click the map.",14,GREY)
-  for i in e.POSTS.size():
+  for i in [0,1,3,4]:
    var yard=e.yards[0][i]
    var status=e.label(e.split(e.price(i)))
-   if yard.paid:
+   if yard.paid and i not in [1,3]:
     status="Built" if yard.progress>=1 else ("Waiting for engineer" if yard.worker<0 else "%d%%"%int(yard.progress*100))
-   button(40+i,995,278+i*46,336,e.POSTS[i]+"    /    "+status,game.placing==10+i)
-  text(Vector2(999,530),"Power plant required for all production.",14,GREY)
+   button(40+i,995,278+(i-1 if i>2 else i)*46,336,e.POSTS[i]+"    /    "+status,game.placing==10+i)
+  text(Vector2(999,494),"Each barracks and depot adds a queue.",14,GREY)
+  text(Vector2(999,518),"Power plant required for all production.",14,GREY)
  elif tab==3:
   var ready=e.ready_site(0,4)
   text(Vector2(996,217),"Armory online" if ready else "Needs power + armory",14,WHITE if ready else GOLD)
@@ -380,9 +382,9 @@ func panel(e):
   return
  else:
   var vehicles=tab==2
-  var ready=e.ready_site(0,site) if site>=0 else e.ready_site(0,3) if vehicles else e.online(0)>0
+  var ready=e.ready_site(0,site) if site>=0 else e.online(0,3)>0 if vehicles else e.online(0)>0
   var status="Vehicle depot online" if vehicles else "%d barracks online"%e.online(0)
-  if site>=0:status=e.POSTS[site]+" online"
+  if site>=0:status=e.title(e.yards[0][site])+" online"
   if not ready:status="Build a powered vehicle depot" if vehicles else "Orders wait for powered barracks"
   if site>=0 and not ready:status="Finish construction and power first"
   text(Vector2(998,218),status,15,WHITE if ready else GOLD)
@@ -420,7 +422,7 @@ func panel(e):
  for j in min(4,lines.size()-game.queue_page*4):
   var i=lines[j+game.queue_page*4]
   var item=q[i]
-  var facility=e.POSTS[active[i]] if active[i]>=0 else "Waiting"
+  var facility=e.title(e.yards[0][active[i]]).replace("Vehicle depot","Depot") if active[i]>=0 else "Waiting"
   text(Vector2(997,606+j*24),"%s    %s    %s"%[facility,item.k,"ABC"[item.lane]],14)
   text(Vector2(1210,606+j*24),"Auto" if item.auto else "Manual",13,GREY)
   text(Vector2(1290,606+j*24),"%ds"%ceili(item.left),14,GOLD)
@@ -629,7 +631,7 @@ func strategic(b):
    continue
   draw_rect(Rect2(p-Vector2(6,6),Vector2(12,12)),TEAM[0],a.get("progress",1)>=1)
   if game.mouse.distance_to(p)<10:
-   var title=e.POSTS[a.index] if a.has("index") else (b.WORKS[a.i] if a.has("i") else "Hospital")
+   var title=e.title(a) if a.has("index") else (b.WORKS[a.i] if a.has("i") else "Hospital")
    text(p-Vector2(0,14),title,14,WHITE,true)
  for a in b.army:
   if a.side and game.fog and not a.seen:continue
@@ -779,8 +781,8 @@ func weapon_effects():
    game.damage.cloud(self,center,maxf(1.4,radius*1.83),Color(.94,.93,.87,alpha*1.63),i)
 
 func casualty_label(w):
- if w.side:return ""
- if w.stable or not game.selected.any(func(u):return u.side==0 and u.k=="MED" and u.hp>0):return "+"
+ if w.side or not game.selected.any(func(u):return u.side==0 and u.k=="MED" and u.hp>0):return ""
+ if w.stable:return "+"
  return "+%ds"%ceili(w.left)
 
 func casualty_markers(b):
@@ -792,6 +794,7 @@ func casualty_markers(b):
   if not Rect2(-30,0,1420,800).has_point(origin):continue
   var pos=origin+Vector2(0,-clampf(game.cam_scale()*.98,13,30))
   var label=casualty_label(w)
+  if label=="":continue
   var size=Vector2(22 if label=="+" else 44,19)
   var rect=Rect2(pos-size*.5,size)
   for step in 3:

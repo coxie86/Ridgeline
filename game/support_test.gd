@@ -29,6 +29,7 @@ func run():
    var valid=dist>=gun.stats.minimum and dist<=gun.stats.range
    var p=gun.p+Vector2(dist,0)
    if k!="AT":assert(b.ability(gun,63,p).begins_with("Fire mission")==valid)
+   gun.still=3
    b.fire(gun,{"p":p})
    assert((not b.rounds.is_empty())==valid)
    b.rounds.clear()

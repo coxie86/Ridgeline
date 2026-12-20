@@ -21,7 +21,7 @@ func run():
  b.medical_step(.05)
  var w=b.wounded[0]
  g.selected=[unit]
- assert(g.hud.casualty_label(w)=="+")
+ assert(g.hud.casualty_label(w)=="")
  g.selected.append(medic)
  assert(g.hud.casualty_label(w).ends_with("s"))
  for i in 62:

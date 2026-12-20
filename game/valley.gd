@@ -34,6 +34,7 @@ func inspect_site(index):
  action=-1
  construction=false
  placing=-1
+ index=sim.supply.yards[0][index].kind
  production_tab=2 if index==3 else 3 if index==4 else 1 if index in [1,2] else 0
  if strategy:strategy=10
 
@@ -69,6 +70,17 @@ var effects=[]
 var barricades=[]
 var lane=-1
 var buildings=[]
+var built_models=[0,0]
+func sync_yards():
+ for side in 2:
+  var sites=sim.supply.yards[side]
+  while built_models[side]<sites.size():
+   var site=sites[built_models[side]]
+   var model=at(site.p)
+   kit.supply_site(model,site.kind,side)
+   buildings.append([site,model])
+   built_models[side]+=1
+
 var beams=[]
 var accumulator=0.0
 var age=0.0
@@ -173,6 +185,55 @@ func details():
   n.rotation=Vector3(0,-event.angle,atan((ground_level(p+direction*.6)-ground_level(p-direction*.6))/1.2))
   visible_remains.append(n)
 
+# Aim a local +X bore through a world point, including an offset sight line.
+func aim_bore(node,tip,pivot,goal,scale_factor=1.0):
+ var base=node.get_parent().to_global(pivot)
+ var offset=(tip-pivot)*scale_factor
+ var delta=goal-base
+ var frame=Basis.IDENTITY
+ for j in 4:
+  var horizontal=Vector2(delta.x,delta.z)
+  frame=Basis(Vector3.UP,-horizontal.angle())*Basis(Vector3.BACK,atan2(delta.y,horizontal.length()))
+  delta=goal-base-frame*Vector3(0,offset.y,offset.z)
+ node.global_transform=Transform3D(frame.scaled(Vector3.ONE*scale_factor),base-frame*pivot*scale_factor)
+ return node.to_global(tip)
+
+func aim_direct(u,gun,goal,index):
+ var actor=actors[u.id]
+ if u.tank:
+  var roof=gun=="MG"
+  var part=actor.get_node("RoofMG" if roof else "Turret")
+  var length=1.05 if roof else 4.25 if gun=="RAIL" else 2.184 if gun=="IFV" else 3.234
+  var h=2.05 if roof else 1.48
+  return aim_bore(part,Vector3(length,h,0),Vector3(0,h,0),goal,actor.scale.x)
+ var man=actor.get_child(index)
+ if gun=="MG":
+  return aim_bore(man.get_node("Gun"),Vector3(1.41,1.24,.14),Vector3(0,1.24,0),goal)
+ var body=man.get_node("Body")
+ var length=1.42 if gun=="SNP" else .78 if gun in ["SMG","MED"] else 1.07
+ var tip=Vector3(.924,.55,.245) if gun=="AT" else Vector3(length,.453,.137)
+ var delta=goal-man.global_position
+ man.rotation.y=-Vector2(delta.x,delta.z).angle()
+ var height=body.position.y
+ var scale_factor=.97+.016*(index%4)
+ var base=man.global_position+Vector3.UP*height
+ var local_goal=goal-Vector3.UP*height
+ var start=aim_bore(body,tip,Vector3.ZERO,local_goal,scale_factor)
+ body.global_position=base
+ return start+Vector3.UP*height
+
+func remember_shot(u,gun,goal,index):
+ var key="roof_shot" if u.tank and gun=="MG" else "main_shot"
+ actors[u.id].set_meta(key,[gun,goal,index,sim.clock])
+ return aim_direct(u,gun,goal,index)
+
+func launch_anchor(u,kind):
+ if u.has("i"):return world(u.p)
+ if kind=="AT":
+  if actors.has(u.id):return remember_shot(u,"AT",u.aim_point,0)
+  return world(u.p,1.35)
+ return Vector3(u.p.x,ground_level(u.p),u.p.y)
+
 func trace(a,b,gun,source=null):
  if gun=="wreck":
   effects.append([a,sim.clock])
@@ -187,20 +248,12 @@ func trace(a,b,gun,source=null):
  var finish=world(b,1.0+(.26 if not sim.ash and sim.surface(b)>0 else 0))
  if source!=null and actors.has(source.get("id",-1)):
   var actor=actors[source.id]
-  if gun in ["HT","LT","IFV","RAIL"]:
-   var length=4.25 if gun=="RAIL" else 2.22 if gun=="IFV" else 3.27
-   # The simulation may have traversed further since the last rendered frame.
-   var dir=Vector2.from_angle(source.bearing)*length*actor.scale.x
-   start=Vector3(a.x+dir.x,ground_level(a)+1.48*actor.scale.x,a.y+dir.y)
-  elif source.tank:
-   var offset=Vector2.from_angle(source.mg_angle)*actor.scale.x
-   start=world(a+offset,2.05*actor.scale.x)
-  else:
-   var count=maxi(1,ceili(source.hp*source.stats.troops/100))
-   var man=actor.get_child(0 if gun=="MG" else 2 if gun=="SMG" else int(sim.clock*13)%count)
-   var reach=1.52 if gun=="SNP" else (1.25 if gun=="MG" else .98)
-   start=man.get_node("Body").to_global(Vector3(0,.45,.137))
-   start+=start.direction_to(finish)*minf(reach,start.distance_to(finish)*.6)
+  var count=maxi(1,ceili(source.hp*source.stats.troops/100))
+  var index=0 if source.tank or gun=="MG" else mini(2,count-1) if gun=="SMG" else int(sim.clock*13)%count
+  start=remember_shot(source,gun,finish,index)
+ elif source!=null and source.get("i",-1)==1:
+  source.heading=-a.angle_to_point(b)
+  start=world(a+Vector2.from_angle(-source.heading)*2.5,1.72)
  motion.flash(start,finish,gun,sim.clock)
  shape.size=Vector3(thick,thick,max(.01,start.distance_to(finish)))
  n.mesh=shape
@@ -214,6 +267,7 @@ func trace(a,b,gun,source=null):
  if a.distance_to(b)>.01:n.look_at(finish)
  beams.append([n,sim.clock+(1.0 if gun=="SNP" else .105),gun])
 func _ready():
+ sim.muzzle_provider=launch_anchor
  motion.setup(self)
  explored.fill(Color("081522ef"))
  mist=ImageTexture.create_from_image(mask)
@@ -249,11 +303,7 @@ func _ready():
  for p in sim.supply.depots:
   if p.has("facility"):kit.industry(at(p.p),p.facility)
   else:kit.supply_site(at(p.p),-1,-1)
- for side in 2:
-  for site in sim.supply.yards[side]:
-   var model=at(site.p)
-   kit.supply_site(model,site.index,side)
-   buildings.append([site,model])
+ sync_yards()
  for base in sim.bases:
   var root=at(base.p)
   if base.side:root.rotation.y=PI
@@ -331,6 +381,9 @@ func sync():
   fixed_models.append(n)
  for i in sim.posts.size():
   var a=sim.posts[i]
+  if a.has("heading"):fixed_models[i].rotation.y=a.heading
+  if a.has("aim_frame"):
+   fixed_models[i].get_node("Launcher").global_basis=a.aim_frame
   fixed_models[i].visible=a.hp>0 and (a.i not in [5,6,7] or a.progress<1) and (not fog or not a.side or (a.i!=0 and sim.visible_at(a.p)))
   fixed_models[i].scale.y=max(.06,min(a.progress,1))
  while scar_count<sim.scars.size():
@@ -360,6 +413,7 @@ func sync():
    if item[3]!=null:item[3].visible=sim.walls[i].hp<=0
    item[0].visible=sim.walls[i].hp>0 and (not fog or item[2]<=0 or sim.visible_at(item[1]))
  effects=effects.filter(func(e):return sim.clock-e[1]<2.6)
+ sync_yards()
  for pair in buildings:
   pair[1].position=world(pair[0].p)
   pair[1].visible=pair[0].paid and (not fog or not pair[0].side or sim.visible_at(pair[0].p))
@@ -374,6 +428,27 @@ func sync():
    kit.rail_turret(a.get_node("Turret"))
    a.set_meta("rail",true)
   motion.pose(self,u,a)
+  for key in ["main_shot","roof_shot"]:
+   if not a.has_meta(key):continue
+   var shot=a.get_meta(key)
+   if sim.clock-shot[3]<.2 and not u.moving:
+    aim_direct(u,shot[0],shot[1],shot[2])
+   else:
+    a.remove_meta(key)
+    if u.tank and a.has_node("Turret"):
+     var weapon=a.get_node("RoofMG" if key=="roof_shot" else "Turret")
+     weapon.rotation.z=0
+     weapon.rotation.x=0
+     weapon.position=Vector3.ZERO
+    elif not u.tank:
+     var man=a.get_child(shot[2])
+     if shot[0]=="MG":
+      man.get_node("Gun").rotation=Vector3.ZERO
+      man.get_node("Gun").position=Vector3.ZERO
+     else:
+      man.get_node("Body").rotation.y=0
+      man.get_node("Body").position.x=0
+      man.get_node("Body").position.z=0
   sync_deployment(u,a)
   if not a.visible:a.remove_meta("posed")
  for id in breastworks.keys():
@@ -494,7 +569,7 @@ func command(i):
   message(econ.research(0,i-85))
   return
  if i>=40 and i<40+econ.POSTS.size():
-  if econ.yards[0][i-40].progress>0:
+  if i not in [41,43] and econ.yards[0][i-40].progress>0:
    message("Construction already started")
    return
   if not strategy:strategy=10

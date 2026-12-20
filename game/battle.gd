@@ -272,8 +272,10 @@ func move(u,g,dt):
  var delta=g-u.p
  if delta.length()<0.25:return
  u.dig=-1.0
- if u.task=="Evade":u.deployed=false
- if u.k=="MG" and u.deployed:
+ if u.task=="Evade":
+  u.deployed=false
+  u.pack=0.0
+ if u.k in ["MG","MTR"] and u.deployed:
   u.still=0.0
   u.pack=1.25
   u.deployed=false
@@ -389,7 +391,21 @@ func in_range(u,p):
  var distance=u.p.distance_to(p)
  return distance>=u.stats.get("minimum",0) and distance<=u.stats.range
 
+func crew_ready(u):
+ if u.k!="MTR":return true
+ if u.pack>0:
+  u.task="Pack %.1f"%u.pack
+  return false
+ var wait=(.8 if u.covered else 2.2)-u.still
+ if u.moving or wait>.00001:
+  u.deployed=false
+  u.task="Set %.1f"%maxf(0,wait)
+  return false
+ u.deployed=true
+ return true
+
 func fire(u,t,secondary=false):
+ if u.get("k","")=="MTR" and not crew_ready(u):return
  if u.get("module","")!="":return
  if not secondary and u.stats.has("minimum") and not in_range(u,t.p):return
  var smg=secondary and u.k=="AT"
@@ -408,7 +424,7 @@ func fire(u,t,secondary=false):
   # Commit a ripple salvo to the original aim point.
   for j in 4:
    var offset=Vector2.from_angle(clock+j*2.4)*(.85*j)
-   launch(u,t.p+offset,"ART",power)
+   launch(u,t.p+offset,"ART",power,j)
    var rocket=rounds.back()
    rocket.salvo=j
    rocket.aim=t.p
@@ -465,6 +481,7 @@ func think(u,dt):
  u.cd-=dt*(1-u.sup*.005)
  u.mg-=dt
  u.still+=dt
+ if u.k=="MTR" and u.pack>0:u.still=0
  u.incoming-=dt
  u.moving=false
  var s=u.side
@@ -620,9 +637,17 @@ func think(u,dt):
   u.bearing=rotate_toward(u.bearing,desired,dt*(1.65 if u.k=="HT" else 2.45))
   aligned=abs(angle_difference(u.bearing,desired))<.09
  if u.k in ["MTR","ART","RKT"]:
+  var aim=u.mark if u.mark!=null else enemy.p if enemy!=null else null
+  if aim!=null and clock-u.fired>(.78 if u.k=="RKT" else .22):
+   var radius=u.p.distance_to(aim)
+   var lift=maxf(4,radius*.48) if u.k=="MTR" else maxf(3,radius*.22)
+   var height=surface(aim)+.06+4*lift-surface(u.p)-BORES[u.k].x
+   var desired=Basis(Vector3.UP,-u.p.angle_to_point(aim))*Basis(Vector3.BACK,atan2(height,radius))
+   var current=u.get("aim_frame",Basis(Vector3.UP,-u.bearing))
+   u.aim_frame=current.slerp(desired,minf(1,dt*6))
   if u.hold and closest>=u.stats.minimum and u.incoming<=0:
    u.task="Hold"
-   if enemy!=null and u.cd<=0 and u.still>1.8:fire(u,enemy)
+   if crew_ready(u) and enemy!=null and u.cd<=0 and (u.k=="MTR" or u.still>1.8):fire(u,enemy)
    return
   if u.mark!=null:
    if in_range(u,u.mark):enemy={"p":u.mark}
@@ -972,7 +997,11 @@ func flight_position(r,elapsed):
  var t=clampf(elapsed/r.flight,0,1)
  return r.origin.lerp(r.impact,t)+Vector3.UP*(4*r.lift*t*(1-t))
 
-func launch(u,p,k,power):
+var muzzle_provider=Callable()
+
+# Pivot height and bore length are shared with the model builder.
+const BORES={"MTR":Vector2(.14,1.32),"ART":Vector2(1.88,4.86),"RKT":Vector2(2.18,1.8),"Battery":Vector2(2,4.8),"Pod":Vector2(2.22,1.12)}
+func launch(u,p,k,power,tube=0):
  var mine=k=="FRAG" and u.get("i",-1)==0
  var dist=u.p.distance_to(p)
  var muzzle={"AT":2.45 if u.has("i") else 1.02,"ART":2.78 if u.get("k","")=="RKT" else 4.15 if u.has("i") else 1.88,"MTR":1.0,"FRAG":0 if mine else 1.0,"SMOKE":1.0}[k]
@@ -984,6 +1013,25 @@ func launch(u,p,k,power):
  if k=="MTR":lift=max(4.0,dist*.48)
  if k=="AT":lift=min(.34,dist*dist*.00035)
  if mine:lift=0.0
+ var kind={3:"Pod",4:"Battery"}.get(u.get("i",-1),u.get("k",""))
+ if BORES.has(kind) and k in ["MTR","ART","AT"]:
+  var dims=BORES[kind]
+  var base=Vector3(u.p.x,surface(u.p)+dims.x,u.p.y)
+  if muzzle_provider.is_valid():base.y=muzzle_provider.call(u,kind).y+dims.x
+  var offset=Vector3.ZERO
+  if kind in ["Pod","RKT"]:
+   offset=Vector3(0,.27 if tube>=2 else -.27,.38 if tube%2 else -.38)
+  var tangent=impact+Vector3.UP*4*lift-base
+  var frame=Basis.IDENTITY
+  for iteration in 4:
+   frame=Basis(Vector3.UP,-Vector2(tangent.x,tangent.z).angle())*Basis(Vector3.BACK,atan2(tangent.y,Vector2(tangent.x,tangent.z).length()))
+   tangent=impact+Vector3.UP*4*lift-base-frame*offset
+  if tube>0 and u.has("aim_frame"):frame=u.aim_frame
+  origin=base+frame*(offset+Vector3.RIGHT*dims.y)
+  if tube==0:u.aim_frame=frame
+ elif k=="AT" and kind=="AT" and muzzle_provider.is_valid():
+  u.aim_point=impact+Vector3.UP*4*lift
+  origin=muzzle_provider.call(u,kind)
  var duration=sqrt(8.0*lift/24.0)
  if k=="AT":duration=max(.09,origin.distance_to(impact)/45.0)
  if mine:duration=.05
@@ -1082,7 +1130,7 @@ func mortar(u,enemy,closest,dt):
  if u.mark!=null and enemy!=null and closest>=u.stats.minimum and u.incoming<=0:
   u.task="Fire mission"
   u.dir=u.p.direction_to(u.mark)
-  if u.still>(1.8 if u.k in ["ART","RKT"] else .65) and u.cd<=0:fire(u,enemy)
+  if crew_ready(u) and (u.k=="MTR" or u.still>1.8) and u.cd<=0:fire(u,enemy)
   return
  if closest<u.stats.minimum or u.incoming>0:
   x=max(-208,u.p.x*d-6)
@@ -1090,10 +1138,11 @@ func mortar(u,enemy,closest,dt):
  elif enemy!=null and u.p.x*d<=front-8:
   u.task="Reload" if u.cd>0 else "Bombard"
   u.dir=u.p.direction_to(enemy.p)
-  if u.still>(1.8 if u.k in ["ART","RKT"] else .65) and u.cd<=0:fire(u,enemy)
+  if crew_ready(u) and (u.k=="MTR" or u.still>1.8) and u.cd<=0:fire(u,enemy)
   return
  else:u.task="Support"
  move(u,Vector2(x*d,y),dt)
+ if u.k=="MTR" and not u.moving:crew_ready(u)
 
 func passable(p):
  return not ash or (ash.grid.is_in_boundsv(Vector2i(p.round())) and not ash.grid.is_point_solid(Vector2i(p.round())))
@@ -1249,7 +1298,9 @@ func engineer_place(u,p,code):
  for a in posts:
   if a.worker==u.id:a.worker=0
  if code<10:posts.back().worker=u.id
- else:supply.yards[0][code-10].worker=u.id
+ else:
+  for yard in supply.yards[0]:
+   if yard.paid and yard.p==p:yard.worker=u.id
  return result
 
 func work_post(u,dt):
@@ -1418,11 +1469,11 @@ func site_error(p,code):
   if a.p.distance_to(p)<radius+(4.2 if a.has("cap") or bases.has(a) else 1.5):return "Choose open ground"
  for s in 2:
   for yard in supply.yards[s]:
-   if s==0 and yard.index==code-10:continue
+   if s==0 and yard.index==code-10 and code not in [11,13]:continue
    if yard.paid and yard.p.distance_to(p)<radius+3:return "Too close to another building"
  if code>=10:
   var yard=supply.yards[0][code-10]
-  if yard.progress>0:return "Construction already started"
+  if code not in [11,13] and yard.progress>0:return "Construction already started"
   if not passable(p+Vector2(4 if code==13 else 2,0)):return "Keep the deployment exit clear"
  return ""
 
@@ -1431,6 +1482,7 @@ func place(p,code):
  if error!="":return error
  if code<10:return construct(p,0,code)
  var index=code-10
+ if index in [1,3]:return supply.add_site(0,index,p)
  var yard=supply.yards[0][index]
  if not yard.paid:
   var result=supply.build(0,index)

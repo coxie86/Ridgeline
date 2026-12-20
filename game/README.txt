@@ -1,4 +1,4 @@
-RIDGELINE 3D     /     0.24.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.25.0     /     ASHFALL CRATER
 
 Select one vehicle in an uncontested friendly sector or within 38 map units of HQ. Choose a module on the right of the bottom bar. Only that vehicle changes. During installation it cannot move, fire, spot or use its shield. Losing the sector pauses progress. Cancel to recover unused materiel and energy. The vehicle holds position afterward. Press F to resume automatic orders.
 
@@ -135,9 +135,11 @@ Click a friendly barracks or vehicle depot on the battlefield or strategy
 map to train units there. The list shows only that building's queue.
 Use the arrows to page through orders. Refund last applies to this site.
 Production in Strategy restores the combined queue. Automatic recruitment
-balances new orders by training time between powered barracks.
+balances new orders by training time between compatible powered buildings.
 
 FIRE SUPPORT
+Mortars need 2.2 seconds to set up, or 0.8 seconds in cover. They pack
+for 1.25 seconds before moving and cannot fire while moving.
 Red rings show minimum range and gold rings show maximum range.
 Mortar 12–48, mobile artillery 18–78, rocket truck 22–96, AT 4–26.
 Inside the AT rocket minimum the squad can still fire its SMGs.
@@ -161,8 +163,9 @@ Manual orders take engineers off construction. Select them and press F to
 release them. Turning automation off stops new orders. Paid jobs continue.
 
 Open B before deploying to choose production sites. Turn Auto build off
-to prevent automatic orders. You may move a paid site until construction
-begins. Each side can build one plant, two barracks, a vehicle depot and an armory.
+to prevent automatic orders. Each side can build one plant,
+one armory and multiple barracks and vehicle depots. Place additional
+buildings using the same Barracks or Vehicle depot button.
 In Production, open Infantry or Vehicles, choose a lane with Send to, then click
 a unit to buy it. Auto selects the least reinforced lane. Queueing reserves
 resources and population immediately. New units deploy to their lane. Manual
@@ -298,7 +301,7 @@ Engineers on Auto construct it. Auto build can also choose sites for you.
 Vehicle depot. Once powered and complete, the depot can
 produce light and heavy tanks, IFVs, mobile artillery and rocket trucks.
 The Vehicles tab gives prices, training times and population costs.
-The depot trains one vehicle while each working barracks trains one squad.
+Each depot trains one vehicle while each working barracks trains one squad.
 
 Armory. Open the Armory tab to buy upgrades for this match.
 Current and future units benefit immediately. Each upgrade is paid once.
@@ -311,6 +314,7 @@ Auto research starts off for you and on for the enemy. It is independent
 of Auto build and Auto recruit. Switch it on to buy upgrades in list order.
 
 BATTLE DAMAGE
+Select a friendly medic to reveal casualty icons and timers.
 Orange crosses mark untreated casualties. A green cross and dressing
 indicate stabilisation. Zoom in to see stretcher teams during evacuation.
 

@@ -42,7 +42,7 @@ func tick(game):
   if r.k in ["FRAG","SMOKE"] or r.time>now or r.get("lit",false):continue
   r.lit=true
   if game.fog and r.side and not game.sim.visible_at(r.start):continue
-  flash(r.origin,r.impact,r.k)
+  flash(r.origin,r.impact+Vector3.UP*(4*r.lift),r.k)
   game.audio.play(r.k,game.focus.distance_to(r.origin))
 
 func flash(start,end,gun,stamp=last):
@@ -183,6 +183,12 @@ func pose(game,u,a):
    turret.rotation.y=-u.bearing-a.rotation.y
    var kick=maxf(0,1-(last-u.fired)/.25)
    turret.position=-turret.transform.basis.x*.18*kick
+  if a.has_node("Launcher"):
+   var launcher=a.get_node("Launcher")
+   if u.has("aim_frame"):
+    launcher.global_basis=u.aim_frame
+    if u.k=="ART":a.get_node("Turret").rotation.y=-Vector2(u.aim_frame.x.x,u.aim_frame.x.z).angle()-a.rotation.y
+   launcher.global_position=a.global_position+Vector3.UP*game.sim.BORES[u.k].x
   if a.visible:contact(game,u.p,forward,5.3*a.scale.x,3.2*a.scale.x)
   trail(game,a,u.p,u.k!="RKT",.88*a.scale.x)
   return
@@ -217,7 +223,7 @@ func pose(game,u,a):
   man.rotation.y=-face if reset else rotate_toward(man.rotation.y,-face,dt*8)
   var swing=sin(phase)*.52 if walking and close else 0.0
   var ready=0.0
-  if u.k=="MG":
+  if u.k in ["MG","MTR"]:
    ready=1.0 if u.deployed else u.pack/1.25 if u.pack>0 else clampf(u.still/(.8 if u.covered else 2.2),0,1)
   var crouch=1.0 if u.covered or u.dig>=4 or u.sup>=55 or u.task=="Stabilise" else ready
   if walking:crouch*=.26
@@ -246,6 +252,16 @@ func pose(game,u,a):
    gun.get_node("Stand").position.y=drop
    gun.get_node("Stand").visible=ready>.8
   contact(game,point,Vector2.RIGHT,1.18,1.07)
+
+ # Keep the tube aligned even on a redraw without a simulation step.
+ if u.k=="MTR" and a.visible:
+  var man=a.get_child(0)
+  var tube=man.get_node("Launcher")
+  var frame=u.get("aim_frame",Basis(Vector3.UP,-heading)*Basis(Vector3.BACK,1.12))
+  var planted=Transform3D(frame,a.global_position+Vector3.UP*game.sim.BORES.MTR.x)
+  var carried=man.global_transform*Transform3D(Basis(Vector3.BACK,1.83),Vector3(-.19,.49,-.29))
+  var fraction=1.0 if u.deployed else u.pack/1.25 if u.pack>0 else clampf(u.still/(.8 if u.covered else 2.2),0,1) if u.task.begins_with("Set ") else 0.0
+  tube.global_transform=carried.interpolate_with(planted,fraction)
 
 # Soft contact under feet and chassis complements the sun's long shadows.
 var contacts=MultiMesh.new()

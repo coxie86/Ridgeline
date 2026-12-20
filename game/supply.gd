@@ -1,7 +1,7 @@
 extends RefCounted
 
 const TYPES=["RIF","MG","ENG","LT","HT","SNP","MTR","AT","MED","IFV","ART","HVI","RKT"]
-const POSTS=["Power plant","Barracks","Barracks II","Vehicle depot","Armory"]
+const POSTS=["Power plant","Barracks","Barracks","Vehicle depot","Armory"]
 const TECH=["Ceramic plates","Thermal sights","Trauma kits","Loader assist","Composite armour"]
 const BENEFIT=["Infantry take 15% less damage","Infantry sight +4, excluding snipers","Medics stabilise in 2 seconds instead of 3","Vehicle primary reload time −15%","Vehicles take 15% less damage"]
 const PRICE=[260,220,150,330,380]
@@ -29,7 +29,7 @@ func _init(config,forces):
   for z in [-67,67]:
    depots.append({"p":Vector2(d*108,z),"owner":-1,"cap":0.0,"busy":false,"depot":true})
   for i in POSTS.size():
-   yards[s].append({"p":Vector2(d*[214,200,214,200,210][i],[-8,8,8,-9,17][i]),"index":i,"progress":0.0,"paid":false,"worker":-1,"side":s})
+   yards[s].append({"p":Vector2(d*[214,200,214,200,210][i],[-8,8,8,-9,17][i]),"index":i,"kind":1 if i==2 else i,"progress":0.0,"paid":false,"worker":-1,"side":s})
 
 # Components are manpower, materiel and energy, in HUD order.
 func split(amount,category="works"):
@@ -85,10 +85,38 @@ func pop(s):
  for q in queues[s]:count+=cfg.units[q.k].pop
  return int(count)
 
-func online(s):
- var y=yards[s]
- if y[0].progress<1:return 0
- return int(y[1].progress>=1)+int(y[2].progress>=1)
+func online(s,kind=1):
+ var n=0
+ for yard in yards[s]:
+  if yard.kind==kind and ready_site(s,yard.index):n+=1
+ return n
+
+func title(yard):
+ var label=POSTS[yard.kind]
+ if yard.kind in [1,3]:
+  var n=0
+  for other in yards[yard.side]:
+   if other.kind==yard.kind:n+=1
+   if other.index==yard.index:break
+  label+=" #%d"%n
+ return label
+
+func add_site(s,kind,p):
+ for yard in yards[s]:
+  if yard.kind==kind and not yard.paid:
+   var result=build(s,yard.index)
+   if not yard.paid:return result
+   yard.p=p
+   return "Placed "+title(yard)
+ var next=yards[s][kind].duplicate()
+ next.merge({"index":yards[s].size(),"progress":0.0,"paid":false,"worker":-1},true)
+ yards[s].append(next)
+ var result=build(s,next.index)
+ if not next.paid:
+  yards[s].pop_back()
+  return result
+ next.p=p
+ return "Placed "+title(next)
 
 func price(i):
  return [cfg.plant_cost,cfg.barracks_cost,cfg.barracks_cost,cfg.depot_cost,cfg.armory_cost][i]
@@ -119,12 +147,12 @@ func build(s,i):
  if b.paid:return "Already commissioned"
  if i>0 and not yards[s][0].paid:return "Order Power plant first"
  if i==2 and not yards[s][1].paid:return "Order Barracks first"
- var price=price(i)
+ var price=price(b.kind)
  var cost=split(price)
  if not afford(s,cost):return shortage(s,cost)
  stock[s]-=cost
  b.paid=true
- return POSTS[i]+" ordered"
+ return POSTS[b.kind]+" ordered"
 
 func available(u,s):
  return u.side==s and u.k=="ENG" and not u.retreat and u.target==null and u.hp>=24 and u.morale>=12
@@ -160,8 +188,9 @@ func lane_for(s,k):
  return weights.find(weights.min())
 
 func recruit(s,k,lane=-1,automatic=false,site=-1):
- if site>=0 and (site not in [1,2,3] or vehicle(k)!=(site==3) or not ready_site(s,site)):return "Choose a compatible powered building"
- if vehicle(k) and not ready_site(s,3):return "Complete the vehicle depot and power first"
+ var kind=3 if vehicle(k) else 1
+ if site>=0 and (site>=yards[s].size() or yards[s][site].kind!=kind or not ready_site(s,site)):return "Choose a compatible powered building"
+ if kind==3 and online(s,3)==0:return "Complete the vehicle depot and power first"
  var spec=cfg.units[k]
  var cost=unit_cost(k)
  if not afford(s,cost):return shortage(s,cost)
@@ -169,11 +198,16 @@ func recruit(s,k,lane=-1,automatic=false,site=-1):
  if lane<0:lane=lane_for(s,k)
  stock[s]-=cost
  if site<0:
-  site=3 if vehicle(k) else 1
-  if site==1 and ready_site(s,2):
-   var load_time=[0.0,0.0,0.0,0.0]
-   for item in queues[s]:load_time[item.site]+=item.left
-   if not ready_site(s,1) or load_time[2]<load_time[1]:site=2
+  site=kind
+  var best=INF
+  for yard in yards[s]:
+   if yard.kind!=kind or not ready_site(s,yard.index):continue
+   var wait=0.0
+   for item in queues[s]:
+    if item.site==yard.index:wait+=item.left
+   if wait<best:
+    site=yard.index
+    best=wait
  var q={"site":site,"k":k,"lane":lane,"left":spec.seconds,"auto":automatic}
  var pos=queues[s].size()
  if not automatic:
@@ -226,17 +260,19 @@ func plan(s):
  for u in army:
   if u.side==s:count[u.k]+=1
  var pending=0
- var armour=false
+ var armour=0
  for q in queues[s]:
   count[q.k]+=1
-  if vehicle(q.k):armour=true
+  if vehicle(q.k):armour+=1
   else:pending+=1
- if ready_site(s,3) and not armour and count.ENG>0 and count.RIF>=2:
+ while armour<online(s,3) and count.ENG>0 and count.RIF>=2:
   var types=["LT","IFV","ART","HT","RKT"]
   var k=types[vehicle_turn[s]%types.size()]
   if afford(s,unit_cost(k)+split(100)) and pop(s)+cfg.units[k].pop<=cfg.population:
    recruit(s,k,-1,true)
    vehicle_turn[s]+=1
+   armour+=1
+  else:break
  var mix=["AT","MED","SNP","MTR","HVI","MED","MG","ENG","RIF"]
  while pending<online(s):
   if count.ENG>0 and count.RIF>=2:
@@ -271,6 +307,6 @@ func update(battle,dt):
    queue.remove_at(i)
    var slot={"RIF":produced[s]%2,"MG":2,"ENG":3,"LT":4,"HT":4,"SNP":1,"MTR":2,"AT":3,"ART":2,"HVI":0,"RKT":2,"MED":3,"IFV":4}[q.k]
    var u=battle.spawn(s,q.lane,q.k,slot)
-   u.p=yards[s][active[i]].p+Vector2((1-2*s)*(4 if active[i]==3 else 2),0)
+   u.p=yards[s][active[i]].p+Vector2((1-2*s)*(4 if vehicle(q.k) else 2),0)
    produced[s]+=1
  if review<=0:review=1
