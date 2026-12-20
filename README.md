@@ -1,5 +1,7 @@
 # Ridgeline 3D
 
+**Game design document** · [Read on GitHub](docs/Ridgeline-Design.md) · [PDF](docs/Ridgeline-Design.pdf) · [Editable OpenDocument](docs/Ridgeline-Design.odt)
+
 [Get the latest release](https://github.com/coxie86/Ridgeline/releases/latest)
 
 For Linux x86-64, extract the Linux ZIP, open a terminal inside Ridgeline and run `sh play.sh`. The engine is included. Press Space to deploy and Home to centre the view.
