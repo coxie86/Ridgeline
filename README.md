@@ -10,7 +10,9 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.25.0
+## Field guide for v0.26.0
+
+Retreating squads replenish within 13 units of HQ. New recruits look for an open exit. Bodies and wrecks last up to 15 match minutes with a combined limit of 320. [View an artillery impact and railgun trail](screenshots/Impact-0.26.png)
 
 Build multiple barracks and vehicle depots with the same buttons. Each has its own queue. Select a friendly medic to reveal casualty icons. Mortars must finish setup before firing. [View the firing line](screenshots/Battery-0.25.png)
 

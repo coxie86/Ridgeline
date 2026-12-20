@@ -33,7 +33,7 @@ func tick(game):
  var now=game.sim.clock
  dt=maxf(0,now-last)
  last=now
- flashes=flashes.filter(func(f):return now-f.time<1.05)
+ flashes=flashes.filter(func(f):return now-f.time<1.4)
  dust=dust.filter(func(f):return now-f.time<1.5)
  while stamps.size() and stamps.front().time<now-16:
   var old=stamps.pop_front()
@@ -46,7 +46,7 @@ func tick(game):
   game.audio.play(r.k,game.focus.distance_to(r.origin))
 
 func flash(start,end,gun,stamp=last):
- flashes.append({"p":start,"dir":start.direction_to(end),"time":stamp,"gun":gun})
+ flashes.append({"p":start,"end":end,"dir":start.direction_to(end),"time":stamp,"gun":gun})
  if flashes.size()>128:flashes.pop_front()
 
 func trail(game,node,p,wide,spread):

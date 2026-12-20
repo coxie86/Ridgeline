@@ -307,6 +307,6 @@ func update(battle,dt):
    queue.remove_at(i)
    var slot={"RIF":produced[s]%2,"MG":2,"ENG":3,"LT":4,"HT":4,"SNP":1,"MTR":2,"AT":3,"ART":2,"HVI":0,"RKT":2,"MED":3,"IFV":4}[q.k]
    var u=battle.spawn(s,q.lane,q.k,slot)
-   u.p=yards[s][active[i]].p+Vector2((1-2*s)*(4 if vehicle(q.k) else 2),0)
+   u.p=battle.exit_position(u,yards[s][active[i]].p+Vector2((1-2*s)*(4 if vehicle(q.k) else 2),0))
    produced[s]+=1
  if review<=0:review=1

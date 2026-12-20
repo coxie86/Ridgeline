@@ -33,6 +33,7 @@ func _draw():
  if game.strategy:
   strategic(b)
   return
+ environment_fx(b)
  if game.fog or game.explore:
   var corner=game.screen(Vector2(-252,-280))
   draw_set_transform_matrix(Transform2D(game.screen(Vector2(-251,-280))-corner,game.screen(Vector2(-252,-279))-corner,corner))
@@ -146,7 +147,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.25.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.26.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -499,7 +500,78 @@ func tactical(b):
    draw_rect(Rect2(pt-Vector2(42,14),Vector2(84,20)),BG)
    text(pt,("RKT" if r.rocket else r.k)+" %.1fs"%(r.end-b.clock),13,col,true)
  for hit in game.effects:
-  burst(hit[0],b.clock-hit[1])
+  if hit.size()>2 and hit[2]:artillery_blast(hit[0],b.clock-hit[1])
+  else:burst(hit[0],b.clock-hit[1])
+
+# Ballistic soil jets and chips use simulation time, including during pause.
+func artillery_blast(p,t):
+ var scale_px=game.cam_scale()
+ var center=game.screen(p,.18)
+ var margin=scale_px*16
+ if not Rect2(-margin,-margin,1360+margin*2,800+margin*2).has_point(center):return
+ var wet=not game.sim.ash and abs(p.x)<4.5 and abs(p.y-game.sim.crossing(p.y))>2.5
+ var soil=Color("c8e8ed") if wet else Color("9e7351" if game.sim.ash else "856446")
+ var seed_angle=p.x*.38+p.y*.63
+ var full=scale_px>6
+ if t<1.6:
+  var fade=1-t/1.6
+  for i in (42 if full else 18):
+   var ray=Vector2.from_angle(seed_angle+i*2.4)
+   var pos=p+ray*(1+sqrt(t)*(5.9+.46*(i%5)))
+   game.damage.cloud(self,game.screen(pos,.18+t*.5),scale_px*(.94+t*1.46),Color(soil.lightened(.27),.8*fade),i)
+ if t<.38:
+  var heat=1-t/.38
+  game.damage.puff(self,center,scale_px*(6+6*t),Color(1,.49,.1,.94*heat))
+  game.damage.puff(self,center,scale_px*3.8*heat,Color(1,.95,.67,heat))
+ for i in (34 if full else 14):
+  var ray=Vector2.from_angle(seed_angle+i*2.4)
+  var drift=Vector2(t*.87,t*.18)
+  var pos=p+drift+ray*sqrt(t)*(.5+i%5*.49)
+  var h=.35+t*(.75+i%6*.35)
+  var tint=soil.lerp(Color("282727"),.38+.13*(i%4)).lightened(.05*t)
+  game.damage.cloud(self,game.screen(pos,h),scale_px*(1.26+sqrt(t)*1.67),Color(tint,.92*(1-t/5)),i)
+  if t<.56:
+   game.damage.cloud(self,game.screen(pos,h),scale_px*(1.7+t),Color(1,.32+.14*(i%4),.08,1-t/.56),i)
+ if t>2.3:return
+ for i in (75 if full else 25):
+  var dir=Vector2.from_angle(seed_angle+i*2.39996)
+  var speed=2.2+fmod(i*3.71,7.3)
+  var vy=5+fmod(i*7.53,16)
+  var height=t*(vy-10*t)
+  if height<=0:continue
+  var piece=p+dir*speed*t
+  var pos=game.screen(piece,height)
+  if i%3==0 and t<1.25:
+   for j in 5:
+    var f=1-j*.17
+    game.damage.cloud(self,game.screen(p+dir*speed*t*f,height*f),scale_px*(.34+t*.5+j*.1),Color(soil.darkened(.12*(i%4)),.9*(1-t/1.25)),i+j)
+  var end=game.screen(piece-dir*.16,height-(vy-20*t)*.023)
+  var col=Color("ffb75c") if i%6==1 and t<.48 else soil.darkened(.22+.14*(i%5))
+  draw_line(pos,end,col,clampf(scale_px*(.046+.03*(i%4)),1,6),true)
+
+func shell_wake(f,age,scale_px):
+ var rail=f.gun=="RAIL"
+ var life=1.36 if rail else .91
+ if age>=life:return
+ var fade=1-age/life
+ var a=game.cam.unproject_position(f.p)
+ var b=game.cam.unproject_position(f.end)
+ if not Rect2(a,b-a).abs().grow(70).intersects(Rect2(0,0,1360,800)):return
+ var count=clampi(int(a.distance_to(b)/6),6,84)
+ var previous=a
+ for i in range(1,count+1):
+  var fraction=float(i)/count
+  var drift=Vector3(.6,.54+.24*sin(i*.41+age*4),.31*cos(i*.32))*age
+  var spot=game.cam.unproject_position(f.p.lerp(f.end,fraction)+drift)
+  var tint=Color("96e8ff") if rail else Color("e1d5c1")
+  game.damage.cloud(self,spot,maxf(2,scale_px*(.14+age*.59)),Color(tint,.62*fade),i)
+  if rail or age<.21:draw_line(previous,spot,Color(tint,fade*fade*.68),1.6 if rail else 1.0,true)
+  previous=spot
+ if age<.38:
+  for j in 11:
+   var v=Vector3(cos(j*2.4),.42+(j%4)*.42,sin(j*2.4))*(3+j%5)
+   var spot=f.end+v*age-Vector3.UP*age*age*10
+   draw_line(game.cam.unproject_position(spot-v*.03),game.cam.unproject_position(spot),Color(1,.76,.36,1-age/.38),1.7,true)
 
 func burst(p,t):
  var size=game.cam_scale()
@@ -745,6 +817,37 @@ func badge(p,a,hover,b):
  text(p+Vector2(0,4),title,12,TEAM[a.side],true)
  if a.progress<1:bar(p+Vector2(-w/2,10),w,a.progress,GOLD)
 
+# Sample a world-anchored patch around the camera so the wind continues
+# across pans. Keep the work bounded independently of map dimensions.
+func environment_fx(b):
+ var scale_px=game.cam_scale()
+ if scale_px<6:return
+ var center=Vector2(game.focus.x,game.focus.z)
+ var patch=Vector2i((center/12).floor())
+ var t=b.clock
+ for x in range(patch.x-6,patch.x+7):
+  for y in range(patch.y-6,patch.y+7):
+   var seed_angle=sin(x*73.1+y*27.81)*531.37
+   var phase=fposmod(t*.128+seed_angle,1)
+   var p=Vector2(x,y)*12+Vector2(phase*14,6+sin(seed_angle)*6+sin(t+seed_angle))
+   if abs(p.x)>228 or abs(p.y)>256:continue
+   var pos=game.screen(p,.3+phase*.62)
+   if not Rect2(-70,-70,1500,940).has_point(pos):continue
+   var fade=sin(phase*PI)
+   if not b.ash and abs(p.x)<4.4 and abs(p.y-b.crossing(p.y))>2.7:
+    for j in 6:
+     var q=p+Vector2(cos(j*2.4)*.4,j*.38)
+     var length=.18+.15*sin(t*3+j)
+     draw_line(game.screen(q,.04),game.screen(q+Vector2(length,0),.04),Color(.77,.94,1,.58*fade),1.3,true)
+   elif b.ash:
+    for j in 4:
+     game.damage.cloud(self,pos+Vector2(j*scale_px*.84,0),scale_px*2.1,Color(.88,.7,.48,fade*.125),j)
+   elif scale_px>14:
+    for j in 4:
+     var leaf=pos+Vector2(j*scale_px,sin(t*2+j)*scale_px*.26)
+     var axis=Vector2.from_angle(t*4+seed_angle+j)*minf(3,scale_px*.062)
+     draw_line(leaf-axis,leaf+axis,Color(.84,.71,.36,fade*.7),1.3,true)
+
 func weapon_effects():
  var scale_px=game.cam_scale()
  var now=game.sim.clock
@@ -756,9 +859,16 @@ func weapon_effects():
    game.damage.cloud(self,center,scale_px*(.49+age*.89),Color(.78,.68,.51,.38*(1-age/1.5)),int(puff.time*10))
  for f in game.motion.flashes:
   var age=now-f.time
+  if f.gun in ["HT","LT","RAIL","IFV"]:shell_wake(f,age,scale_px)
   var heavy=f.gun in ["HT","LT","ART","MTR","AT","RAIL"]
   var pos=game.cam.unproject_position(f.p)
   var size=clampf(scale_px*(.38 if heavy else .14),2.2,19)
+  if heavy and age<.68 and scale_px>6:
+   var center=Vector2(f.p.x,f.p.z)
+   for j in 10:
+    var radial=Vector2.from_angle(j*2.4)
+    var loc=game.screen(center+radial*sqrt(age)*2.9,.16+age*.39)
+    game.damage.cloud(self,loc,scale_px*(.46+age),Color(.76,.63,.47,.48*(1-age/.68)),j)
   if age<.13:
    var tip=game.cam.unproject_position(f.p+f.dir*(1.4 if heavy else .52))
    game.damage.puff(self,pos,size*3,Color(1,.43,.08,.81))

@@ -156,9 +156,22 @@ func ground_level(p):
  if abs(p.y-sim.crossing(p.y))<2.5:return .28 if abs(p.x)<5 else .11
  return .045
 
+var cleaned=0
 func details():
- while record_count<sim.remains.size():
-  var event=sim.remains[record_count]
+ sim.trim_remains()
+ if cleaned!=sim.retired:
+  cleaned=sim.retired
+  undiscovered=undiscovered.filter(func(e):return e.serial>=cleaned)
+  for i in range(visible_remains.size()-1,-1,-1):
+   var node=visible_remains[i]
+   if node.get_meta("serial")>=cleaned:continue
+   var key=node.get_meta("prototype")
+   if prototypes.get(key)==node:prototypes.erase(key)
+   visible_remains.remove_at(i)
+   node.queue_free()
+ record_count=maxi(record_count,cleaned)
+ while record_count<sim.retired+sim.remains.size():
+  var event=sim.remains[record_count-sim.retired]
   record_count+=1
   undiscovered.append(event)
   damage.record(self,event)
@@ -183,6 +196,8 @@ func details():
   var direction=Vector2.from_angle(event.angle)
   n.position=Vector3(p.x,ground_level(p)+.035,p.y)
   n.rotation=Vector3(0,-event.angle,atan((ground_level(p+direction*.6)-ground_level(p-direction*.6))/1.2))
+  n.set_meta("serial",event.serial)
+  n.set_meta("prototype",key)
   visible_remains.append(n)
 
 # Aim a local +X bore through a world point, including an offset sight line.
@@ -236,7 +251,7 @@ func launch_anchor(u,kind):
 
 func trace(a,b,gun,source=null):
  if gun=="wreck":
-  effects.append([a,sim.clock])
+  effects.append([a,sim.clock,source!=null and source.get("k","")=="ART"])
   audio.play("wreck",focus.distance_to(world(a)))
   return
  audio.play("HT" if gun=="RAIL" else gun,focus.distance_to(world(a)))
@@ -412,7 +427,7 @@ func sync():
     kit.defence(item[0],7 if w.get("trench",false) else 5,w.side)
    if item[3]!=null:item[3].visible=sim.walls[i].hp<=0
    item[0].visible=sim.walls[i].hp>0 and (not fog or item[2]<=0 or sim.visible_at(item[1]))
- effects=effects.filter(func(e):return sim.clock-e[1]<2.6)
+ effects=effects.filter(func(e):return sim.clock-e[1]<(5.0 if e.size()>2 and e[2] else 2.6))
  sync_yards()
  for pair in buildings:
   pair[1].position=world(pair[0].p)

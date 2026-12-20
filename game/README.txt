@@ -1,4 +1,7 @@
-RIDGELINE 3D     /     0.25.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.26.0     /     ASHFALL CRATER
+
+Returning squads can replenish anywhere within 13 units of HQ. New recruits
+look for free exit space. Friendly infantry can yield slightly near HQ.
 
 Select one vehicle in an uncontested friendly sector or within 38 map units of HQ. Choose a module on the right of the bottom bar. Only that vehicle changes. During installation it cannot move, fire, spot or use its shield. Losing the sector pauses progress. Cancel to recover unused materiel and energy. The vehicle holds position afterward. Press F to resume automatic orders.
 
@@ -220,7 +223,8 @@ Trenches and bunkers change hands when only the other side remains.
 Occupied buildings marked AID heal the resident squad by 1.25 health per
 second, subject to missing casualties. Contested buildings suspend healing
 and cannot accept patients.
-Fallen soldiers and wrecks stay on the field until the next match. Wounded
+Bodies and wrecks last 15 match minutes. When more than 320 accumulate,
+the oldest are removed first. This limit excludes living wounded. Wounded
 troops become permanent casualties only if their treatment timer expires.
 Remains and vegetation are visual scenery and do not block movement.
 Select a single eligible squad and zoom in for building markers. Hover to
@@ -322,6 +326,6 @@ Zoom in for blood and impact effects.
 
 Vehicles trail smoke below 70% health and burn at 28% or less. Repairs
 reverse these effects. Damaged HQs and garrison buildings can also smoke
-and burn. Wrecks burn for eight seconds, smoke for 24 and remain in place.
+and burn. Wrecks burn for eight seconds and smoke for 24 seconds.
 Some ammunition detonates after a short delay, especially on artillery and
 rocket trucks. Secondary explosions are visual and audible only.

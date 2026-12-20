@@ -3,9 +3,18 @@ extends RefCounted
 signal shot(a,b,gun,source)
 signal bunker(pos,side)
 signal hospital(p)
+const REMAINS_LIMIT=320
+const REMAINS_AGE=900.0
+var retired=0
 var remains=[]
+func trim_remains():
+ while remains.size()>REMAINS_LIMIT or (not remains.is_empty() and clock-remains[0].time>=REMAINS_AGE):
+  remains.pop_front()
+  retired+=1
+
 func casualty(p,side,angle,kind=""):
- remains.append({"time":clock,"p":p,"side":side,"angle":angle,"kind":kind})
+ remains.append({"serial":retired+remains.size(),"time":clock,"p":p,"side":side,"angle":angle,"kind":kind})
+ trim_remains()
 
 
 var cfg=JSON.parse_string(FileAccess.get_file_as_string("res://balance.json"))
@@ -527,8 +536,12 @@ func think(u,dt):
   u.work=0
   u.task="Rally"
   var rally=bases[s].p+Vector2(3*d,(u.lane-1)*3+u.slot*0.6)
-  move(u,rally,dt)
-  if u.p.distance_to(rally)<0.6:
+  # The full HQ apron can service a formation, even with its entrance occupied.
+  if u.p.distance_to(bases[s].p)>13:
+   move(u,rally,dt)
+  else:
+   u.goal=u.p
+   u.pace=0.0
    u.task="Refit"
    u.hp=max(u.hp,min(aid_limit(u),u.hp+dt*9))
    u.morale=min(100,u.morale+dt*12)
@@ -823,6 +836,39 @@ func think(u,dt):
    if u.k=="MG":u.deployed=true
    fire(u,enemy)
 
+func clearance(u,v):
+ return (2.35 if u.tank else 1.32)+(2.35 if v.tank else 1.32)
+
+func exit_position(u,exit):
+ for i in 48:
+  var p=exit+Vector2.from_angle(i*2.4)*sqrt(i)*2.1
+  if abs(p.x)>226 or abs(p.y)>254 or not passable(p):continue
+  if not army.any(func(v):return v.id!=u.id and v.hp>0 and p.distance_to(v.p)<clearance(u,v)):return p
+ return exit
+
+func yield_space(u,v,step_vec):
+ if v.side!=u.side or v.tank or v.hold or v.deployed or v.dig>=0 or v.covered or v.wall>=0:return false
+ if v.patient!=null or v.rescue!=null or v.work>0 or v.repair or v.focus!=null or v.task.begins_with("Build"):return false
+ if v.moving and not u.retreat and not u.tank and v.id<u.id:return false
+ var normal=u.p.direction_to(v.p)
+ var side=step_vec.normalized().orthogonal()
+ if normal.dot(side)<0:side=-side
+ for direction in [normal+side*.8,normal-side*.8,normal]:
+  var p=v.p+direction.normalized()*minf(.12,step_vec.length()*.85)
+  if not passable(p) or abs(p.x)>228 or abs(p.y)>256:continue
+  var ok=true
+  for other in army:
+   if other.id==v.id or other.id==u.id or other.hp<=0:continue
+   if p.distance_to(other.p)<minf(clearance(v,other),v.p.distance_to(other.p)):
+    ok=false
+    break
+  if ok:
+   v.p=p
+   v.still=0
+   v.moving=true
+   return true
+ return false
+
 # Reserve each movement against both waiting and already moved units.
 # Slide along a neighbour instead of repeatedly pushing it off its goal.
 func resolve_motion(u,start):
@@ -830,11 +876,10 @@ func resolve_motion(u,start):
  var proposed=u.p
  for v in army:
   if v.id==u.id or v.hp<=0:continue
-  var radius=(2.35 if u.tank else 1.32)+(2.35 if v.tank else 1.32)
+  var radius=clearance(u,v)
   if start.distance_squared_to(v.p)>36:continue
   if u.wall>=0 and u.wall==v.wall and enterable(walls[u.wall]):continue
   if u.repair==v.id or v.repair==u.id:radius=2.55
-  if u.retreat and v.retreat and u.side==v.side:radius=1.35
   var gap=start.distance_to(v.p)
   if proposed.distance_to(v.p)>=minf(radius,gap):continue
   proposed=start
@@ -846,8 +891,11 @@ func resolve_motion(u,start):
   var tangent=normal.orthogonal()
   var desired=start.direction_to(u.goal)
   if tangent.dot(desired)<-.24:tangent=-tangent
-  for side in [1,-1]:
-   var slide=start+tangent*side*step_vec.length()*.85
+  var near_home=start.distance_to(bases[u.side].p)<35
+  var options=[tangent,-tangent]
+  if near_home:options.append_array([(normal+tangent).normalized(),(normal-tangent).normalized()])
+  for direction in options:
+   var slide=start+direction*step_vec.length()*.85
    if not passable(slide):continue
    var free=true
    for other in army:
@@ -858,10 +906,12 @@ func resolve_motion(u,start):
      break
    if free:
     if u.k in ["LT","HT"]:
-     u.detour=(tangent*side+normal*.12).normalized()
+     u.detour=(direction+normal*.12).normalized()
      u.steer_until=clock+(3.65 if u.k=="HT" else 2.5)
     else:proposed=slide
     break
+  if near_home and proposed==start and u.goal.distance_to(start)>radius:
+   yield_space(u,v,step_vec)
   break
  u.p=proposed
  u.moving=u.p!=start
@@ -869,6 +919,7 @@ func resolve_motion(u,start):
 func step(dt):
  if victor>=0:return
  clock+=dt
+ trim_remains()
  supply.update(self,dt)
  if clock>=reorg:
   reorg=clock+2
@@ -1090,7 +1141,7 @@ func resolve():
    if a.i!=6 and a.p.distance_to(r.p)<r.radius:a.hp-=r.power
   for w in walls:
    if w.p.distance_to(r.p)<r.radius:w.hp-=r.power*1.7
-  if visible_at(r.p):shot.emit(r.p,r.p,"wreck",null)
+  if visible_at(r.p):shot.emit(r.p,r.p,"wreck",r)
   for v in army:
    if v.side==r.side:continue
    var d=r.p.distance_to(v.p)

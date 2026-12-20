@@ -43,7 +43,19 @@ func run():
  b.spot()
  g.sync()
  assert(g.undiscovered.is_empty() and g.visible_remains.size()==4)
- print("PASS permanent fatalities, bleed-out, wreck and later discovery")
+ print("PASS persistent fatalities, bleed-out, wreck and later discovery")
+ b.clock+=301
+ g.sync()
+ assert(b.remains.is_empty() and g.visible_remains.is_empty() and g.prototypes.is_empty())
+ g.fog=false
+ for j in b.REMAINS_LIMIT+12:b.casualty(Vector2(j,0),0,0)
+ g.sync()
+ assert(b.remains.size()==b.REMAINS_LIMIT and g.visible_remains.size()==b.REMAINS_LIMIT)
+ assert(b.remains.front().p.x==12)
+ b.casualty(Vector2.ZERO,0,0)
+ g.sync()
+ assert(g.visible_remains.size()==b.REMAINS_LIMIT)
+ print("PASS timed and oldest-first remains cleanup")
  # Allow the audio mixer to finish the destruction sound before teardown.
  await create_timer(1.5).timeout
  g.queue_free()
