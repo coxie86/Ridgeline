@@ -1,4 +1,4 @@
-RIDGELINE 3D     /     0.17.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.18.0     /     ASHFALL CRATER
 
 START
 Linux x86-64: extract the whole folder and run sh play.sh inside it.
@@ -94,12 +94,33 @@ automatically, favouring MG crews. Watch the countdown as infantry dodge.
 Under fire, suppressed rifles can screen themselves with smoke for seven
 seconds. Platoon cooldowns are 30 seconds for frags and 36 for smoke.
 
+LOCAL COMMANDS
+Select one engineer and choose Build. Pick a defence or base building
+and left-click open ground. Right-click cancels. The selected engineer
+takes the new job. Other engineers can take over unfinished work.
+Click a friendly barracks or vehicle depot on the battlefield or strategy
+map to train units there. The list shows only that building's queue.
+Use the arrows to page through orders. Refund last applies to this site.
+Production in Strategy restores the combined queue. Automatic recruitment
+balances new orders by training time between powered barracks.
+
+FIRE SUPPORT
+Red rings show minimum range and gold rings show maximum range.
+Mortar 12–48, mobile artillery 18–78, rocket truck 22–96, AT 4–26.
+Inside the AT rocket minimum the squad can still fire its SMGs.
+Spot enemy guns with forward units. Friendly forces prioritise spotted
+fire support. Right-click a visible missile pod or battery to focus fire.
+
 BASE COMMAND
 All costs and balances use manpower / materiel / energy in that order.
 Normal starts with 260 / 430 / 160. Quick starts with 750 / 1250 / 500.
 HQ earns one of each per second. A working plant adds one energy per second.
 Objectives add two manpower per second in both modes. Depots add four
 materiel. Contested sites pay nothing.
+Below 180 manpower, incoming materiel above a 500 reserve and incoming
+energy above a 320 reserve help recruit replacements. Each qualifying
+income stream redirects 75% at three resources per manpower. Existing
+stockpiles remain available. Production shows the adjusted rates.
 Automatic building and recruitment are on by default. Engineers construct a
 power plant and barracks near HQ by default. A second
 barracks allows two orders to train at once. These buildings are permanent.
@@ -180,8 +201,8 @@ DEFENCE MARKERS
 Hover over a marker to see its full name and range. The battery's red
 inner ring marks its minimum firing distance. Ranges are in map units.
 MIN   Mine trigger 3            HMG   Heavy machine gun 24
-OBS   Sniper tower 42           POD   Anti-vehicle missiles 34
-BAT   Artillery battery 13–84   BNK   Bunker cover
+OBS   Sniper tower 42           POD   Anti-vehicle missiles 6–48
+BAT   Artillery battery 20–112   BNK   Bunker cover
 MED   Field hospital
 Towers require a sniper. Fixed weapons need spotted targets. Smoke and
 terrain can block direct fire. Mines trigger on nearby enemies.
@@ -198,7 +219,7 @@ and automatic recruitment includes them for both armies.
 HVI   Heavy infantry (16 population). Seven armoured troops
       take 35% less direct and blast damage but move slower than rifles.
 RKT   Rocket truck (50 population). Four rockets per salvo.
-      Range 10–60, reload 18 seconds. Select Bombard ground to mark a
+      Range 22–96, reload 18 seconds. Select Bombard ground to mark a
       target or F for automatic fire support. Keep these trucks screened.
 
 Pick a site under Defences. Engineers on Auto will build it.

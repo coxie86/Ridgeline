@@ -69,6 +69,13 @@ func income(s):
  if yards[s][0].progress>=1:total.z+=1
  for p in sectors+depots:
   if p.owner==s and not p.busy:total+=asset(p)
+ # Route new surplus through logistics. Never draw down saved resources.
+ if stock[s].x<180:
+  for i in [1,2]:
+   if stock[s][i]<[0,500,320][i]:continue
+   var redirect=total[i]*.75
+   total[i]-=redirect
+   total.x+=redirect/3.0
  return total
 
 func pop(s):
@@ -152,7 +159,8 @@ func lane_for(s,k):
  for q in queues[s]:weights[q.lane]+=4 if q.k==k else 1
  return weights.find(weights.min())
 
-func recruit(s,k,lane=-1,automatic=false):
+func recruit(s,k,lane=-1,automatic=false,site=-1):
+ if site>=0 and (site not in [1,2,3] or vehicle(k)!=(site==3) or not ready_site(s,site)):return "Choose a compatible powered building"
  if vehicle(k) and not ready_site(s,3):return "Complete the vehicle depot and power first"
  var spec=cfg.units[k]
  var cost=unit_cost(k)
@@ -160,36 +168,40 @@ func recruit(s,k,lane=-1,automatic=false):
  if pop(s)+spec.pop>cfg.population:return "Population limit"
  if lane<0:lane=lane_for(s,k)
  stock[s]-=cost
- var q={"k":k,"lane":lane,"left":spec.seconds,"auto":automatic}
+ if site<0:
+  site=3 if vehicle(k) else 1
+  if site==1 and ready_site(s,2):
+   var load_time=[0.0,0.0,0.0,0.0]
+   for item in queues[s]:load_time[item.site]+=item.left
+   if not ready_site(s,1) or load_time[2]<load_time[1]:site=2
+ var q={"site":site,"k":k,"lane":lane,"left":spec.seconds,"auto":automatic}
  var pos=queues[s].size()
  if not automatic:
   var active=assignments(s)
   for i in queues[s].size():
-   if active[i]<0 and queues[s][i].auto:
+   if queues[s][i].site==site and active[i]<0 and queues[s][i].auto:
     pos=i
     break
  queues[s].insert(pos,q)
  return k+" queued for "+"ABC"[lane]
 
-func cancel(s):
- if queues[s].is_empty():return "Queue empty"
- var q=queues[s].pop_back()
+func cancel(s,site=-1):
+ var index=queues[s].size()-1
+ while index>=0 and site>=0 and queues[s][index].site!=site:index-=1
+ if index<0:return "Queue empty"
+ var q=queues[s].pop_at(index)
  stock[s]+=unit_cost(q.k)
  if q.auto:auto_train[s]=false
  return q.k+" refunded"
 
 # Each active order occupies one appropriate production building.
 func assignments(s):
- var free=[]
- for i in [1,2]:
-  if ready_site(s,i):free.append(i)
- var depot=ready_site(s,3)
+ var occupied={}
  var result=[]
  for q in queues[s]:
-  if vehicle(q.k):
-   result.append(3 if depot else -1)
-   depot=false
-  else:result.append(-1 if free.is_empty() else free.pop_front())
+  var active=ready_site(s,q.site) and not occupied.has(q.site)
+  result.append(q.site if active else -1)
+  occupied[q.site]=true
  return result
 
 func saving(s):

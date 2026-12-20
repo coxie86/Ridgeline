@@ -67,7 +67,7 @@ func _draw():
   bar(pos+Vector2(-29,10),58,abs(depot.cap),TEAM[0 if depot.cap>0 else 1])
  for pair in game.buildings:
   var site=pair[0]
-  if pair[1].visible and (site.progress<1 or site.index>=3):
+  if pair[1].visible and (site.progress<1 or site.index>=3 or (not site.side and site.index in [1,2])):
    var pos=game.screen(site.p,3)
    draw_rect(Rect2(pos-Vector2(39,11),Vector2(78,22)),BG)
    text(pos+Vector2(0,3),["Power","Barracks","Bks II","Depot","Armory"][site.index]+(" %d%%"%int(site.progress*100) if site.progress<1 else ""),11,WHITE,true)
@@ -90,7 +90,7 @@ func _draw():
    if a.k=="MG":
     for rot in [-.65,.65]:draw_line(game.screen(a.p),game.screen(a.p+a.p.direction_to(point).rotated(rot)*a.stats.range),GOLD,2)
    else:
-    ring(a.p,10,TEAM[1])
+    text(Vector2(572,630),"Range %d–%d   /   %.1f"%[a.stats.minimum,a.stats.range,a.p.distance_to(point)],15,GOLD if b.in_range(a,point) else TEAM[1])
     ring(point,6.35 if a.k=="RKT" else 5.5 if a.k=="ART" else 4.2,GOLD)
   elif game.action==60:
    var contact=game.enemy_at(game.mouse)
@@ -128,7 +128,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.17.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.18.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -165,7 +165,9 @@ func _draw():
     button(62,845,723,127,"Smoke  %ds"%ceili(u.smoke_at-b.clock) if u.smoke_at>b.clock else "Smoke",game.action==62)
    elif u.k in ["MG","ART","MTR","RKT"]:
     button(63,718,723,184,"Face sector" if u.k=="MG" else "Bombard ground",game.action==63)
-   elif u.k=="ENG":button(66,718,723,184,"Repair vehicle",game.action==66)
+   elif u.k=="ENG":
+    button(66,718,723,118,"Repair",game.action==66)
+    button(90,845,723,127,"Build",game.construction)
    elif u.k=="SNP":button(67,718,723,184,"Weapons free" if u.silent else "Hold fire",u.silent)
    elif u.k=="MED":button(64,718,723,150,"Rescue",game.action==64)
  else:text(Vector2(275,748),"Select a squad or vehicle to see its orders.",17,GREY)
@@ -190,6 +192,25 @@ func _draw():
   text(Vector2(200,64),"MP %d   MAT %d   EN %d"%[e.stock[0].x,e.stock[0].y,e.stock[0].z],11,GOLD)
   button(10,195,16,148,"B   Strategy")
   if b.clock==0:button(49,20,84,150,"Match setup")
+ if game.action==90:
+  var point=game.ground(game.mouse)
+  var tint=GOLD if b.site_error(point,game.placing)=="" else TEAM[1]
+  ring(point,3,tint)
+  if game.placing<10:
+   if b.REACH[game.placing]:ring(point,b.REACH[game.placing],GOLD)
+   if b.MIN_REACH[game.placing]:ring(point,b.MIN_REACH[game.placing],TEAM[1])
+ if game.construction:
+  draw_rect(Rect2(980,76,368,622),BG)
+  text(Vector2(998,106),"ENGINEER   /   MP • MAT • EN",16,GOLD)
+  for i in 15:
+   var title=b.WORKS[i] if i<10 else b.supply.POSTS[i-10]
+   var cost=b.COST[i] if i<10 else b.supply.price(i-10)
+   var price=b.supply.label(b.supply.split(cost))
+   if i>=10 and b.supply.yards[0][i-10].paid:price="Ordered"
+   button(i+70 if i<10 else i+30,997,117+i*38,334,title+"    "+price)
+ elif game.facility>=0:
+  ring(b.supply.yards[0][game.facility].p,4,GOLD)
+  panel(b.supply)
  if b.victor>=0:
   draw_rect(Rect2(455,325,450,147),BG)
   text(Vector2(680,366),"VICTORY" if not b.victor else "DEFEAT",29,TEAM[b.victor],true)
@@ -202,9 +223,11 @@ func _draw():
 
 func panel(e):
  draw_rect(Rect2(980,76,368,622),BG)
- text(Vector2(1000,108),"PRODUCTION",19,WHITE)
+ var site=game.facility
+ text(Vector2(1000,108),e.POSTS[site] if site>=0 else "PRODUCTION",18,WHITE)
  text(Vector2(1280,108),"%d / %d pop"%[e.pop(0),e.cfg.population],14,GOLD,true)
- text(Vector2(1000,135),"MP / MAT / EN    + "+e.label(e.income(0))+" per sec",14,GREY)
+ var rates=e.income(0)
+ text(Vector2(1000,135),"MP / MAT / EN   + %.1f / %.1f / %.1f per sec"%[rates.x,rates.y,rates.z],14,GREY)
  for i in 4:
   button(80+i,992+i*86,151,83,["Build","Infantry","Vehicles","Armory"][i],game.production_tab==i)
  var tab=game.production_tab
@@ -213,10 +236,10 @@ func panel(e):
   button(12,1165,201,166,"Auto recruit "+("ON" if e.auto_train[0] else "OFF"),e.auto_train[0])
   text(Vector2(999,263),"Choose a building, then click the map.",14,GREY)
   for i in e.POSTS.size():
-   var site=e.yards[0][i]
+   var yard=e.yards[0][i]
    var status=e.label(e.split(e.price(i)))
-   if site.paid:
-    status="Built" if site.progress>=1 else ("Waiting for engineer" if site.worker<0 else "%d%%"%int(site.progress*100))
+   if yard.paid:
+    status="Built" if yard.progress>=1 else ("Waiting for engineer" if yard.worker<0 else "%d%%"%int(yard.progress*100))
    button(40+i,995,278+i*46,336,e.POSTS[i]+"    /    "+status,game.placing==10+i)
   text(Vector2(999,530),"Power plant required for all production.",14,GREY)
  elif tab==3:
@@ -233,9 +256,11 @@ func panel(e):
   return
  else:
   var vehicles=tab==2
-  var ready=e.ready_site(0,3) if vehicles else e.online(0)>0
+  var ready=e.ready_site(0,site) if site>=0 else e.ready_site(0,3) if vehicles else e.online(0)>0
   var status="Vehicle depot online" if vehicles else "%d barracks online"%e.online(0)
+  if site>=0:status=e.POSTS[site]+" online"
   if not ready:status="Build a powered vehicle depot" if vehicles else "Orders wait for powered barracks"
+  if site>=0 and not ready:status="Finish construction and power first"
   text(Vector2(998,218),status,15,WHITE if ready else GOLD)
   button(12,995,237,162,"Auto recruit "+("ON" if e.auto_train[0] else "OFF"),e.auto_train[0])
   button(13,1165,237,166,"Send to   /   "+["Auto","North","Centre","South"][game.lane+1])
@@ -248,18 +273,28 @@ func panel(e):
    button(20+i,995+(row%2)*171,294+floor(row/2.0)*60,165,"%s   %ds"%[title,spec.seconds])
    text(Vector2(1000+(row%2)*171,346+floor(row/2.0)*60),e.label(e.unit_cost(k))+"   •   %d pop"%spec.pop,13,GREY)
    row+=1
- var q=e.queues[0]
- var active=e.assignments(0)
+ var q=[]
+ var active=[]
+ var all_active=e.assignments(0)
+ for index in e.queues[0].size():
+  var order=e.queues[0][index]
+  if site>=0 and order.site!=site:continue
+  q.append(order)
+  active.append(all_active[index])
  button(14,1190,546,140,"Refund last")
- text(Vector2(997,570),"TRAINING    /    %d orders"%q.size(),14,GREY)
+ text(Vector2(997,570),"QUEUE   /   %d"%q.size(),14,GREY)
  if q.is_empty():text(Vector2(997,614),"No training orders",15,GREY)
  var lines=[]
  for i in q.size():
   if active[i]>=0:lines.append(i)
  for i in q.size():
   if active[i]<0:lines.append(i)
- for j in min(4,lines.size()):
-  var i=lines[j]
+ game.queue_page=clampi(game.queue_page,0,maxi(0,ceili(lines.size()/4.0)-1))
+ if lines.size()>4:
+  button(91,1127,546,26,"‹")
+  button(92,1157,546,26,"›")
+ for j in min(4,lines.size()-game.queue_page*4):
+  var i=lines[j+game.queue_page*4]
   var item=q[i]
   var facility=e.POSTS[active[i]] if active[i]>=0 else "Waiting"
   text(Vector2(997,606+j*24),"%s    %s    %s"%[facility,item.k,"ABC"[item.lane]],14)
@@ -275,7 +310,7 @@ func tactical(b):
   var hover=game.mouse.distance_to(pt)<25 or game.mouse.distance_to(game.screen(a.p))<24
   if hover and b.REACH[a.i]>0:
    ring(a.p,b.REACH[a.i],GOLD)
-   if a.i==4:ring(a.p,13,TEAM[1])
+   if b.MIN_REACH[a.i]:ring(a.p,b.MIN_REACH[a.i],TEAM[1])
   badge(pt,a,hover,b)
  for v in b.vans:
   if game.van_models.has(v.id) and game.van_models[v.id].visible:
@@ -301,7 +336,9 @@ func tactical(b):
    ring(u.mark,2,GOLD)
   if u.k=="MG":
    for angle in [-.65,.65]:draw_line(game.screen(u.p),game.screen(u.p+u.dir.rotated(angle)*u.stats.range),GOLD,1.5)
-  if u.k in ["ART","MTR","RKT"]:ring(u.p,u.stats.range,Color(GOLD,.5))
+  if u.stats.has("minimum"):
+   ring(u.p,u.stats.range,Color(GOLD,.5))
+   ring(u.p,u.stats.minimum,TEAM[1])
  for cl in b.smoke:
   if game.fog and not b.visible_at(cl.p) and not b.army.any(func(u):return u.side==0 and cl.p.distance_to(u.p)<14):continue
   for i in 16:
@@ -462,7 +499,7 @@ func strategic(b):
    var hover=game.mouse.distance_to(p)<16
    if hover and b.REACH[a.i]>0:
     map_ring(p,b.REACH[a.i],GOLD)
-    if a.i==4:map_ring(p,13,TEAM[1])
+    if b.MIN_REACH[a.i]:map_ring(p,b.MIN_REACH[a.i],TEAM[1])
    badge(p,a,hover,b)
    continue
   draw_rect(Rect2(p-Vector2(6,6),Vector2(12,12)),TEAM[0],a.get("progress",1)>=1)
@@ -483,7 +520,7 @@ func strategic(b):
   var color=TEAM[1] if problem!="" else GOLD
   draw_circle(game.mouse,10,color,false,2,true)
   if game.placing<b.WORKS.size() and b.REACH[game.placing]>0:map_ring(game.mouse,b.REACH[game.placing],Color(color,.65))
-  if game.placing==4:map_ring(game.mouse,13,TEAM[1])
+  if game.placing<10 and b.MIN_REACH[game.placing]:map_ring(game.mouse,b.MIN_REACH[game.placing],TEAM[1])
   if problem!="":text(game.mouse+Vector2(14,-10),problem,13,TEAM[1])
  if game.strategy==10:panel(e)
  elif game.strategy==15:roster_panel(b)
@@ -573,7 +610,7 @@ func badge(p,a,hover,b):
   title=b.WORKS[a.i]
   if a.i==2:title="Sniper tower"
   if a.i==9 and a.cd>0:title+="  %.1fs"%a.cd
-  if b.REACH[a.i]>0:title+="  /  "+("13–" if a.i==4 else "")+str(b.REACH[a.i])
+  if b.REACH[a.i]>0:title+="  /  "+(str(b.MIN_REACH[a.i])+"–" if b.MIN_REACH[a.i] else "")+str(b.REACH[a.i])
  var w=ThemeDB.fallback_font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x+12
  var rect=Rect2(p-Vector2(w/2,10),Vector2(w,20))
  draw_rect(rect,BG)

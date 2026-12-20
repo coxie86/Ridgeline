@@ -227,7 +227,12 @@ func resistance(t,weapon):
   "FRAG":return .09*plate
   _:return (.015 if t.k=="HT" else .055 if t.k=="LT" else .14)*plate
 
+func in_range(u,p):
+ var distance=u.p.distance_to(p)
+ return distance>=u.stats.get("minimum",0) and distance<=u.stats.range
+
 func fire(u,t,secondary=false):
+ if not secondary and u.stats.has("minimum") and not in_range(u,t.p):return
  var smg=secondary and u.k=="AT"
  var gun="SMG" if smg else "MG" if secondary else u.k
  var bonus=position_bonus(u)
@@ -260,6 +265,9 @@ func fire(u,t,secondary=false):
   events.SNP+=1
   u.reveal=clock+2.6
  if u.side==0 or u.seen:shot.emit(u.p,t.p,gun,u)
+ if t.has("i"):
+  t.hp=max(0,t.hp-power*(1.0 if u.tank else .55))
+  return
  if not t.has("k"):
   t.hp=max(0,t.hp-power)
   if t.hp<=0:
@@ -267,7 +275,7 @@ func fire(u,t,secondary=false):
    reason="Headquarters destroyed"
   return
  # Deterministic hit rate for squad volleys, without random test outcomes.
- if u.has("id") and not u.tank:
+ if u.has("miss") and not u.tank:
   u.miss+=[.24,.12,0.0][bonus]
   if u.miss>=1:
    u.miss-=1
@@ -386,16 +394,16 @@ func think(u,dt):
   if not v.seen:continue
   closest=min(closest,r)
   if r>u.stats.range:continue
-  if u.k in ["MTR","ART","RKT"]:
-   if r<10:continue
-  elif blocked(u.p,v.p):continue
+  if u.k not in ["MTR","ART","RKT"] and blocked(u.p,v.p):continue
   if u.k=="MG" and u.mark!=null and u.dir.dot(u.p.direction_to(v.p))<cos(.65):continue
   if u.k=="SNP" and (v.tank or u.silent):continue
   if u.k=="AT" and not v.tank and r<=9 and (soft==null or r<u.p.distance_to(soft.p)):soft=v
-  if u.k=="AT" and not v.tank and v.id!=u.pursuit and not (v.covered and (v.k in ["MG","MTR"] or v.wall>=0)):continue
+  if r<u.stats.get("minimum",0):continue
+  if u.k=="AT" and not v.tank and v.k!="MTR" and v.id!=u.pursuit and not (v.covered and (v.k in ["MG","MTR"] or v.wall>=0)):continue
   if u.k=="RIF" and not v.tank and not v.retreat and r<=10 and (grenade==null or v.k=="MG"):grenade=v
   if u.k=="HT" and not v.tank and r<14:soft=v
   var cost=r+(8 if v.retreat else 0)-(11 if u.tank and v.tank else 0)
+  if v.k in ["MTR","ART","RKT"]:cost-=80 if u.k in ["ART","RKT","MTR","AT","HT","LT"] else 26
   if u.k in ["SNP","MTR"] and v.k in ["MTR","MG","AT"]:cost-=30
   if u.k=="AT" and v.tank:cost-=50
   if u.k=="MTR" and army.any(func(a):return a.team==u.team and a.k=="MG" and a.focus==v.id):cost-=40
@@ -403,6 +411,17 @@ func think(u,dt):
   if cost<best:
    best=cost
    enemy=v
+ if u.k not in ["MED","SNP"]:
+  for a in posts:
+   if a.side==s or a.hp<=0 or not a.seen or a.progress<1 or a.i not in [1,2,3,4]:continue
+   if not in_range(u,a.p):continue
+   if u.k not in ["MTR","ART","RKT"] and blocked(u.p,a.p):continue
+   if u.k=="MG" and u.mark!=null and u.dir.dot(u.p.direction_to(a.p))<cos(.65):continue
+   var cost=u.p.distance_to(a.p)-(65 if a.i in [3,4] else 8)
+   if a.id==u.pursuit:cost=-1000
+   if cost<best:
+    best=cost
+    enemy=a
  if designated!=null and enemy!=designated and u.k not in ["MTR","ART","RKT"] and u.incoming<=0:
   enemy=null
  u.focus=enemy.id if enemy!=null else null
@@ -411,14 +430,9 @@ func think(u,dt):
   for a in army:
    if a.team==u.team:a.frag=clock+30
  if u.k in ["AT","HT"] and soft!=null and u.mg<=0:fire(u,soft,true)
- if enemy==null and u.k=="AT":
-  for a in posts:
-   if a.side!=s and a.hp>0 and a.progress>=1 and a.i in [1,2,3,4] and u.p.distance_to(a.p)<u.stats.range and not blocked(u.p,a.p):
-    enemy=a
-    break
- if enemy==null and u.k!="SNP" and u.p.distance_to(h.p)<u.stats.range:
+ if enemy==null and u.k!="SNP" and in_range(u,h.p):
   if u.k in ["ART","MTR","RKT"]:
-   if u.p.distance_to(h.p)>=10 and visible_at(h.p,s):enemy=h
+   if visible_at(h.p,s):enemy=h
   elif not blocked(u.p,h.p) and (u.k!="MG" or u.mark==null or u.dir.dot(u.p.direction_to(h.p))>=cos(.65)):enemy=h
  # Traverse separately from motion. The roof MG keeps its own target.
  var aligned=true
@@ -429,12 +443,12 @@ func think(u,dt):
   u.bearing=rotate_toward(u.bearing,desired,dt*(1.65 if u.k=="HT" else 2.45))
   aligned=abs(angle_difference(u.bearing,desired))<.09
  if u.k in ["MTR","ART","RKT"]:
-  if u.hold and closest>=14 and u.incoming<=0:
+  if u.hold and closest>=u.stats.minimum and u.incoming<=0:
    u.task="Hold"
    if enemy!=null and u.cd<=0 and u.still>1.8:fire(u,enemy)
    return
   if u.mark!=null:
-   if u.p.distance_to(u.mark)>=10 and u.p.distance_to(u.mark)<=u.stats.range:enemy={"p":u.mark}
+   if in_range(u,u.mark):enemy={"p":u.mark}
    else:enemy=null
   mortar(u,enemy,closest,dt)
   return
@@ -450,6 +464,8 @@ func think(u,dt):
    if w.side==-1 and w.hp<=0 and w.p.distance_to(u.p)<2.5:
     w.hp=150
     break
+  if u.target==null and posts.any(func(a):return a.worker==u.id and a.hp>0 and a.progress<1):
+   if work_post(u,dt):return
   var site=supply.work(u,dt)
   if site!=null:
    u.wall=-1
@@ -722,6 +738,8 @@ func visible_at(p,s=0,limit=100):
 
 func spot():
  visibility_due=clock+.15
+ for a in posts:
+  if a.i in [1,2,3,4]:a.seen=a.hp>0 and visible_at(a.p,1-a.side)
  for u in army:
   var limit=100
   if u.k=="SNP":limit=14 if clock<u.reveal else 7
@@ -842,12 +860,12 @@ func mortar(u,enemy,closest,dt):
  if u.target!=null:
   x=min(x,d*u.target.x)
   y=u.target.y
- if u.mark!=null and enemy!=null and closest>=14 and u.incoming<=0:
+ if u.mark!=null and enemy!=null and closest>=u.stats.minimum and u.incoming<=0:
   u.task="Fire mission"
   u.dir=u.p.direction_to(u.mark)
   if u.still>(1.8 if u.k in ["ART","RKT"] else .65) and u.cd<=0:fire(u,enemy)
   return
- if closest<14 or u.incoming>0:
+ if closest<u.stats.minimum or u.incoming>0:
   x=max(-138,u.p.x*d-6)
   u.task="Displace"
  elif enemy!=null and u.p.x*d<=front-8:
@@ -958,7 +976,8 @@ func medical_step(dt):
 
 const WORKS=["Mine","Heavy MG","Tower","Missile pod","Battery","Bunker","Field hospital","Trench","Sensor mast","Point defence"]
 const COST=[45,220,150,320,480,200,250,95,180,350]
-const REACH=[3,24,42,34,84,0,0,0,35,14]
+const MIN_REACH=[0,0,0,6,20,0,0,0,0,0]
+const REACH=[3,24,42,48,112,0,0,0,35,14]
 var posts=[]
 var scars=[]
 var priorities={}
@@ -971,11 +990,25 @@ func construct(p,s,i):
   if i==7 and a.p.distance_to(p)<7.2:return "Leave room for the trench"
   if a.p.distance_to(p)<(4.5 if a.has("cap") else 2):return "Choose open ground"
  supply.stock[s]-=cost
- posts.append({"side":s,"p":p,"i":i,"hp":135,"progress":0.0,"cd":0.0,"worker":0,"k":"MG","stats":cfg.units.MG,"tank":false,"seen":false})
+ posts.append({"id":-1-posts.size(),"side":s,"p":p,"i":i,"hp":135,"progress":0.0,"cd":0.0,"worker":0,"k":"MG","stats":cfg.units.MG,"tank":false,"seen":false})
  return "Queued "+WORKS[i]
 
-func work_post(u,dt):
+func engineer_place(u,p,code):
+ if u.k!="ENG" or u.side or u.retreat or u.hp<=0:return "Choose an available engineer"
+ var result=place(p,code)
+ if not (result.begins_with("Queued") or result.begins_with("Placed")):return result
+ order([u],null)
+ for site in supply.yards[0]:
+  if site.worker==u.id:site.worker=-1
  for a in posts:
+  if a.worker==u.id:a.worker=0
+ if code<10:posts.back().worker=u.id
+ else:supply.yards[0][code-10].worker=u.id
+ return result
+
+func work_post(u,dt):
+ var assigned=posts.filter(func(a):return a.worker==u.id and a.hp>0 and a.progress<1)
+ for a in (posts if assigned.is_empty() else assigned):
   if a.hp<=0 or a.side!=u.side or a.progress>=1 or a.worker not in [0,u.id]:continue
   a.worker=u.id
   u.task=WORKS[a.i]
@@ -1017,11 +1050,20 @@ func fixed_step(dt):
    continue
   a.cd=.3
   a.seen=visible_at(a.p,1-a.side)
+  var targets=[]
   for v in army:
    if v.side==a.side or v.hp<=0:continue
    var r=a.p.distance_to(v.p)
-   if r>REACH[a.i] or (a.i!=0 and not v.seen):continue
+   if r<MIN_REACH[a.i] or r>REACH[a.i] or (a.i!=0 and not v.seen):continue
    if a.i in [1,3] and blocked(a.p,v.p):continue
+   if v.k in ["MTR","ART","RKT"]:targets.push_front(v)
+   else:targets.append(v)
+  if a.i==4:
+   for other in posts:
+    if other.side==a.side or other.hp<=0 or other.i not in [3,4] or not other.seen or other.progress<1:continue
+    var distance=a.p.distance_to(other.p)
+    if distance>=MIN_REACH[4] and distance<=REACH[4]:targets.push_front(other)
+  for v in targets:
    if a.i==0:
     a.hp=0
     launch(a,a.p,"FRAG",85)
@@ -1031,7 +1073,6 @@ func fixed_step(dt):
     launch(a,v.p,"AT",60)
     a.cd=6
    elif a.i==4:
-    if r<13:continue
     launch(a,v.p,"ART",65)
     a.cd=16
    break
@@ -1049,7 +1090,7 @@ func aid_limit(u):
 
 func contact(u):
  if u.pursuit:
-  for enemy in army:
+  for enemy in (posts if u.pursuit<0 else army):
    if enemy.id==u.pursuit and enemy.hp>0 and enemy.seen and enemy.side!=u.side:return enemy
  return null
 
@@ -1057,7 +1098,7 @@ func focus_fire(group,enemy):
  if enemy==null or not enemy.seen or enemy.hp<=0 or enemy.side!=1:return "Choose a spotted enemy"
  var count=0
  for u in group:
-  if u.k=="MED" or (u.k=="SNP" and enemy.tank):continue
+  if u.k=="MED" or (u.k=="SNP" and (enemy.tank or enemy.has("i"))):continue
   order([u],enemy.p)
   u.silent=false
   u.pursuit=enemy.id
@@ -1089,7 +1130,7 @@ func ability(u,action,p):
    if a.team==u.team:a.smoke_at=clock+36
   return "Smoke thrown"
  if action==63 and u.k in ["MG","MTR","RKT","ART"]:
-  if u.k!="MG" and (dist<10 or dist>u.stats.range):return "Choose a point between the range rings"
+  if u.k!="MG" and not in_range(u,p):return "Bombard range %d–%d"%[u.stats.minimum,u.stats.range]
   order([u],u.p)
   u.mark=p
   return "Overwatch set" if u.k=="MG" else "Fire mission set"

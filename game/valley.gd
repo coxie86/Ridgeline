@@ -23,6 +23,32 @@ var motion=preload("res://motion.gd").new()
 var damage=preload("res://damage.gd").new()
 var strategy=0
 var production_tab=0
+var facility=-1
+var queue_page=0
+var construction=false
+
+func inspect_site(index):
+ facility=index
+ queue_page=0
+ selected=[]
+ action=-1
+ construction=false
+ placing=-1
+ production_tab=2 if index==3 else 3 if index==4 else 1 if index in [1,2] else 0
+ if strategy:strategy=10
+
+func site_at(pos,on_map):
+ var best=-1
+ var nearest=10 if on_map else 25
+ for site in sim.supply.yards[0]:
+  if not site.paid:continue
+  var distance=pos.distance_to(hud.map_xy(site.p)) if on_map else min(pos.distance_to(screen(site.p,1.7)),pos.distance_to(screen(site.p)))
+  if not on_map and Rect2(screen(site.p,3)-Vector2(39,11),Vector2(78,22)).has_point(pos):distance=0
+  if distance<nearest:
+   best=site.index
+   nearest=distance
+ return best
+
 var action=-1
 var caster=null
 var placing=-1
@@ -350,6 +376,8 @@ func sync():
    actors[id].queue_free()
    actors.erase(id)
  selected=selected.filter(func(u):return u.hp>0)
+ if selected.size()!=1 or selected[0].k!="ENG":construction=false
+ if action==90 and not selected.has(caster):action=-1
  for e in beams.duplicate():
   if e[2]=="SNP":e[0].material_override.albedo_color=Color(.88,.87,.83,clamp(e[1]-sim.clock,0,1))
   if sim.clock>=e[1]:
@@ -365,6 +393,16 @@ func command(i):
  if i>=10 and sim.victor>=0:return
  action=-1
  caster=null
+ if i==90:
+  construction=not construction
+  return
+ if i in [91,92]:
+  queue_page=max(0,queue_page+(1 if i==92 else -1))
+  return
+ if i in [10,15,50,58,0,1,2,3]:
+  facility=-1
+  construction=false
+  queue_page=0
  if i in [10,15,50,58]:
   stop_camera()
   dragging=false
@@ -378,6 +416,13 @@ func command(i):
     selected=t.members.duplicate()
     placing=-1
     message("Right-click the map to redirect this platoon")
+  return
+ if not strategy and construction and (i in [40,41,42,43,44] or (i>=70 and i<80)):
+  placing=i-30 if i<70 else i-70
+  caster=selected[0]
+  construction=false
+  action=90
+  message("Click terrain to build   /   Right click cancels")
   return
  if i>=70 and i<70+sim.WORKS.size():
   placing=i-70
@@ -415,9 +460,12 @@ func command(i):
   get_tree().change_scene_to_file("res://Setup.tscn")
   return
  if i>=20 and i<20+econ.TYPES.size():
-  message(econ.recruit(0,econ.TYPES[i-20],lane))
+  message(econ.recruit(0,econ.TYPES[i-20],lane,false,facility))
   return
  if i>=80 and i<=83:
+  facility=-1
+  queue_page=0
+  if not strategy:strategy=10
   production_tab=i-80
   placing=-1
   expiry=0
@@ -432,6 +480,7 @@ func command(i):
   if econ.yards[0][i-40].progress>0:
    message("Construction already started")
    return
+  if not strategy:strategy=10
   placing=i-30
   message("Place "+econ.POSTS[i-40]+" on the map")
   return
@@ -463,7 +512,7 @@ func command(i):
   11:econ.auto_build[0]=not econ.auto_build[0]
   12:econ.auto_train[0]=not econ.auto_train[0]
   13:lane=(lane+2)%4-1
-  14:message(econ.cancel(0))
+  14:message(econ.cancel(0,facility))
 var camera_keys={}
 var middle_down=false
 
@@ -479,10 +528,12 @@ func _notification(what):
 func enemy_at(pos):
  var best=null
  var radius=21
- for v in sim.army:
+ for v in sim.army+sim.posts:
   if not v.side or not v.seen or v.hp<=0:continue
+  if v.has("i") and (v.i not in [1,2,3,4] or v.progress<1):continue
   var at_pos=screen(v.p,1)
   var distance=min(pos.distance_to(at_pos),pos.distance_to(at_pos-Vector2(0,15)))
+  if v.has("i"):distance=min(distance,pos.distance_to(screen(v.p,[.5,2.6,7,3.6,4.5][v.i])-Vector2(0,9)))
   if distance<radius:
    radius=distance
    best=v
@@ -503,6 +554,11 @@ func map_order(button):
     placing=-1
     sync()
    return
+  var site=site_at(mouse,true)
+  if site>=0:
+   inspect_site(site)
+   return
+  facility=-1
   for a in sim.points+sim.supply.depots:
    if mouse.distance_to(hud.map_xy(a.p))<14:
     sim.priorities[a.p]=(sim.priorities.get(a.p,1)+1)%5
@@ -524,6 +580,11 @@ func map_order(button):
   if selected.is_empty():
    message("Choose a front or platoon first")
    return
+  var site=site_at(mouse,true)
+  if site>=0:
+   inspect_site(site)
+   return
+  facility=-1
   for a in sim.points+sim.supply.depots:
    if mouse.distance_to(hud.map_xy(a.p))<14:p=a.p
   sim.order(selected,p)
@@ -569,7 +630,10 @@ func _input(e):
    if action>=0:
     action=-1
     expiry=0
-   else:selected=[]
+   else:
+    selected=[]
+    facility=-1
+    construction=false
    dragging=false
   if e.keycode==KEY_F11:
    var win=get_window()
@@ -587,7 +651,13 @@ func _input(e):
     return
   if mouse.y<72 or mouse.y>705:return
   if action>=0:
-   if action==60:message(sim.focus_fire(selected,enemy_at(mouse)))
+   if action==90:
+    var result=sim.engineer_place(caster,ground(mouse),placing)
+    message(result)
+    if not (result.begins_with("Queued") or result.begins_with("Placed")):return
+    placing=-1
+    sync()
+   elif action==60:message(sim.focus_fire(selected,enemy_at(mouse)))
    elif action==66 and caster!=null:
     var point=ground(mouse)
     var near=22
@@ -601,6 +671,7 @@ func _input(e):
    elif caster!=null and selected.has(caster):message(sim.ability(caster,action,ground(mouse)))
    action=-1
    return
+  if (facility>=0 or construction) and Rect2(980,76,368,622).has_point(mouse):return
   dragging=true
   origin=mouse
  elif e.button_index==MOUSE_BUTTON_LEFT and dragging and not e.pressed:
@@ -618,6 +689,13 @@ func _input(e):
     if d<best:
      choice=[u]
      best=d
+  facility=-1
+  construction=false
+  if rect.size.length()<=6:
+   var site=site_at(mouse,false)
+   if site>=0 and (choice.is_empty() or min(mouse.distance_to(screen(sim.supply.yards[0][site].p,3)),mouse.distance_to(screen(sim.supply.yards[0][site].p,1.7)))<best):
+    inspect_site(site)
+    return
   if not e.shift_pressed:selected=[]
   for u in choice:
    if not selected.has(u):selected.append(u)

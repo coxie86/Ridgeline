@@ -10,7 +10,9 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.17.0
+## Field guide for v0.18.0
+
+Select one engineer and choose **Build** to place structures directly. Select a barracks or vehicle depot to train troops or vehicles and manage that building’s queue. For fire support, red rings show the minimum range and gold rings show the maximum. Right-click a spotted battery or missile pod to focus fire.
 
 Select infantry and click **Dig in** to prepare a position in four seconds. Right-click a garrisonable building with one eligible squad for stronger protection. Use tank guns and AT rockets against armour.
 
