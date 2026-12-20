@@ -116,6 +116,12 @@ func _draw():
   draw_rect(r,col if selected else BG)
   text(p+Vector2(0,3),u.k,11,BG if selected else col,true)
   bar(p+Vector2(-15,7),30,u.hp/100,col)
+  if u.module!="":
+   bar(p+Vector2(-25,-16),50,u.elapsed/b.MODULES[u.module].seconds,GOLD,5)
+  elif u.shield:
+   bar(p+Vector2(-15,-14),30,u.charge/b.SHIELD_HP,Color("53effa"),3)
+   var age=b.clock-u.absorbed
+   if age<.35:draw_circle(pos,game.cam_scale()*(2.6+age),Color(.24,.9,1,.48-age),false,3,true)
   if u.dig>=0:
    var center=p+Vector2(26,0)
    draw_circle(center,11,BG)
@@ -140,7 +146,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.23.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.24.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -166,7 +172,16 @@ func _draw():
   bar(Vector2(21,765),103,u.hp/100,TEAM[0])
   bar(Vector2(132,765),90,u.morale/100,GOLD)
  text(Vector2(21,759),label,18)
- if not game.selected.is_empty():
+ var single=game.selected[0] if game.selected.size()==1 else null
+ var vehicle=single!=null and single.tank
+ if vehicle and single.module!="":
+  var spec=b.MODULES[single.module]
+  var fraction=single.elapsed/spec.seconds
+  text(Vector2(263,741),"%s   /   %d%%   /   %.1fs remaining"%[spec.title,int(fraction*100),spec.seconds-single.elapsed],16,GOLD)
+  bar(Vector2(263,751),530,fraction,GOLD,7)
+  button(95,1182,723,151,"Cancel install")
+  text(Vector2(824,746),"Offline until installation completes" if b.workshop_zone(single) else "Paused until friendly control returns",16,GREY)
+ elif not game.selected.is_empty():
   if game.selected.any(func(v):return v.k!="MED"):button(60,263,723,112,"Target",game.action==60)
   button(4,384,723,102,"F  Auto")
   button(5,495,723,105,"R  Refit")
@@ -198,7 +213,9 @@ func _draw():
    if b.ash.shelter.has(ground.round()):kind="Terrain cover"
    if not b.passable(ground):kind="Blocked"
    cue="%s   /   Elevation %+.1f"%[kind,b.ash.height(ground)]
- if game.selected.size()==1 and game.selected[0].k=="RIF":
+ if vehicle:
+  if single.module=="":vehicle_modules(single,b)
+ elif game.selected.size()==1 and game.selected[0].k=="RIF":
   button(68,1080,723,190,"Manual grenades" if b.reserve_grenades else "Auto grenades",b.reserve_grenades)
   text(Vector2(1276,746),"All rifles",14,GREY)
  else:
@@ -242,9 +259,30 @@ func _draw():
   draw_rect(Rect2(450,652,460,35),BG)
   text(Vector2(680,675),msg,14,GOLD,true)
 
+func vehicle_modules(u,b):
+ var x=921
+ for key in ["shield","rail"]:
+  if key=="rail" and u.k!="HT":continue
+  var spec=b.MODULES[key]
+  var enabled=u[key]
+  if enabled:
+   var status="Railgun fitted"
+   if key=="shield":
+    var wait=maxi(0,ceili(6-b.clock+u.absorbed))
+    status="Shield %d / 60"%ceili(u.charge)
+    if wait:status+="   + in %ds"%wait
+    bar(Vector2(x,754),195,u.charge/b.SHIELD_HP,Color("53effa"),4)
+   text(Vector2(x+96,743),status,14,TEAM[0],true)
+  else:
+   button(93 if key=="shield" else 94,x,715,195,"%s   •   %ds"%[spec.title,spec.seconds])
+   var cost="%d MAT   %d EN"%[spec.cost.y,spec.cost.z]
+   var ready=b.workshop_zone(u) and b.supply.afford(u.side,spec.cost)
+   text(Vector2(x+97,765),cost if b.workshop_zone(u) else "Needs friendly sector / HQ",12,GREY if ready else GOLD,true)
+  x+=211
+
 func unit_stats(u,b):
  var stats=u.stats
- var people="Vehicle" if u.tank else "%d / %d troops"%[ceili(u.hp*stats.troops/100),stats.troops]
+ var people="Railgun" if u.rail else "Vehicle" if u.tank else "%d / %d troops"%[ceili(u.hp*stats.troops/100),stats.troops]
  var reach="%d–%d"%[stats.get("minimum",0),stats.range]
  var reload=stats.reload*(.85 if u.tank and b.supply.unlocked[u.side].has(3) else 1.0)
  var weapon="Damage %.1f    Range %s    Reload %.2fs"%[stats.damage,reach,reload]
@@ -716,7 +754,7 @@ func weapon_effects():
    game.damage.cloud(self,center,scale_px*(.49+age*.89),Color(.78,.68,.51,.38*(1-age/1.5)),int(puff.time*10))
  for f in game.motion.flashes:
   var age=now-f.time
-  var heavy=f.gun in ["HT","LT","ART","MTR","AT"]
+  var heavy=f.gun in ["HT","LT","ART","MTR","AT","RAIL"]
   var pos=game.cam.unproject_position(f.p)
   var size=clampf(scale_px*(.38 if heavy else .14),2.2,19)
   if age<.13:

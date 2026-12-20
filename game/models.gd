@@ -523,3 +523,16 @@ func foliage():
  img.generate_mipmaps()
  leaf_texture=ImageTexture.create_from_image(img)
  return leaf_texture
+
+func rail_turret(turret):
+ for child in turret.get_children():
+  child.visible=false
+ box(-.28,1.49,0,2.5,.61,1.64,"404e52")
+ box(-.44,1.82,0,1.84,.1,1.32,"637373")
+ for d in [-1,1]:
+  box(2.42,1.48,d*.18,3.66,.24,.17,"293439")
+  box(2.48,1.61,d*.155,3.4,.04,.06,"82e8ff")
+  for j in 5:
+   box(.92+j*.25,1.48,d*.27,.15,.45,.21,"718082")
+   box(-1.14+j*.226,1.59,d*.86,.105,.14,.052,"62c8dc")
+ flush(turret)

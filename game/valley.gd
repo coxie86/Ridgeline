@@ -178,17 +178,17 @@ func trace(a,b,gun,source=null):
   effects.append([a,sim.clock])
   audio.play("wreck",focus.distance_to(world(a)))
   return
- audio.play(gun,focus.distance_to(world(a)))
+ audio.play("HT" if gun=="RAIL" else gun,focus.distance_to(world(a)))
  if gun in ["AT","MTR"]:return
  var n=MeshInstance3D.new()
  var shape=BoxMesh.new()
- var thick=.053 if gun in ["HT","LT","SNP"] else .021
- var start=world(a,(1.48 if gun in ["LT","HT","IFV"] else .85)+(.26 if not sim.ash and sim.surface(a)>0 else 0))
+ var thick=.11 if gun=="RAIL" else .053 if gun in ["HT","LT","SNP"] else .021
+ var start=world(a,(1.48 if gun in ["LT","HT","IFV","RAIL"] else .85)+(.26 if not sim.ash and sim.surface(a)>0 else 0))
  var finish=world(b,1.0+(.26 if not sim.ash and sim.surface(b)>0 else 0))
  if source!=null and actors.has(source.get("id",-1)):
   var actor=actors[source.id]
-  if gun in ["HT","LT","IFV"]:
-   var length=2.22 if gun=="IFV" else 3.27
+  if gun in ["HT","LT","IFV","RAIL"]:
+   var length=4.25 if gun=="RAIL" else 2.22 if gun=="IFV" else 3.27
    # The simulation may have traversed further since the last rendered frame.
    var dir=Vector2.from_angle(source.bearing)*length*actor.scale.x
    start=Vector3(a.x+dir.x,ground_level(a)+1.48*actor.scale.x,a.y+dir.y)
@@ -206,7 +206,7 @@ func trace(a,b,gun,source=null):
  n.mesh=shape
  var mat=StandardMaterial3D.new()
  mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
- mat.albedo_color=Color("ffca55" if gun=="MG" else "fff6b7")
+ mat.albedo_color=Color("69edff" if gun=="RAIL" else "ffca55" if gun=="MG" else "fff6b7")
  if gun=="SNP":mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
  n.material_override=mat
  add_child(n)
@@ -370,6 +370,9 @@ func sync():
    add_child(actors[u.id])
   var a=actors[u.id]
   a.visible=not fog or not u.side or u.seen
+  if u.rail and not a.has_meta("rail"):
+   kit.rail_turret(a.get_node("Turret"))
+   a.set_meta("rail",true)
   motion.pose(self,u,a)
   sync_deployment(u,a)
   if not a.visible:a.remove_meta("posed")
@@ -400,6 +403,12 @@ func command(i):
  if i>=10 and sim.victor>=0:return
  action=-1
  caster=null
+ if i==95:
+  if selected.size()==1 and selected[0].side==0:message(sim.cancel_install(selected[0]))
+  return
+ if i in [93,94]:
+  if selected.size()==1 and selected[0].side==0:message(sim.install(selected[0],"shield" if i==93 else "rail"))
+  return
  if i==90:
   construction=not construction
   return
@@ -461,7 +470,7 @@ func command(i):
  if i==65:
   for u in selected:
    sim.order([u],u.p)
-   u.hold=true
+   if u.module=="":u.hold=true
   message("Hold position")
   return
  if i==49 and sim.clock==0:
@@ -500,7 +509,8 @@ func command(i):
    sim.order(selected,null)
    message("Automatic assignments restored")
   5:
-   for u in selected:u.retreat=true
+   for u in selected:
+    if u.module=="":u.retreat=true
    message("Returning to HQ for refit")
   6:
    paused=not paused

@@ -10,7 +10,13 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.23.0
+## Field guide for v0.24.0
+
+Select one vehicle in an uncontested friendly sector or within 38 map units of HQ. Choose a module on the right of the bottom bar. Only that vehicle changes. During installation it cannot move, fire, spot or use its shield. Losing the sector pauses progress. Cancel to recover unused materiel and energy. The vehicle holds position afterward. Press F to resume automatic orders.
+
+Energy shield (all vehicles) • 140 MAT, 160 EN, 16 seconds. Absorbs 60 points of incoming damage after armour. Excess hits the hull. Recharge begins six seconds after the last absorption and restores six points per second.
+
+Railgun (heavy tanks) • 260 MAT, 180 EN, 24 seconds. Replaces the cannon with an armour-piercing weapon delivering 68 damage at up to 30 range every 5.5 seconds before research bonuses. The roof MG stays independent. Both modules can be fitted to one tank.
 
 Squads keep individual footing on turns and route around traffic. Routine automatic orders briefly favour the current destination. Direct orders and urgent actions override that preference.
 

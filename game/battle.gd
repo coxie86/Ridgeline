@@ -129,13 +129,91 @@ func spawn(s,i,k,slot):
  u.merge({"sup":0.0,"frag":0.0,"smoke_at":0.0,"reveal":0.0,"seen":false,"team":0,"sight":28.0 if k=="SNP" else (21.0 if u.tank else 16.0)})
  u.merge({"repair":0,"silent":false,"pursuit":0,"hold":false,"rescue":null,"path":[],"route_to":null,"mark":null,"casualties":0,"focus":null,"pack":0.0,"deployed":false})
  if not u.tank and k!="SNP" and supply.unlocked[s].has(1):u.sight+=4
+ u.merge({"module":"","elapsed":0.0,"shield":false,"rail":false,"charge":0.0,"absorbed":-100.0})
  army.append(u)
  enlist(u)
  return u
 
+const MODULES={
+ "shield":{"title":"Energy shield","cost":Vector3(0,140,160),"seconds":16.0},
+ "rail":{"title":"Railgun","cost":Vector3(0,260,180),"seconds":24.0}
+}
+const SHIELD_HP=60.0
+
+func workshop_zone(u):
+ # Same nearest-point partition as the strategic map, plus the HQ perimeter.
+ if u.p.distance_to(bases[u.side].p)<=38:return true
+ var nearest=null
+ var distance=INF
+ for site in points:
+  var d=u.p.distance_squared_to(site.p)
+  if d<distance:
+   distance=d
+   nearest=site
+ return nearest!=null and nearest.owner==u.side and not nearest.busy
+
+func install(u,key):
+ if not MODULES.has(key) or not u.tank or u.hp<=0 or not army.has(u):return "Select a live vehicle"
+ if key=="rail" and u.k!="HT":return "Heavy tanks only"
+ if u.module!="":return "Installation in progress"
+ if u[key]:return "Already installed"
+ if u.retreat:return "Finish retreat first"
+ if not workshop_zone(u):return "Move to an uncontested friendly sector or within 38 of HQ"
+ var spec=MODULES[key]
+ if not supply.afford(u.side,spec.cost):return supply.shortage(u.side,spec.cost)
+ supply.stock[u.side]-=spec.cost
+ order([u],u.p)
+ u.module=key
+ u.elapsed=0.0
+ u.task="Offline"
+ u.moving=false
+ u.pace=0.0
+ u.focus=null
+ return spec.title+" installation started"
+
+func cancel_install(u):
+ if u.module=="" or u.hp<=0:return "No installation"
+ var spec=MODULES[u.module]
+ var refund=(spec.cost*(1-u.elapsed/spec.seconds)).floor()
+ supply.stock[u.side]+=refund
+ u.module=""
+ u.task="Hold"
+ u.hold=true
+ return "Cancelled • refunded %d MAT and %d EN"%[refund.y,refund.z]
+
+func service(u,dt):
+ if u.module=="":
+  if u.shield and clock-u.absorbed>=6:
+   u.charge=minf(SHIELD_HP,u.charge+dt*6)
+  return false
+ if not workshop_zone(u):
+  u.task="Offline • paused"
+  return true
+ u.task="Offline"
+ u.elapsed+=dt
+ if u.elapsed+.00001>=MODULES[u.module].seconds:
+  u[u.module]=true
+  if u.module=="shield":u.charge=SHIELD_HP
+  else:
+   u.stats=u.stats.duplicate()
+   u.stats.merge({"range":30,"damage":68,"reload":5.5},true)
+   u.cd=0
+  u.module=""
+  u.task="Hold"
+  u.hold=true
+ return true
+
+func absorb(u,damage):
+ if not u.get("shield",false) or u.module!="" or u.charge<=0:return damage
+ var blocked_damage=minf(damage,u.charge)
+ u.charge-=blocked_damage
+ u.absorbed=clock
+ return damage-blocked_damage
+
 func order(group,dest):
  var i=0
  for u in group:
+  if u.module!="":continue
   u.wall=-1
   u.work=0
   u.mark=null
@@ -300,6 +378,7 @@ func resistance(t,weapon):
  if not t.tank:return 1.0
  var plate=t.stats.armor
  match weapon:
+  "RAIL":return 1.0
   "HT","LT","AT":return clampf(.65+.45*plate,.85,1.15)
   "IFV":return min(1.0,.55*plate)
   "MTR","ART":return min(.85,.42*plate)
@@ -311,9 +390,11 @@ func in_range(u,p):
  return distance>=u.stats.get("minimum",0) and distance<=u.stats.range
 
 func fire(u,t,secondary=false):
+ if u.get("module","")!="":return
  if not secondary and u.stats.has("minimum") and not in_range(u,t.p):return
  var smg=secondary and u.k=="AT"
  var gun="SMG" if smg else "MG" if secondary else u.k
+ if not secondary and u.get("rail",false):gun="RAIL"
  var bonus=position_bonus(u)
  if not secondary and u.has("id"):u.fired=clock
  var power=1.5 if secondary else u.stats.damage
@@ -362,8 +443,10 @@ func fire(u,t,secondary=false):
  var dmg=power*protection(u.p,t)*(.7 if position_bonus(t)==1 else 1.0)*supply.damage_scale(t)
  if t.k=="HVI":dmg*=t.stats.armor
  if t.wall>=0 and t.covered:walls[t.wall].hp-=power*.28
- if t.tank:dmg*=resistance(t,gun)
- elif gun in ["LT","HT"]:dmg*=0.53
+ if t.tank:
+  dmg=absorb(t,dmg*resistance(t,gun))
+  if dmg<=0:return
+ elif gun in ["LT","HT","RAIL"]:dmg*=0.53
  hit_unit(t,dmg,u.get("record"))
  t.morale-=dmg*(0.45 if t.tank else (1.65 if t.k=="ENG" else 1.12))+(1.1 if gun=="MG" and not t.tank else 0)
  t.incoming=2.2
@@ -372,6 +455,7 @@ func fire(u,t,secondary=false):
   t.morale=max(0,t.morale-dmg*.24*(0.5 if t.covered else 1.0))
 
 func think(u,dt):
+ if u.tank and service(u,dt):return
  if not u.moving:u.pace=0.0
  u.pack=max(0,u.pack-dt)
  if u.wall>=0 and walls[u.wall].hp<=0:
@@ -865,7 +949,7 @@ func visible_at(p,s=0,limit=100):
  var h=bases[s].p
  if p.distance_squared_to(h)<min(12,limit)**2 and not blocked(h,p):return true
  for u in army:
-  if u.side!=s or u.hp<=0 or u.retreat:continue
+  if u.side!=s or u.hp<=0 or u.retreat or u.module!="":continue
   if u.p.distance_squared_to(p)<min(limit,u.sight)**2 and not blocked(u.p,p):return true
  return false
 
@@ -968,7 +1052,9 @@ func resolve():
    if v.k=="HVI":dmg*=v.stats.armor
    dmg*=[1.0,.75,.52][position_bonus(v)]
    if entrenched(v):dmg*=.65
-   if v.tank:dmg*=resistance(v,r.k)
+   if v.tank:
+    dmg=absorb(v,dmg*resistance(v,r.k))
+    if dmg<=0:continue
    hit_unit(v,dmg,r.get("source"))
    v.morale-=f*(7 if v.tank else 40)
    v.sup=min(100,v.sup+f*(0 if v.tank else 50))
@@ -1255,7 +1341,7 @@ func focus_fire(group,enemy):
  if enemy==null or not enemy.seen or enemy.hp<=0 or enemy.side!=1:return "Choose a spotted enemy"
  var count=0
  for u in group:
-  if u.k=="MED" or (u.k=="SNP" and (enemy.tank or enemy.has("i"))):continue
+  if u.module!="" or u.k=="MED" or (u.k=="SNP" and (enemy.tank or enemy.has("i"))):continue
   order([u],enemy.p)
   u.silent=false
   u.pursuit=enemy.id
@@ -1269,6 +1355,7 @@ func deployment_action(group):
  return "Deploy"
 
 func ability(u,action,p):
+ if u.module!="":return "Offline for installation"
  if action==69 and u.dig>=0:
   order([u],null)
   u.task="Auto"
