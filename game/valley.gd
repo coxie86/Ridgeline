@@ -61,8 +61,8 @@ static var start_explored=false
 var fog=start_fog
 var explore=not start_explored
 var shroud
-var explored=Image.create(352,432,false,Image.FORMAT_RGBA8)
-var mask=Image.create(352,432,false,Image.FORMAT_RGBA8)
+var explored=Image.create(504,560,false,Image.FORMAT_RGBA8)
+var mask=Image.create(504,560,false,Image.FORMAT_RGBA8)
 var mist
 var last_spot=-1.0
 var effects=[]
@@ -236,7 +236,7 @@ func _ready():
  sun.directional_shadow_blend_splits=true
  sun.shadow_normal_bias=.55
  sun.shadow_bias=.04
- sun.directional_shadow_max_distance=660
+ sun.directional_shadow_max_distance=850
  sun.light_energy=1.15
  sun.light_color=Color("ffe6c2")
  add_child(sun)
@@ -276,7 +276,7 @@ func reset_camera():
  focus=Vector3.ZERO
  pitch=.86
  yaw=.33
- cam.size=404
+ cam.size=552
  aim()
 # Camera deltas are horizontal vectors, never terrain sample positions.
 func pan(delta):
@@ -291,15 +291,15 @@ func plane_point(p):
 
 func aim():
  focus.y=0.0
- focus.x=clampf(focus.x,-152,152)
- focus.z=clampf(focus.z,-192,192)
+ focus.x=clampf(focus.x,-228,228)
+ focus.z=clampf(focus.z,-256,256)
  cam.position=focus+Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*390
  cam.look_at(focus)
 func survey(center,r):
- for y in range(max(0,int(center.y+216-r)),min(432,ceili(center.y+216+r))):
-  var delta=y-215.5-center.y
+ for y in range(max(0,int(center.y+280-r)),min(560,ceili(center.y+280+r))):
+  var delta=y-279.5-center.y
   var width=sqrt(max(0,r*r-delta*delta))
-  var zone=Rect2i(roundi(center.x+176-width),y,roundi(width*2),1).intersection(Rect2i(0,0,352,432))
+  var zone=Rect2i(roundi(center.x+252-width),y,roundi(width*2),1).intersection(Rect2i(0,0,504,560))
   if zone.size.x<=0:continue
   explored.fill_rect(zone,Color.TRANSPARENT)
   mask.fill_rect(zone,Color.TRANSPARENT)
@@ -633,6 +633,12 @@ func _input(e):
    pan(plane_point(mouse-e.relative)-plane_point(mouse))
  if not e is InputEventMouseButton:return
  mouse=e.position
+ if facility<0 and not construction and not dragging and hud.MINI.has_point(mouse):
+  if e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
+   var dest=hud.mini_world(mouse)
+   focus=Vector3(dest.x,0,dest.y)
+   aim()
+  return
  if e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
   for i in hud.buttons:
    if hud.buttons[i].has_point(mouse):
@@ -726,7 +732,7 @@ func _input(e):
   message("Attack move  /  %d squads"%selected.size())
  elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP]:
   var point=plane_point(mouse)
-  cam.size=clampf(cam.size*(.84 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.19),13,480)
+  cam.size=clampf(cam.size*(.84 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.19),13,660)
   pan(point-plane_point(mouse))
 func axis(a,b):
  return float(camera_keys.has(a))-float(camera_keys.has(b))

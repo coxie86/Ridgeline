@@ -17,9 +17,9 @@ func run():
    assert(view.fog==fog and view.explore!=revealed)
    var red=view.sim.army.filter(func(a):return a.side==1)[0]
    assert(view.actors[red.id].visible!=fog)
-   assert(view.explored.get_pixel(176,216).a>.8)
+   assert(view.explored.get_pixel(252,280).a>.8)
    view.survey(Vector2.ZERO,4)
-   assert(view.explored.get_pixel(176,216).a==0)
+   assert(view.explored.get_pixel(252,280).a==0)
    view.free()
  print("PASS independent setup switches and scouting memory")
  menu.action(0)

@@ -34,8 +34,8 @@ func _draw():
   strategic(b)
   return
  if game.fog or game.explore:
-  var corner=game.screen(Vector2(-176,-216))
-  draw_set_transform_matrix(Transform2D(game.screen(Vector2(-175,-216))-corner,game.screen(Vector2(-176,-215))-corner,corner))
+  var corner=game.screen(Vector2(-252,-280))
+  draw_set_transform_matrix(Transform2D(game.screen(Vector2(-251,-280))-corner,game.screen(Vector2(-252,-279))-corner,corner))
   if game.fog:draw_texture(game.mist,Vector2.ZERO)
   if game.explore:draw_texture(game.shroud,Vector2.ZERO)
   draw_set_transform_matrix(Transform2D.IDENTITY)
@@ -129,7 +129,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.19.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.20.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -143,10 +143,12 @@ func _draw():
  casualty_markers(b)
  button(6,1233,17,107,"Deploy" if b.clock==0 else ("Resume" if game.paused else "Pause"),game.paused)
  draw_rect(Rect2(0,706,1360,94),BG)
- text(Vector2(21,732),"BLUE COMMAND",13,TEAM[0])
+ if game.selected.size()!=1:text(Vector2(21,732),"BLUE COMMAND",13,TEAM[0])
  var label="%d selected"%game.selected.size()
  if game.selected.size()==1:
   var u=game.selected[0]
+  text(Vector2(21,731),"HP %d / 100"%ceili(u.hp),14,TEAM[0])
+  text(Vector2(132,731),"Morale %d"%clampi(ceili(u.morale),0,100),14,GOLD)
   label="%s %02d   /   %s"%[u.k,u.id,"Silent" if u.silent else u.task]
   if b.position_bonus(u)==2:label=u.k+"   Garrisoned"
   elif u.dig>=0:label=u.k+("   Dug in" if u.dig>=4 else "   Dig %.1fs"%(4-u.dig))
@@ -177,7 +179,7 @@ func _draw():
  var cue="Left click or drag to select"
  if b.ash:
   var ground=game.ground(game.mouse)
-  if abs(ground.x)<152 and abs(ground.y)<192:
+  if abs(ground.x)<228 and abs(ground.y)<256:
    var kind="Ash"
    if b.ash.roads.has(ground.round()):kind="Road"
    if b.ash.shelter.has(ground.round()):kind="Terrain cover"
@@ -189,12 +191,15 @@ func _draw():
  else:
   text(Vector2(1080,735),cue,14)
   text(Vector2(1080,755),"Right click an enemy to focus fire",14,GREY)
- text(Vector2(22,786),"WASD   Pan      •      Wheel   Zoom      •      Q / E   Rotate      •      T / G   Tilt      •      Space   Pause      •      Shift   Add      •      Esc   Clear      •      N   Setup      •      M   Sound      •      F11   Fullscreen",13,GREY)
+ if game.selected.size()==1:
+  unit_stats(game.selected[0],b)
+ else:text(Vector2(22,786),"WASD   Pan      •      Wheel   Zoom      •      Q / E   Rotate      •      T / G   Tilt      •      Space   Pause      •      Shift   Add      •      Esc   Clear      •      N   Setup      •      M   Sound      •      F11   Fullscreen",13,GREY)
  if b.victor<0:
   var e=b.supply
   text(Vector2(200,64),"MP %d   MAT %d   EN %d"%[e.stock[0].x,e.stock[0].y,e.stock[0].z],11,GOLD)
   button(10,195,16,148,"B   Strategy")
   if b.clock==0:button(49,20,84,150,"Match setup")
+ if game.facility<0 and not game.construction:draw_mini(b)
  if game.action==90:
   var point=game.ground(game.mouse)
   var tint=GOLD if b.site_error(point,game.placing)=="" else TEAM[1]
@@ -223,6 +228,71 @@ func _draw():
   var msg=game.notice if game.age<game.expiry or game.action>=0 else ("SPACE   /   Deploy forces    •    Squads advance automatically" if b.clock==0 else "PAUSED   /   Give orders, then press Space")
   draw_rect(Rect2(450,652,460,35),BG)
   text(Vector2(680,675),msg,14,GOLD,true)
+
+func unit_stats(u,b):
+ var stats=u.stats
+ var people="Vehicle" if u.tank else "%d / %d troops"%[ceili(u.hp*stats.troops/100),stats.troops]
+ var reach="%d–%d"%[stats.get("minimum",0),stats.range]
+ var reload=stats.reload*(.85 if u.tank and b.supply.unlocked[u.side].has(3) else 1.0)
+ var weapon="Damage %.1f    Range %s    Reload %.2fs"%[stats.damage,reach,reload]
+ if u.k=="MED":weapon="Stabilise %ds    •    "%(2 if b.supply.unlocked[u.side].has(2) else 3)+("Carrying" if u.patient!=null else "Rescue ready")
+ text(Vector2(21,788),people,14,WHITE)
+ text(Vector2(145,788),"Kills  %d"%u.record.kills,14,GOLD)
+ text(Vector2(263,788),"Dealt %.1f    Taken %.1f"%[u.record.dealt,u.record.taken],14,TEAM[0])
+ text(Vector2(530,788),weapon,14,WHITE)
+ text(Vector2(944,788),"Speed %.1f    Sight %.0f    Suppression %d%%"%[stats.speed,u.sight,u.sup],14,GREY)
+
+const MINI=Rect2(1172,501,171,192)
+const MINI_SCALE=.375
+func mini_xy(p):
+ return MINI.get_center()+p*MINI_SCALE
+
+func mini_world(pos):
+ return (pos-MINI.get_center())/MINI_SCALE
+
+func draw_mini(b):
+ draw_rect(MINI.grow(5),BG)
+ draw_rect(MINI,Color("654e41" if b.ash else "364c3d"))
+ if b.ash:
+  for pit in b.ash.PITS:
+   draw_circle(mini_xy(b.ash.pos(pit)),pit[2]*MINI_SCALE/13.5,Color("40302a"))
+  for road in b.ash.ROADS:
+   for i in range(1,road.size()):
+    var a=mini_xy(b.ash.pos(road[i-1])).clamp(MINI.position,MINI.end)
+    var z=mini_xy(b.ash.pos(road[i])).clamp(MINI.position,MINI.end)
+    draw_line(a,z,Color("ae9377"),1,true)
+ else:
+  draw_rect(Rect2(MINI.get_center().x-2,MINI.position.y,4,MINI.size.y),Color("47829c"))
+  for y in b.CROSSINGS:draw_line(mini_xy(Vector2(-228,y)),mini_xy(Vector2(228,y)),Color("b0a481"),1.4)
+  for d in [-1,1]:draw_line(mini_xy(Vector2(180*d,-200)),mini_xy(Vector2(180*d,200)),Color("998c68"),1)
+ if game.fog:draw_texture_rect_region(game.mist,MINI,Rect2(24,24,456,512),Color(1,1,1,.67))
+ if game.explore:draw_texture_rect_region(game.shroud,MINI,Rect2(24,24,456,512))
+ for site in b.supply.depots:
+  draw_rect(Rect2(mini_xy(site.p)-Vector2.ONE*2,Vector2.ONE*4),TEAM[site.owner if site.owner>=0 else 2])
+ for site in b.points:
+  var p=mini_xy(site.p)
+  draw_circle(p,5,BG)
+  draw_circle(p,4,TEAM[site.owner if site.owner>=0 else 2],false,1.8,true)
+  if site.busy:draw_circle(p,6,WHITE,false,1,true)
+ for base in b.bases:
+  var p=mini_xy(base.p)
+  draw_rect(Rect2(p-Vector2.ONE*4,Vector2.ONE*8),TEAM[base.side])
+  draw_rect(Rect2(p-Vector2.ONE*2,Vector2.ONE*4),BG)
+ for u in b.army:
+  if u.hp<=0 or (u.side and game.fog and not u.seen):continue
+  var p=mini_xy(u.p)
+  if game.selected.has(u):draw_circle(p,3.8,WHITE,false,1,true)
+  draw_circle(p,2.1 if u.tank else 1.45,TEAM[u.side])
+ var corners=PackedVector2Array()
+ for pos in [Vector2(0,69),Vector2(1360,69),Vector2(1360,706),Vector2(0,706)]:
+  corners.append(mini_xy(game.plane_point(pos)))
+ var bounds=PackedVector2Array([MINI.position,Vector2(MINI.end.x,MINI.position.y),MINI.end,Vector2(MINI.position.x,MINI.end.y)])
+ for poly in Geometry2D.intersect_polygons(corners,bounds):
+  draw_colored_polygon(poly,Color("ffffff12"))
+  poly.append(poly[0])
+  draw_polyline(poly,Color("ffffffcc"),1.2,true)
+ draw_rect(MINI,Color("93aaae"),false,1)
+ draw_circle(mini_xy(Vector2(game.focus.x,game.focus.z)),2,WHITE)
 
 func panel(e):
  draw_rect(Rect2(980,76,368,622),BG)
@@ -430,16 +500,17 @@ func roster_panel(b):
  button(18,994,636,152,"Fog "+("ON" if game.fog else "OFF"),game.fog)
  button(19,1155,636,177,"Explored map "+("OFF" if game.explore else "ON"),not game.explore)
 
+const MAP_SCALE=Vector2(2,1.125)
 const MAP=Rect2(31,112,912,576)
 const PRIORITY=["Low","Normal","High","Critical","Absolute"]
 func map_xy(p):
- return MAP.get_center()+p*Vector2(3,1.5)
+ return MAP.get_center()+p*MAP_SCALE
 func map_point(pos):
- return (pos-MAP.get_center())/Vector2(3,1.5)
+ return (pos-MAP.get_center())/MAP_SCALE
 
 func map_ring(center,r,color):
  var line=PackedVector2Array()
- for i in 49:line.append(center+Vector2.from_angle(i*TAU/48)*Vector2(3,1.5)*r)
+ for i in 49:line.append(center+Vector2.from_angle(i*TAU/48)*MAP_SCALE*r)
  draw_polyline(line,color,1.5,true)
 
 func strategic(b):
@@ -458,7 +529,7 @@ func strategic(b):
  draw_rect(MAP,Color("604a3e" if b.ash else "304a3e"))
  if b.ash:
   for pit in b.ash.PITS:
-   draw_circle(map_xy(b.ash.pos(pit)),pit[2]/4.5,Color("392f2d"))
+   draw_circle(map_xy(b.ash.pos(pit)),pit[2]/7.0,Color("392f2d"))
   for line in b.ash.ROADS:
    for i in range(1,line.size()):
     var start=map_xy(b.ash.pos(line[i-1])).clamp(MAP.position,MAP.end)
@@ -466,11 +537,11 @@ func strategic(b):
     draw_line(start,end,Color("ae927a"),4,true)
   for rock in b.ash.rocks:draw_circle(map_xy(rock),6,Color("312d29"))
  else:
-  draw_rect(Rect2(474,112,26,576),Color("377895"))
+  draw_rect(Rect2(479,112,16,576),Color("377895"))
   for y in b.CROSSINGS:
-   draw_line(map_xy(Vector2(-152,y)),map_xy(Vector2(152,y)),Color("ac9775"),7)
+   draw_line(map_xy(Vector2(-228,y)),map_xy(Vector2(228,y)),Color("ac9775"),7)
    draw_line(map_xy(Vector2(-5,y)),map_xy(Vector2(5,y)),WHITE,9)
-  for d in [-1,1]:draw_line(map_xy(Vector2(d*120,-150)),map_xy(Vector2(d*120,150)),Color("ac9775"),4)
+  for d in [-1,1]:draw_line(map_xy(Vector2(d*180,-200)),map_xy(Vector2(d*180,200)),Color("ac9775"),4)
  for i in 19:
   var x=31+48*i
   draw_line(Vector2(x,112),Vector2(x,688),Color("dee8ef14"))
@@ -478,8 +549,8 @@ func strategic(b):
   var y=112+48*i
   draw_line(Vector2(31,y),Vector2(943,y),Color("dee8ef14"))
  if game.fog:
-  draw_texture_rect_region(game.mist,MAP,Rect2(24,24,304,384),Color(1,1,1,.72))
- if game.explore:draw_texture_rect_region(game.shroud,MAP,Rect2(24,24,304,384))
+  draw_texture_rect_region(game.mist,MAP,Rect2(24,24,456,512),Color(1,1,1,.72))
+ if game.explore:draw_texture_rect_region(game.shroud,MAP,Rect2(24,24,456,512))
  draw_territory(b)
  for a in b.bases:
   var p=map_xy(a.p)
@@ -564,7 +635,7 @@ func prepare_sectors(points):
    if other.p==site.p:continue
    var normal=map_xy(other.p)-origin
    var midpoint=origin+normal*.5
-   normal.y*=4
+   normal.y*=pow(MAP_SCALE.x/MAP_SCALE.y,2)
    var clipped=PackedVector2Array()
    for i in poly.size():
     var a=poly[i]
@@ -654,13 +725,14 @@ func weapon_effects():
    draw_circle(center,maxf(1.2,radius),Color(.8,.79,.75,alpha))
 
 func casualty_label(w):
- if w.stable or w.side or not game.selected.any(func(u):return u.side==0 and u.k=="MED" and u.hp>0):return "+"
+ if w.side:return ""
+ if w.stable or not game.selected.any(func(u):return u.side==0 and u.k=="MED" and u.hp>0):return "+"
  return "+%ds"%ceili(w.left)
 
 func casualty_markers(b):
  var used=[]
  for w in b.wounded:
-  if w.side and game.fog:continue
+  if w.side:continue
   if w.get("carrier",0):continue
   var origin=game.screen(w.get("body",w.p),.35)
   if not Rect2(-30,0,1420,800).has_point(origin):continue

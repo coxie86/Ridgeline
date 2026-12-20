@@ -26,10 +26,10 @@ func _init(config,forces):
  army=forces
  for s in 2:
   var d=s*2-1
-  for z in [-50,50]:
-   depots.append({"p":Vector2(d*72,z),"owner":-1,"cap":0.0,"busy":false,"depot":true})
+  for z in [-67,67]:
+   depots.append({"p":Vector2(d*108,z),"owner":-1,"cap":0.0,"busy":false,"depot":true})
   for i in POSTS.size():
-   yards[s].append({"p":Vector2(d*[144,130,144,130,140][i],[-8,8,8,-9,17][i]),"index":i,"progress":0.0,"paid":false,"worker":-1,"side":s})
+   yards[s].append({"p":Vector2(d*[214,200,214,200,210][i],[-8,8,8,-9,17][i]),"index":i,"progress":0.0,"paid":false,"worker":-1,"side":s})
 
 # Components are manpower, materiel and energy, in HUD order.
 func split(amount,category="works"):

@@ -104,7 +104,7 @@ func run():
  assert(g.hud.buttons.has(77))
  g.command(77)
  assert(g.action==90)
- click(g,g.screen(Vector2(-134,14)))
+ click(g,g.screen(Vector2(-204,14)))
  assert(b.posts.back().worker==eng.id and b.posts.back().i==7)
  print("PASS engineer placement and assignment")
  await create_timer(1.4).timeout

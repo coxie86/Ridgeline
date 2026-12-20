@@ -10,9 +10,9 @@ var roads={}
 var shelter={}
 var rocks=[]
 func pos(a):
- return Vector2(a[0]/40.0-54,a[1]/43.3333-36)*3.0
+ return Vector2(a[0]/40.0-54,a[1]/43.3333-36)*Vector2(4.5,4.0)
 func _init():
- grid.region=Rect2i(-152,-192,305,385)
+ grid.region=Rect2i(-228,-256,457,513)
  grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
  grid.update()
  for line in ROADS:
@@ -22,19 +22,21 @@ func _init():
    for j in 240:
     var p=a.lerp(b,j/240.0).round()
     for v in [Vector2.ZERO,Vector2.UP,Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT]:roads[p+v]=true
- for x in range(-165,166):
-  for y in range(-205,206):
+ var centers=PITS.map(func(pit):return pos(pit))
+ for x in range(-241,242):
+  for y in range(-269,270):
    var p=Vector2(x,y)
-   var h=(sin(x*.22+y*.14)*1.35+cos(y*.32)*.73+sin(x*.41-y*.24)*.43)*clampf((122-abs(x))*.2,0,1)
-   for pit in PITS:
-    var r=p.distance_to(pos(pit))*13.5/pit[2]
+   var h=(sin(x*.22+y*.14)*1.35+cos(y*.32)*.73+sin(x*.41-y*.24)*.43)*clampf((182-abs(x))*.2,0,1)
+   for i in centers.size():
+    if abs(x-centers[i].x)>33:continue
+    var r=p.distance_to(centers[i])*13.5/PITS[i][2]
     if r>1.45:continue
     h+=max(0,1-abs(r-1)*2.45)*1.36-max(0,1-r*r)*2.2
     if r<.98:shelter[p]=true
    heights[p]=h
    if grid.is_in_bounds(x,y):grid.set_point_weight_scale(Vector2i(p),1 if roads.has(p) else (2 if shelter.has(p) else 1.36))
  for p in [Vector2(-26,-57),Vector2(22,-40),Vector2(6,-45),Vector2(-9,41),Vector2(28,56),Vector2(-31,42),Vector2(-32,-9),Vector2(-16,-15),Vector2(-5,6),Vector2(5,13),Vector2(18,-23),Vector2(15,4),Vector2(34,13),Vector2(-19,20),Vector2(6,-19),Vector2(-11,29),Vector2(31,-12),Vector2(-28,28)]:
-  p=(p*3.0).round()
+  p=(p*Vector2(4.5,4.0)).round()
   rocks.append(p)
   for i in range(-2,3):
    for j in range(-2,3):
@@ -56,7 +58,7 @@ func occluded(a,b):
   if (grid.is_in_boundsv(Vector2i(q)) and grid.is_point_solid(Vector2i(q))) or heights.get(q,0)>lerpf(start,end,t):return true
  return false
 func steer(u,g):
- var dest=Vector2i(g.round().clamp(Vector2(-152,-192),Vector2(152,192)))
+ var dest=Vector2i(g.round().clamp(Vector2(-228,-256),Vector2(228,256)))
  if u.route_to!=dest or (u.path.is_empty() and u.p.distance_to(g)>2):
   u.route_to=dest
   u.path=Array(grid.get_id_path(Vector2i(u.p.round()),dest,true))
@@ -69,8 +71,8 @@ func render(parent,kit):
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
  var rng=RandomNumberGenerator.new()
  rng.seed=724
- for x in range(-162,162):
-  for y in range(-202,202):
+ for x in range(-238,238):
+  for y in range(-266,266):
    var p=Vector2(x,y)
    var c=Color("b18863").lerp(Color("70554a"),clampf(.47+.19*sin(x*.15+sin(y*.18)*2)+.18*cos(x*.063-y*.17)+.12*sin(y*.82+x*.24),0,1))
    if shelter.has(p):c=Color("62504a")
@@ -109,8 +111,8 @@ func render(parent,kit):
    if roads.has(v.round()):continue
    var r=rng.randf_range(.12,.67)
    kit.part(Vector3(v.x,height(v)+.05,v.y),Vector3(r*1.6,r,r),["4f4540","8a6c59","6c5546"][i%3],1,i)
- for i in 11300:
-  var v=Vector2(rng.randf_range(-158,158),rng.randf_range(-200,200))
+ for i in 18600:
+  var v=Vector2(rng.randf_range(-234,234),rng.randf_range(-264,264))
   if roads.has(v.round()):continue
   var size=rng.randf_range(.09,.58)
   kit.box(v.x,height(v),v.y,size,size*.85,size*.63,"564641" if i%3 else "b69872",i*.85)

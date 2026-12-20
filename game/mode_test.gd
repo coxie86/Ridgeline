@@ -4,10 +4,10 @@ func _init():
   for mode in [true,false]:
    var b=load("res://battle.gd").new(crater,2,false,mode)
    var site=b.points[1]
-   assert(b.bases[0].p.distance_to(b.bases[1].p)==280)
+   assert(b.bases[0].p.distance_to(b.bases[1].p)==420)
    var unit=b.army[0]
-   b.order([unit],Vector2(300,200))
-   assert(unit.target==Vector2(152,192))
+   b.order([unit],Vector2(300,300))
+   assert(unit.target==Vector2(228,256))
    unit.p=site.p
    unit.target=site.p
    b.cfg.victory_points=1

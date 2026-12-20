@@ -241,25 +241,25 @@ func unit(u):
  return root
 func landscape(parent,lanes):
  rng.seed=402
- box(0,-2,0,360,3,428,"61684e")
+ box(0,-2,0,512,3,556,"61684e")
  for side in [-1,1]:
-  box(side*92,-1,0,176,2,428,"909b60")
-  box(side*4.16,-.18,0,.68,.27,428,"b4aa78")
- box(0,-.31,0,8,.18,428,"387f91")
+  box(side*130,-1,0,252,2,556,"909b60")
+  box(side*4.16,-.18,0,.68,.27,556,"b4aa78")
+ box(0,-.31,0,8,.18,556,"387f91")
  for i in 240:
-  box(rng.randf_range(-3.7,3.7),-.212,rng.randf_range(-196,196),.06,.01,rng.randf_range(.25,2),"68abb1")
- for i in 6900:
-  var x=rng.randf_range(7,158)*(-1 if i%2 else 1)
-  var z=rng.randf_range(-200,200)
+  box(rng.randf_range(-3.7,3.7),-.212,rng.randf_range(-260,260),.06,.01,rng.randf_range(.25,2),"68abb1")
+ for i in 12000:
+  var x=rng.randf_range(7,234)*(-1 if i%2 else 1)
+  var z=rng.randf_range(-264,264)
   part(Vector3(x,.002,z),Vector3(rng.randf_range(2,6),.005,rng.randf_range(1,4)),["899957","96a266","94a262","8b995e"][i%4],2,rng.randf()*3)
- for i in 14600:
-  var x=rng.randf_range(5,158)*(-1 if i%2 else 1)
-  var z=rng.randf_range(-200,200)
+ for i in 23000:
+  var x=rng.randf_range(5,234)*(-1 if i%2 else 1)
+  var z=rng.randf_range(-264,264)
   box(x,.005,z,rng.randf_range(.3,2),.01,rng.randf_range(.15,.55),["849355","a4a86c","74864f"][i%3],rng.randf())
  for y in lanes:
-  box(0,.03,y,328,.065,4.3,"ac996f")
-  box(0,.07,y,327,.03,3.4,"77796b")
-  for x in range(-162,163,3):box(x,.09,y,1.38,.02,.085,"e1cf9a")
+  box(0,.03,y,480,.065,4.3,"ac996f")
+  box(0,.07,y,479,.03,3.4,"77796b")
+  for x in range(-238,239,3):box(x,.09,y,1.38,.02,.085,"e1cf9a")
   box(0,.13,y,10,.2,5,"464e4e")
   for j in 19:box(j*.51-4.58,.245,y,.47,.04,4.9,"928979")
   for d in [-1,1]:
@@ -267,26 +267,26 @@ func landscape(parent,lanes):
    for x in [-4.6,4.6]:box(x,.68,y+d*2.48,.52,1,.48,INK)
   box(0,2,y-2.67,.1,4,.1,INK)
  for d in [-1,1]:
-  box(120*d,.023,0,3,.04,300,"b29e73")
+  box(180*d,.023,0,3,.04,400,"b29e73")
  for j in 2:
   var d=1-2*j
   for i in 150:
-   var z=rng.randf_range(-202,202)
-   if abs(z)<3 or abs(abs(z)-150)<3 or abs(abs(z)-66)<3:continue
+   var z=rng.randf_range(-266,266)
+   if abs(z)<3 or abs(abs(z)-200)<3 or abs(abs(z)-88)<3:continue
    var p=Vector3(d*rng.randf_range(3.6,4.9),-.03,z)
    part(p,Vector3(.68,.5,.78),["888571","acaa91","666955"][i%3],1,i)
  for i in 90:
   var edge=i%2
-  var x=rng.randf_range(-152,152) if edge else rng.randf_range(166,180)*(-1 if i%4 else 1)
-  var z=rng.randf_range(205,215)*(-1 if i%4==1 else 1) if edge else rng.randf_range(-200,200)
+  var x=rng.randf_range(-228,228) if edge else rng.randf_range(242,256)*(-1 if i%4 else 1)
+  var z=rng.randf_range(269,279)*(-1 if i%4==1 else 1) if edge else rng.randf_range(-264,264)
   var h=rng.randf_range(5,20)
   part(Vector3(x,h*.45,z),Vector3(23,h,21),["576859","667665","4a5e54"][i%3],1,i)
   if h>14:part(Vector3(x,h*.81,z),Vector3(8,h*.31,7),"bdc5b8",1,i)
- for i in 7200:
-  var x=rng.randf_range(-160,160)
-  var z=rng.randf_range(-198,198)
-  if abs(x)<5 or abs(z)<5 or abs(abs(z)-150)<5 or abs(abs(z)-66)<5 or abs(abs(x)-120)<4:continue
-  if abs(z)<196 and abs(x)<154 and sin(x*.38+z*.22)<.68:continue
+ for i in 13500:
+  var x=rng.randf_range(-236,236)
+  var z=rng.randf_range(-262,262)
+  if abs(x)<5 or abs(z)<5 or abs(abs(z)-200)<5 or abs(abs(z)-88)<5 or abs(abs(x)-180)<4:continue
+  if abs(z)<260 and abs(x)<230 and sin(x*.38+z*.22)<.68:continue
   var h=rng.randf_range(1.6,4.4)
   box(x,.43,z,.22,.86,.22,"584334")
   for j in 2:

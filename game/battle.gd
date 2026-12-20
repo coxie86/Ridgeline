@@ -25,9 +25,9 @@ var rounds=[]
 var smoke=[]
 var events={"ART":0,"MTR":0,"FRAG":0,"AT":0,"SMOKE":0,"SNP":0}
 var visibility_due=0.0
-const CROSSINGS=[-150,-66,0,66,150]
+const CROSSINGS=[-200,-88,0,88,200]
 var facilities=[]
-var lanes=[-66.0,0.0,66.0]
+var lanes=[-88.0,0.0,88.0]
 
 var ash
 var wounded=[]
@@ -51,7 +51,7 @@ func _init(crater=false,size=2,quick=false,hq_only=false):
    for signum in [-1,1]:fort(p+Vector2(5,2 if points.size()%2 else -2)*signum,-1)
  for s in 2:
   var d=1-2*s
-  bases.append({"p":Vector2(-140*d,0),"hp":float(cfg.hq_health),"side":s})
+  bases.append({"p":Vector2(-210*d,0),"hp":float(cfg.hq_health),"side":s})
   if size==0:
    for index in 2:
     var yard=supply.yards[s][index]
@@ -66,7 +66,7 @@ func _init(crater=false,size=2,quick=false,hq_only=false):
    if size==3:
     for j in 3:
      var reinforcement=spawn(s,i,["RIF","MG","AT"][j],j)
-     reinforcement.p=Vector2(-142*d,lanes[i]+(j-1)*3)
+     reinforcement.p=Vector2(-212*d,lanes[i]+(j-1)*3)
    for j in (0 if ash else 2):
     fort(Vector2(-12*d,lanes[i]+(4 if j else -4)),s)
    var slot=0
@@ -77,7 +77,7 @@ func _init(crater=false,size=2,quick=false,hq_only=false):
    extra.p=home_position(s,i)
    if ash and i==1:
     var addition=spawn(s,i,"MED",3)
-    addition.p=Vector2(-134*d,lanes[i]+4)
+    addition.p=Vector2(-204*d,lanes[i]+4)
  # Settlements beside the main routes are usable from either side.
  if ash:
   for a in [[420,900],[998,645],[1410,1120],[1580,930],[2410,1600],[3000,2020],[3350,2530],[3780,720],[1800,2720],[830,2350],[2850,880],[1150,1990]]:
@@ -86,11 +86,11 @@ func _init(crater=false,size=2,quick=false,hq_only=false):
  else:
   for d in [-1,1]:
    for y in lanes:fort(Vector2(21*d,y+6*d),-1)
-   for y in [-32,32]:
-    for j in 2:fort(Vector2(d*(44+j*6),y),-1)
+   for y in [-43,43,-140,140]:
+    for j in 2:fort(Vector2(d*(66+j*6),y),-1)
  # Two industrial corridors. Keep the main objective and depot indices stable.
- for z in [-150,150]:
-  for x in [-42,42]:
+ for z in [-200,200]:
+  for x in [-63,63]:
    var site={"p":Vector2(x,z),"owner":-1,"cap":0.0,"busy":false,"depot":true,
     "facility":["Fuel terminal","Power station","Power station","Fuel terminal"][facilities.size()]}
    facilities.append(site)
@@ -104,7 +104,7 @@ func _init(crater=false,size=2,quick=false,hq_only=false):
    var lane=[1,0,2,1][j]
    if ash and size>=2 and j==0:continue
    var team=spawn(side,lane,"MED",3)
-   team.p=Vector2((side*2-1)*132,lanes[lane]+(8 if j==3 else 3))
+   team.p=Vector2((side*2-1)*202,lanes[lane]+(8 if j==3 else 3))
  # Keep builders near the production pads as travel distances increase.
  for a in army:
   if a.k=="ENG":
@@ -113,19 +113,19 @@ func _init(crater=false,size=2,quick=false,hq_only=false):
  spot()
 
 func home_position(s,i):
- return Vector2((2*s-1)*132,lanes[i]-3)
+ return Vector2((2*s-1)*202,lanes[i]-3)
 
 func fort(p,s):
  walls.append({"p":p,"side":s,"hp":220 if s<0 else 110})
  bunker.emit(p,s)
 
 func spawn(s,i,k,slot):
- var home=Vector2((2*s-1)*120,lanes[i])
+ var home=Vector2((2*s-1)*180,lanes[i])
  var p=home+Vector2((1-2*s)*(6-slot*1.9),[0,-4,4,7,-7][slot])
  var stats=cfg.units[k]
  serial+=1
  var u={"id":serial,"side":s,"lane":i,"k":k,"stats":stats,"tank":stats.troops==0,"slot":slot,"p":p,"home":home,"hp":100.0,"morale":100.0,"target":null,"cd":0.2*(serial%5),"mg":0.0,"still":0.0,"retreat":false,"wall":-1,"covered":false,"task":"Ready","dir":Vector2(1-2*s,0),"work":0.0,"moving":false,"incoming":0.0,"goal":p}
- u.merge({"patient":null,"mg_angle":u.dir.angle(),"pace":0.0,"dig":-1.0,"miss":0.0,"bearing":u.dir.angle(),"fired":-5.0})
+ u.merge({"record":{"kills":0,"dealt":0.0,"taken":0.0},"losses":{},"patient":null,"mg_angle":u.dir.angle(),"pace":0.0,"dig":-1.0,"miss":0.0,"bearing":u.dir.angle(),"fired":-5.0})
  u.merge({"sup":0.0,"frag":0.0,"smoke_at":0.0,"reveal":0.0,"seen":false,"team":0,"sight":28.0 if k=="SNP" else (21.0 if u.tank else 16.0)})
  u.merge({"repair":0,"silent":false,"pursuit":0,"hold":false,"rescue":null,"path":[],"route_to":null,"mark":null,"casualties":0,"focus":null,"pack":0.0,"deployed":false})
  if not u.tank and k!="SNP" and supply.unlocked[s].has(1):u.sight+=4
@@ -149,15 +149,15 @@ func order(group,dest):
    u.target=null
   else:
    var offset=Vector2((floor(i/4.0)-floor((group.size()-1)/4.0)*0.5)*3.4,((i%4)-(min(4,group.size())-1)*0.5)*3.4)
-   u.target=(dest+offset).clamp(Vector2(-152,-192),Vector2(152,192))
+   u.target=(dest+offset).clamp(Vector2(-228,-256),Vector2(228,256))
    u.lane=closest_lane(dest.y)
   i+=1
 
 func crossing(y):
- return sign(y)*150 if abs(y)>108 else lanes[closest_lane(y)]
+ return sign(y)*200 if abs(y)>144 else lanes[closest_lane(y)]
 
 func closest_lane(y):
- return clampi(roundi(y/66.0)+1,0,2)
+ return clampi(roundi(y/88.0)+1,0,2)
 
 func tracks(u,delta,limit,dt):
  if delta.is_zero_approx():return
@@ -191,7 +191,7 @@ func move(u,g,dt):
   u.task="Pack %.1f"%u.pack
   return
  if ash:
-  g=g.clamp(Vector2(-152,-192),Vector2(152,192))
+  g=g.clamp(Vector2(-228,-256),Vector2(228,256))
   var next=ash.steer(u,g)
   var climb=ash.height(next)-ash.height(u.p)
   var pace=(1.34 if ash.roads.has(u.p.round()) else 1.0)/(1+max(0,climb)*1.7)
@@ -244,6 +244,22 @@ func update_positions(dt):
    for a in posts:
     if a.get("wall_index",-1)==u.wall:a.side=u.side
 
+# A projectile or wounded soldier retains only the firing squad's scorecard.
+# Mark the source of each lost soldier before another hit can overwrite it.
+func hit_unit(target,amount,source):
+ if target.hp<=0:return
+ var old=target.hp
+ target.hp=max(0,old-amount)
+ target.record.taken+=old-target.hp
+ if source==null:return
+ source.dealt+=old-target.hp
+ if target.tank:
+  if target.hp==0:source.kills+=1
+  return
+ var count=target.stats.troops
+ for loss in range(int((100-old)*count/100)+1,int((100-target.hp)*count/100)+1):
+  target.losses[loss]=source
+
 func fight_inside(u):
  if not inside(u):return false
  for other in army:
@@ -254,7 +270,7 @@ func fight_inside(u):
   if u.cd<=0:
    u.cd=.8
    var hit=4.0+min(6,ceili(u.hp*u.stats.troops/100))*.8
-   other.hp=max(0,other.hp-hit*supply.damage_scale(other))
+   hit_unit(other,hit*supply.damage_scale(other),u.record)
    other.morale-=hit*1.35
    other.incoming=2.2
    if u.side==0 or u.seen:shot.emit(u.p-u.dir*.4,other.p+u.dir*.4,"RIF",u)
@@ -336,7 +352,7 @@ func fire(u,t,secondary=false):
  if t.wall>=0 and t.covered:walls[t.wall].hp-=power*.28
  if t.tank:dmg*=resistance(t,gun)
  elif gun in ["LT","HT"]:dmg*=0.53
- t.hp=max(0,t.hp-dmg)
+ hit_unit(t,dmg,u.get("record"))
  t.morale-=dmg*(0.45 if t.tank else (1.65 if t.k=="ENG" else 1.12))+(1.1 if gun=="MG" and not t.tank else 0)
  t.incoming=2.2
  if not t.tank:
@@ -552,7 +568,7 @@ func think(u,dt):
    for a in posts:
     if a.i==2 and a.side==s and a.progress>=1 and a.hp>0 and a.p.distance_to(g)<20:g=a.p
   if u.tank and not held:
-   var lead=-120
+   var lead=-180
    for a in army:
     if a.side==s and a.lane==u.lane and a.k=="RIF" and not a.retreat:lead=max(lead,a.p.x*d)
    g.x=min(g.x*d,lead-4)*d
@@ -670,7 +686,7 @@ func think(u,dt):
  else:
   if u.target==null or u.wall<0 or g!=walls[u.wall].p:u.wall=-1
   u.morale=min(100,u.morale+dt*3)
- g=g.clamp(Vector2(-152,-192),Vector2(152,192))
+ g=g.clamp(Vector2(-228,-256),Vector2(228,256))
  move(u,g,dt)
  u.covered=u.wall>=0 and u.p.distance_to(g)<0.6
  if ash and not u.tank and ash.shelter.has(u.p.round()):u.covered=true
@@ -835,7 +851,7 @@ func launch(u,p,k,power):
  var duration=sqrt(8.0*lift/24.0)
  if k=="AT":duration=max(.09,origin.distance_to(impact)/45.0)
  if mine:duration=.05
- var r={"rocket":k=="AT" or u.get("k","")=="RKT","start":u.p,"p":p,"k":k,"side":u.side,"power":power,"time":clock,
+ var r={"source":u.get("record"),"rocket":k=="AT" or u.get("k","")=="RKT","start":u.p,"p":p,"k":k,"side":u.side,"power":power,"time":clock,
   "origin":origin,"impact":impact,"flight":duration,"lift":lift,
   "radius":{"ART":3.8 if u.get("k","")=="RKT" else 5.5,"AT":2.6,"MTR":4.2,"FRAG":3.5,"SMOKE":0}[k]}
  if ash and not mine:
@@ -870,7 +886,7 @@ func evade(u,dt):
   u.task="Evade"
   u.covered=false
   u.wall=-1
-  move(u,(r.p+away*6).clamp(Vector2(-152,-192),Vector2(152,192)),dt)
+  move(u,(r.p+away*6).clamp(Vector2(-228,-256),Vector2(228,256)),dt)
   return true
  return false
 
@@ -901,7 +917,7 @@ func resolve():
    dmg*=[1.0,.75,.52][position_bonus(v)]
    if entrenched(v):dmg*=.65
    if v.tank:dmg*=resistance(v,r.k)
-   v.hp=max(0,v.hp-dmg)
+   hit_unit(v,dmg,r.get("source"))
    v.morale-=f*(7 if v.tank else 40)
    v.sup=min(100,v.sup+f*(0 if v.tank else 50))
    v.incoming=2
@@ -915,13 +931,13 @@ func resolve():
 
 func mortar(u,enemy,closest,dt):
  var d=1-2*u.side
- var front=-120.0
+ var front=-180.0
  for v in army:
   if v.side==u.side and v.lane==u.lane and not v.retreat and v.k in ["RIF","HVI","LT","HT"]:
    front=max(front,v.p.x*d)
  var y=lanes[u.lane]
- if annihilation:y*=clamp(1.0-max(0.0,front)/140.0,0.0,1.0)
- var x=max(-126,front-(30 if u.k=="RKT" else 23 if u.k=="ART" else 15))
+ if annihilation:y*=clamp(1.0-max(0.0,front)/210.0,0.0,1.0)
+ var x=max(-196,front-(30 if u.k=="RKT" else 23 if u.k=="ART" else 15))
  if u.target!=null:
   x=min(x,d*u.target.x)
   y=u.target.y
@@ -931,7 +947,7 @@ func mortar(u,enemy,closest,dt):
   if u.still>(1.8 if u.k in ["ART","RKT"] else .65) and u.cd<=0:fire(u,enemy)
   return
  if closest<u.stats.minimum or u.incoming>0:
-  x=max(-138,u.p.x*d-6)
+  x=max(-208,u.p.x*d-6)
   u.task="Displace"
  elif enemy!=null and u.p.x*d<=front-8:
   u.task="Reload" if u.cd>0 else "Bombard"
@@ -1022,7 +1038,7 @@ func medic(u,dt):
   return
  u.task="Stand by"
  var d=1-2*u.side
- var front=-104
+ var front=-164
  for v in army:
   if v.side==u.side and v.lane==u.lane and v.k in ["RIF","HVI","MG"] and not v.retreat:front=max(front,v.p.x*d)
  move(u,u.target if u.target!=null else Vector2((front-10)*d,lanes[u.lane]),dt)
@@ -1035,16 +1051,20 @@ func medical_step(dt):
    u.casualties+=1
    var offset=Vector2.from_angle(u.id+u.casualties*2.4)*(.45+.17*u.casualties)
    var death_pos=u.p+offset
+   var source=u.losses.get(u.casualties)
+   u.losses.erase(u.casualties)
    if (u.id+u.casualties)%2:
+    if source!=null:source.kills+=1
     casualty(death_pos,u.side,offset.angle())
     continue
-   wounded.append({"body":death_pos,"side":u.side,"p":u.p,"unit":u.id,"left":40.0,"stable":false,"progress":0.0,"helper":0})
+   wounded.append({"source":source,"body":death_pos,"side":u.side,"p":u.p,"unit":u.id,"left":40.0,"stable":false,"progress":0.0,"helper":0})
   u.casualties=fallen
  update_positions(dt)
  for w in wounded.duplicate():
   if not w.stable:
    w.left-=dt
    if w.left<=0:
+    if w.get("source")!=null:w.source.kills+=1
     casualty(w.get("body",w.p),w.side,w.unit*2.4)
     wounded.erase(w)
    elif w.helper and not army.any(func(u):return u.id==w.helper and not u.hold and not u.retreat and u.hp>0):w.helper=0
@@ -1071,7 +1091,7 @@ var scars=[]
 var priorities={}
 var reserve_grenades=false
 func construct(p,s,i):
- if not passable(p) or abs(p.x)>151 or abs(p.y)>191:return "Outside build area"
+ if not passable(p) or abs(p.x)>227 or abs(p.y)>255:return "Outside build area"
  var cost=supply.split(COST[i])
  if not supply.afford(s,cost):return supply.shortage(s,cost)
  for a in points+supply.depots+posts:
@@ -1242,7 +1262,7 @@ func ability(u,action,p):
 
 # IDs 0..9 are field works. 10..14 are base buildings.
 func site_error(p,code):
- if abs(p.x)>148 or abs(p.y)>188 or not passable(p):return "Outside build area"
+ if abs(p.x)>224 or abs(p.y)>252 or not passable(p):return "Outside build area"
  if not ash and abs(p.x)<5:return "Keep river crossings clear"
  var radius=3.0 if code>=10 or code==7 else 1.6
  for a in points+supply.depots+bases+posts+walls+hospitals:

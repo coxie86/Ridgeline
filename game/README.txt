@@ -1,4 +1,4 @@
-RIDGELINE 3D     /     0.19.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.20.0     /     ASHFALL CRATER
 
 START
 Linux x86-64: extract the whole folder and run sh play.sh inside it.
@@ -100,6 +100,20 @@ Suppression slows squads and can pin infantry. Rifle squads throw frags
 automatically, favouring MG crews. Watch the countdown as infantry dodge.
 Under fire, suppressed rifles can screen themselves with smoke for seven
 seconds. Platoon cooldowns are 30 seconds for frags and 36 for smoke.
+
+BATTLEFIELD DISPLAY
+Click the bottom-right minimap to centre the camera without changing orders.
+The white outline shows the current view. Rings mark objectives, filled
+squares mark resources and hollow squares mark headquarters. The minimap
+uses the same visibility rules as the battlefield. The construction and
+production panels temporarily cover it. Enemy casualty markers are hidden
+even if fog is off.
+
+Select one squad or vehicle to see health, morale, strength, kills,
+cumulative damage dealt and taken against units, primary weapon damage,
+range, reload, speed, sight and suppression. Each destroyed vehicle or
+dead infantry soldier counts as one kill. A wounded soldier only counts
+if they bleed out. Buildings do not count toward the unit tally.
 
 LOCAL COMMANDS
 Select one engineer and choose Build. Pick a defence or base building
@@ -241,7 +255,7 @@ PDS   Point defence. Intercepts a hostile AT or truck rocket
       within 14 every four seconds. Mortar and gun shells pass through.
 
 INDUSTRIAL FLANKS
-Both maps now span 304 by 384 map units. The north and south each have
+Both maps now span 456 by 512 map units. The north and south each have
 a fuel terminal and power station. F on Strategy marks these facilities.
 Fuel terminals add five materiel and two energy per second. Power stations
 add seven energy per second. Contested facilities stop production.

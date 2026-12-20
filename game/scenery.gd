@@ -47,9 +47,9 @@ func landscape_detail(parent,sim):
  rng.seed=816
  var ash=sim.ash
  var sites=sim.walls+sim.points+sim.supply.depots+sim.bases+sim.supply.yards[0]+sim.supply.yards[1]
- for i in 2940:
-  var xy=Vector2(rng.randf_range(-149,149),rng.randf_range(-189,189))
-  var road=ash.roads.has(xy.round()) if ash else (abs(xy.y-sim.crossing(xy.y))<3 or abs(abs(xy.x)-120)<3)
+ for i in 5350:
+  var xy=Vector2(rng.randf_range(-225,225),rng.randf_range(-253,253))
+  var road=ash.roads.has(xy.round()) if ash else (abs(xy.y-sim.crossing(xy.y))<3 or abs(abs(xy.x)-180)<3)
   if road or (not ash and abs(xy.x)<5) or not sim.passable(xy):continue
   if sites.any(func(a):return a.p.distance_squared_to(xy)<24):continue
   var pos=parent.world(xy)
@@ -94,7 +94,7 @@ func landscape_detail(parent,sim):
  else:
   # Reeds along the river and steel trusses at the crossings.
   for d in [-1,1]:
-   for z in range(-192,193):
+   for z in range(-256,257):
     if abs(z)<4 or abs(z-sim.crossing(z))<4:continue
     if sin(z*.54+d)<0:continue
     for j in 6:
@@ -128,7 +128,7 @@ func landscape_detail(parent,sim):
  # Road shoulders, patched asphalt and fragments of boundary fencing.
  rng.seed=65037
  for i in 820:
-  var xy=Vector2(rng.randf_range(-150,150),rng.randf_range(-190,190))
+  var xy=Vector2(rng.randf_range(-226,226),rng.randf_range(-254,254))
   var lane=sim.crossing(xy.y)
   if not ash:
    xy.y=lane+rng.randf_range(-1.55,1.55)
@@ -155,7 +155,7 @@ func landscape_detail(parent,sim):
      beam(o,o+Vector3(.26*cos(k*2),.43+.2*sin(k+j),.3*sin(k*2)),.057,"b29a64")
  else:
   for j in 420:
-   var z=rng.randf_range(-189,189)
+   var z=rng.randf_range(-253,253)
    if abs(z-sim.crossing(z))<4:continue
    var side=1 if j%2 else -1
    for k in 4:
