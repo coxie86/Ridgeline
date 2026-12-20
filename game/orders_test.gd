@@ -22,8 +22,8 @@ func run():
  var e=b.supply
  var rifle=b.army[0]
  var other=b.army[1]
- var close=b.army[18]
- var victim=b.army[19]
+ var close=b.army[15]
+ var victim=b.army[16]
  rifle.p=Vector2(-45,5)
  close.p=rifle.p+Vector2(4,0)
  victim.p=rifle.p+Vector2(9,0)
@@ -60,7 +60,7 @@ func run():
  b.resolve()
  assert(b.smoke.size()==1 and other.smoke_at==36)
  var engineer=b.army[3]
- var tank=b.army[4]
+ var tank=b.spawn(0,1,"HT",4)
  tank.hp=50
  engineer.p=tank.p
  b.ability(engineer,66,tank.p)
@@ -89,6 +89,11 @@ func run():
  click(g,g.hud.map_xy(Vector2(-112,9)))
  assert(e.yards[0][1].paid and e.cash[0]==2100)
  g.command(20)
+ g.command(43)
+ click(g,g.hud.map_xy(Vector2(-108,-18)))
+ assert(e.yards[0][3].paid)
+ e.yards[0][0].progress=1
+ e.yards[0][3].progress=1
  g.command(24)
  assert(e.queues[0].size()==2 and e.queues[0][1].k=="HT")
  g.command(50)

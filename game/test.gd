@@ -11,7 +11,7 @@ func run():
  root.add_child(g)
  await process_frame
  var b=g.sim
- check(b.army.size()==42 and g.actors.size()==42,"3D roster")
+ check(b.army.size()==32 and g.actors.size()==32,"3D roster")
  var u=b.army[0]
  var click=InputEventMouseButton.new()
  click.button_index=MOUSE_BUTTON_LEFT
@@ -26,7 +26,7 @@ func run():
  click.button_index=MOUSE_BUTTON_RIGHT
  click.pressed=true
  g._input(click)
- check(g.selected.size()==7 and g.selected.all(func(a):return a.target!=null and a.lane==0),"group attack move")
+ check(g.selected.size()==6 and g.selected.all(func(a):return a.target!=null and a.lane==0),"group attack move")
  g.command(4)
  check(g.selected.all(func(a):return a.target==null),"auto command")
  u.hp=18
@@ -50,7 +50,7 @@ func run():
  eco.cancel(0)
  check(eco.cash[0]==360 and eco.queues[0].size()==1,"refund and reserved population")
  for i in 760:practice.step(.05)
- check(eco.online(0)==1 and eco.produced[0]==1 and practice.army.any(func(a):return a.side==0 and a.id>36 and a.lane==2),"manual construction and south deployment")
+ check(eco.online(0)==1 and eco.produced[0]==1 and practice.army.any(func(a):return a.side==0 and a.id>30 and a.lane==2),"manual construction and south deployment")
  var depot=eco.depots[0]
  depot.owner=0
  depot.busy=false
@@ -59,8 +59,8 @@ func run():
  check(held-eco.income(0)==4,"contested depot income suspended")
  var tactics=load("res://battle.gd").new()
  var a=tactics.army[0]
- var foe=tactics.army[18]
- check(not foe.seen and tactics.teams.size()==24,"hidden opponents and opening platoons")
+ var foe=tactics.army[15]
+ check(not foe.seen and tactics.teams.size()==18,"hidden opponents and opening platoons")
  tactics.army.clear()
  tactics.army.append_array([a,foe])
  a.p=Vector2(-4,0)
@@ -102,7 +102,7 @@ func run():
  check(field.vans.size()==1 and runner.hp==80,"stabilisation only")
  for i in 130:field.medical_step(.05)
  check(field.vans.is_empty() and runner.hp==90,"evacuation and recovery")
- var gun=field.army.filter(func(z):return z.k=="ART")[0]
+ var gun=field.spawn(0,2,"ART",3)
  gun.mark=gun.p+Vector2(22,0)
  gun.still=3
  gun.cd=0
@@ -113,7 +113,7 @@ func run():
  field.construct(eng.p,0,1)
  for i in 130:field.work_post(eng,.05)
  check(field.posts.size()==1 and field.posts[0].progress>=1,"engineer emplacement")
- var target=field.army[21]
+ var target=field.army[16]
  target.p=eng.p+Vector2(3,0)
  target.seen=true
  field.fixed_step(.05)

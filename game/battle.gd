@@ -73,13 +73,13 @@ func _init(crater=false,size=2,quick=false,hq_only=false):
    for j in (0 if ash else 2):
     fort(Vector2(-12*d,lanes[i]+(4 if j else -4)),s)
    var slot=0
-   for k in ["RIF","RIF","MG","ENG",["LT","HT","LT"][i]]:
+   for k in ["RIF","RIF","MG","ENG"]:
     spawn(s,i,k,slot)
     slot+=1
    var extra=spawn(s,i,["SNP","MTR","AT"][i],2)
    extra.p=home_position(s,i)
-   if ash:
-    var addition=spawn(s,i,["IFV","MED","ART"][i],3)
+   if ash and i==1:
+    var addition=spawn(s,i,"MED",3)
     addition.p=Vector2(-134*d,lanes[i]+4)
  # Settlements beside the main routes are usable from either side.
  if ash:
@@ -124,6 +124,7 @@ func spawn(s,i,k,slot):
  u.merge({"bearing":u.dir.angle(),"fired":-5.0})
  u.merge({"sup":0.0,"frag":0.0,"smoke_at":0.0,"reveal":0.0,"seen":false,"team":0,"sight":28.0 if k=="SNP" else (21.0 if u.tank else 16.0)})
  u.merge({"repair":0,"silent":false,"pursuit":0,"hold":false,"rescue":null,"path":[],"route_to":null,"mark":null,"casualties":0,"focus":null,"pack":0.0,"deployed":false})
+ if not u.tank and k!="SNP" and supply.unlocked[s].has(1):u.sight+=4
  army.append(u)
  enlist(u)
  return u
@@ -190,7 +191,7 @@ func fire(u,t,secondary=false):
  if not secondary and u.has("id"):u.fired=clock
  var power=1.5 if secondary else u.stats.damage
  if secondary:u.mg=0.23
- else:u.cd=u.stats.reload
+ else:u.cd=u.stats.reload*(.85 if u.tank and supply.unlocked[u.side].has(3) else 1.0)
  if gun=="RKT":
   # Commit a ripple salvo to the original aim point.
   for j in 4:
@@ -217,7 +218,7 @@ func fire(u,t,secondary=false):
    victor=u.side
    reason="Headquarters destroyed"
   return
- var dmg=power*protection(u.p,t)
+ var dmg=power*protection(u.p,t)*supply.damage_scale(t)
  if t.k=="HVI":dmg*=t.stats.armor
  if t.wall>=0 and t.covered:walls[t.wall].hp-=power*.28
  if t.tank:dmg*=t.stats.armor*(1.0 if u.tank and not secondary else 0.16)
@@ -435,7 +436,7 @@ func think(u,dt):
      near=u.p.distance_to(g)
   if held and u.k=="ENG":
    var post=p.p+Vector2(-7*d,-3)
-   if supply.auto_build[s] and supply.cash[s]>=250 and not hospitals.any(func(a):return a.side==s) and not posts.any(func(a):return a.side==s and a.i==6 and a.hp>0):
+   if supply.auto_build[s] and not supply.saving(s) and supply.cash[s]>=250 and not hospitals.any(func(a):return a.side==s) and not posts.any(func(a):return a.side==s and a.i==6 and a.hp>0):
     var clinic=p.p+Vector2(-13*d,0)
     if passable(clinic):
      g=clinic
@@ -543,7 +544,7 @@ func step(dt):
  if clock>=reorg:
   reorg=clock+2
   for side in 2:
-   if not supply.auto_build[side] or supply.cash[side]<470 or supply.online(side)<1:continue
+   if not supply.auto_build[side] or supply.saving(side) or supply.cash[side]<470 or supply.online(side)<1:continue
    for site in points:
     if site.owner!=side or site.busy or posts.any(func(a):return a.side==side and a.hp>0 and a.p.distance_to(site.p)<11):continue
     var type=[1,2,3,0,4,7,8,9][(points.find(site)+side*3+int(clock/90))%8]
@@ -746,7 +747,7 @@ func resolve():
    var d=r.p.distance_to(v.p)
    if d>r.radius:continue
    var f=1.0-.65*d/r.radius
-   var dmg=r.power*f*(.68 if v.covered else 1.0)
+   var dmg=r.power*f*supply.damage_scale(v)*(.68 if v.covered else 1.0)
    if v.k=="HVI":dmg*=v.stats.armor
    if entrenched(v):dmg*=.65
    if v.tank:dmg*=v.stats.armor*(1.0 if r.k=="AT" else .35)
@@ -828,7 +829,7 @@ func medic(u,dt):
   else:
    u.task="Stabilise"
    best.progress+=dt
-   if best.progress>=3:best.stable=true
+   if best.progress>=(2 if supply.unlocked[u.side].has(2) else 3):best.stable=true
   return
  u.task="Stand by"
  var d=1-2*u.side
@@ -1037,7 +1038,7 @@ func ability(u,action,p):
   return "Rescue prioritised when safe"
  return "No compatible ability"
 
-# IDs 0..6 are field works. 10..12 are the three production sites.
+# IDs 0..9 are field works. 10..14 are base buildings.
 func site_error(p,code):
  if abs(p.x)>148 or abs(p.y)>188 or not passable(p):return "Outside build area"
  if not ash and abs(p.x)<5:return "Keep river crossings clear"
@@ -1051,7 +1052,7 @@ func site_error(p,code):
  if code>=10:
   var yard=supply.yards[0][code-10]
   if yard.progress>0:return "Construction already started"
-  if not passable(p+Vector2(2,0)):return "Keep the deployment exit clear"
+  if not passable(p+Vector2(4 if code==13 else 2,0)):return "Keep the deployment exit clear"
  return ""
 
 func place(p,code):

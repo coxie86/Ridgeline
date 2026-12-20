@@ -23,7 +23,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,800),INK)
  for i in 35:draw_line(Vector2(i*40,0),Vector2(i*40,800),Color("19272d"))
  label(65,67,"RIDGELINE    /    3D",23,GOLD)
- label(1175,67,"V  0.14.0",16,DIM)
+ label(1175,67,"V  0.15.0",16,DIM)
  draw_line(Vector2(65,95),Vector2(1290,95),Color("42545d"))
  label(65,162,"Ashfall Crater" if Match.crater else "Kestrel Valley",42)
  label(66,197,"05   OBJECTIVES     /     10   DEPOTS    /    04   FACILITIES" if Match.crater else "03   OBJECTIVES     /     04   DEPOTS    /    04   FACILITIES",15,DIM)
@@ -68,8 +68,8 @@ func _draw():
  option(1,1047,144,242,"Kestrel Valley",not Match.crater)
  label(794,229,"02    STARTING ARMY",16,GOLD)
  for i in 4:option(2+i,794+i*126,243,116,["None","Small","Normal","Large"][i],Match.size_choice==i)
- var n=[0,6,21 if Match.crater else 18,30 if Match.crater else 27][Match.size_choice]
- label(794,319,"Empty HQ with power and barracks online." if n==0 else "%d squads and vehicles per side"%n,16,DIM)
+ var n=[0,6,16 if Match.crater else 15,25 if Match.crater else 24][Match.size_choice]
+ label(794,319,"Empty HQ with power and barracks online." if n==0 else "%d infantry squads per side"%n,16,DIM)
  label(794,350,"03    STARTING CREDITS",16,GOLD)
  option(6,794,365,242,"Normal     850",not Match.quick)
  option(7,1047,365,242,"Quick start     2,500",Match.quick)

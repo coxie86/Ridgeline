@@ -37,6 +37,7 @@ func _init():
  print("PASS ground salvo, friendly rockets ignored and interception cooldown")
  for side in 2:
   for code in ["HVI","RKT"]:
+   b.supply.yards[side][3].progress=1
    b.supply.recruit(side,code)
    assert(b.supply.queues[side].back().k==code)
  print("PASS both production queues")

@@ -21,6 +21,7 @@ var mouse=Vector2.ZERO
 var actors={}
 var motion=preload("res://motion.gd").new()
 var strategy=0
+var production_tab=0
 var action=-1
 var caster=null
 var placing=-1
@@ -401,7 +402,18 @@ func command(i):
  if i>=20 and i<20+econ.TYPES.size():
   message(econ.recruit(0,econ.TYPES[i-20],lane))
   return
- if i>=40 and i<=42:
+ if i>=80 and i<=83:
+  production_tab=i-80
+  placing=-1
+  expiry=0
+  return
+ if i==84:
+  econ.auto_research[0]=not econ.auto_research[0]
+  return
+ if i>=85 and i<85+econ.TECH.size():
+  message(econ.research(0,i-85))
+  return
+ if i>=40 and i<40+econ.POSTS.size():
   if econ.yards[0][i-40].progress>0:
    message("Construction already started")
    return

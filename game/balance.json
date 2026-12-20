@@ -148,6 +148,8 @@
   },
   "population": 1000,
   "plant_cost": 150,
+  "depot_cost": 350,
+  "armory_cost": 280,
   "barracks_cost": 250,
   "base_income": 3,
   "depot_income": 4,

@@ -1,4 +1,4 @@
-RIDGELINE 3D     /     0.14.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.15.0     /     ASHFALL CRATER
 
 START
 Linux x86-64: extract the whole folder and run sh play.sh inside it.
@@ -93,8 +93,8 @@ release them. Turning automation off stops new orders. Paid jobs continue.
 
 Open B before deploying to choose production sites. Turn Auto build off
 to prevent automatic orders. You may move a paid site until construction
-begins. There is one plant and space for two barracks per side.
-In Production, choose a lane with Send to, then click
+begins. Each side can build one plant, two barracks, a vehicle depot and an armory.
+In Production, open Infantry or Vehicles, choose a lane with Send to, then click
 a unit to buy it. Auto selects the least reinforced lane. Queueing reserves
 credits and population immediately. New units deploy to their lane. Manual
 orders go ahead of waiting automatic orders. Refund last cancels the final
@@ -214,3 +214,24 @@ capture remain squad based. Zoom in for footsteps and contact shadows.
 Visible vehicles leave paired marks for up to 16 simulation seconds.
 The oldest marks recycle in large battles. Dust and muzzle smoke dissipate
 so the battlefield remains readable.
+
+VEHICLE DEPOT AND ARMORY
+All starting armies are infantry only. Automatic medical transports remain
+available as needed. Press B and open Production. On Build, order the power
+plant first. Select a building and click a clear site on the strategic map.
+Engineers on Auto construct it. Auto build can also choose sites for you.
+
+Vehicle depot (350 credits). Once powered and complete, the depot can
+produce light and heavy tanks, IFVs, mobile artillery and rocket trucks.
+The Vehicles tab gives prices, training times and population costs.
+The depot trains one vehicle while each working barracks trains one squad.
+
+Armory (280 credits). Open the Armory tab to buy upgrades for this match.
+Current and future units benefit immediately. Each upgrade is paid once.
+  Ceramic plates     260    Infantry take 15% less damage.
+  Thermal sights     220    Infantry gain 4 sight range, except snipers.
+  Trauma kits        150    Medics stabilise casualties in 2 seconds.
+  Loader assist      330    Vehicle primary reload time drops by 15%.
+  Composite armour   380    Vehicles take 15% less damage.
+Auto research starts off for you and on for the enemy. It is independent
+of Auto build and Auto recruit. Switch it on to buy upgrades in list order.

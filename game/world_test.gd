@@ -42,7 +42,7 @@ func run():
  b.wounded[0].left=.02
  b.medical_step(.05)
  assert(b.remains.size()==2)
- var tank=b.army.filter(func(u):return u.tank)[0]
+ var tank=b.spawn(0,1,"LT",4)
  tank.hp=0
  b.step(.05)
  g.sync()

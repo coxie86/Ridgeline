@@ -1,7 +1,13 @@
 extends RefCounted
 
 const TYPES=["RIF","MG","ENG","LT","HT","SNP","MTR","AT","MED","IFV","ART","HVI","RKT"]
-const POSTS=["Power plant","Barracks","Barracks II"]
+const POSTS=["Power plant","Barracks","Barracks II","Vehicle depot","Armory"]
+const TECH=["Ceramic plates","Thermal sights","Trauma kits","Loader assist","Composite armour"]
+const BENEFIT=["Infantry take 15% less damage","Infantry sight +4, excluding snipers","Medics stabilise in 2 seconds instead of 3","Vehicle primary reload time −15%","Vehicles take 15% less damage"]
+const PRICE=[260,220,150,330,380]
+var unlocked=[{},{}]
+var auto_research=[false,true]
+var vehicle_turn=[0,0]
 var cash=[850.0,850.0]
 var auto_train=[true,true]
 var auto_build=[true,true]
@@ -22,8 +28,8 @@ func _init(config,forces):
   var d=s*2-1
   for z in [-50,50]:
    depots.append({"p":Vector2(d*72,z),"owner":-1,"cap":0.0,"busy":false,"depot":true})
-  for i in 3:
-   yards[s].append({"p":Vector2(d*[144,130,144][i],[-8,8,8][i]),"index":i,"progress":0.0,"paid":false,"worker":-1,"side":s})
+  for i in POSTS.size():
+   yards[s].append({"p":Vector2(d*[144,130,144,130,140][i],[-8,8,8,-9,17][i]),"index":i,"progress":0.0,"paid":false,"worker":-1,"side":s})
 
 func income(s):
  var total=cfg.base_income
@@ -45,11 +51,35 @@ func online(s):
  if y[0].progress<1:return 0
  return int(y[1].progress>=1)+int(y[2].progress>=1)
 
+func price(i):
+ return [cfg.plant_cost,cfg.barracks_cost,cfg.barracks_cost,cfg.depot_cost,cfg.armory_cost][i]
+
+func ready_site(s,i):
+ return yards[s][0].progress>=1 and yards[s][i].progress>=1
+
+func vehicle(k):
+ return cfg.units[k].troops==0
+
+func research(s,i):
+ if unlocked[s].has(i):return "Already equipped"
+ if not ready_site(s,4):return "Complete the armory and power plant first"
+ if cash[s]<PRICE[i]:return "Insufficient credits"
+ cash[s]-=PRICE[i]
+ unlocked[s][i]=true
+ if i==1:
+  for u in army:
+   if u.side==s and not u.tank and u.k!="SNP":u.sight+=4
+ return TECH[i]+" equipped"
+
+func damage_scale(u):
+ return .85 if unlocked[u.side].has(4 if u.tank else 0) else 1.0
+
 func build(s,i):
  var b=yards[s][i]
  if b.paid:return "Already commissioned"
- if i>0 and not yards[s][i-1].paid:return "Order "+POSTS[i-1]+" first"
- var price=cfg.plant_cost if i==0 else cfg.barracks_cost
+ if i>0 and not yards[s][0].paid:return "Order Power plant first"
+ if i==2 and not yards[s][1].paid:return "Order Barracks first"
+ var price=price(i)
  if cash[s]<price:return "Insufficient credits"
  cash[s]-=price
  b.paid=true
@@ -89,6 +119,7 @@ func lane_for(s,k):
  return weights.find(weights.min())
 
 func recruit(s,k,lane=-1,automatic=false):
+ if vehicle(k) and not ready_site(s,3):return "Complete the vehicle depot and power first"
  var spec=cfg.units[k]
  if cash[s]<spec.cost:return "Insufficient credits"
  if pop(s)+spec.pop>cfg.population:return "Population limit"
@@ -97,8 +128,9 @@ func recruit(s,k,lane=-1,automatic=false):
  var q={"k":k,"lane":lane,"left":spec.seconds,"auto":automatic}
  var pos=queues[s].size()
  if not automatic:
-  for i in range(online(s),queues[s].size()):
-   if queues[s][i].auto:
+  var active=assignments(s)
+  for i in queues[s].size():
+   if active[i]<0 and queues[s][i].auto:
     pos=i
     break
  queues[s].insert(pos,q)
@@ -111,31 +143,69 @@ func cancel(s):
  if q.auto:auto_train[s]=false
  return q.k+" refunded"
 
+# Each active order occupies one appropriate production building.
+func assignments(s):
+ var free=[]
+ for i in [1,2]:
+  if ready_site(s,i):free.append(i)
+ var depot=ready_site(s,3)
+ var result=[]
+ for q in queues[s]:
+  if vehicle(q.k):
+   result.append(3 if depot else -1)
+   depot=false
+  else:result.append(-1 if free.is_empty() else free.pop_front())
+ return result
+
+func saving(s):
+ return auto_train[s] and vehicle_turn[s]==0 and yards[s][3].paid and not queues[s].any(func(q):return vehicle(q.k)) and not army.any(func(u):return u.side==s and u.tank)
+
 func plan(s):
  if auto_build[s]:
-  for b in yards[s]:
-   if b.paid:continue
-   if b.index<2 or (online(s)>0 and cash[s]>=500):build(s,b.index)
+  for i in [0,1,3,4,2]:
+   if yards[s][i].paid:continue
+   if i in [4,2] and saving(s) and cash[s]<price(i)+cfg.units.LT.cost+100:break
+   if i<2 or (online(s)>0 and cash[s]>=price(i)+100):build(s,i)
    break
  assign(s)
- if not auto_train[s] or online(s)==0:return
+ if auto_research[s] and ready_site(s,4) and not saving(s):
+  for i in TECH.size():
+   if unlocked[s].has(i):continue
+   if cash[s]>=PRICE[i]+200:research(s,i)
+   break
+ if not auto_train[s]:return
  var count={}
  for code in TYPES:count[code]=0
  for u in army:
   if u.side==s:count[u.k]+=1
- for q in queues[s]:count[q.k]+=1
- var mix=["AT","SNP","MTR","HVI","MG","IFV","MED","ART","LT","ENG","RKT","HT","RIF"]
- while queues[s].size()<online(s):
+ var pending=0
+ var armour=false
+ for q in queues[s]:
+  count[q.k]+=1
+  if vehicle(q.k):armour=true
+  else:pending+=1
+ if ready_site(s,3) and not armour and count.ENG>0 and count.RIF>=2:
+  var types=["LT","IFV","ART","HT","RKT"]
+  var k=types[vehicle_turn[s]%types.size()]
+  if cash[s]>=cfg.units[k].cost+100 and pop(s)+cfg.units[k].pop<=cfg.population:
+   recruit(s,k,-1,true)
+   vehicle_turn[s]+=1
+ var mix=["AT","SNP","MTR","HVI","MG","MED","ENG","RIF"]
+ while pending<online(s):
+  if count.ENG>0 and count.RIF>=2:
+   if saving(s) and pop(s)+cfg.units.LT.pop<=cfg.population:break
+   if auto_build[s] and not yards[s][4].paid and yards[s][3].paid:break
+   if auto_research[s] and ready_site(s,4) and unlocked[s].is_empty():break
   var k=mix[turn[s]%mix.size()]
   if count.ENG<2:k="ENG"
   elif count.RIF<5:k="RIF"
   elif count.MG<2:k="MG"
-  elif count.LT+count.HT<2:k="LT"
   if pop(s)+cfg.units[k].pop>cfg.population:
    k="MG" if pop(s)+10>cfg.population else "RIF"
   if cash[s]<cfg.units[k].cost+100 or pop(s)+cfg.units[k].pop>cfg.population:break
   recruit(s,k,-1,true)
   count[k]+=1
+  pending+=1
   turn[s]+=1
 
 func update(battle,dt):
@@ -144,13 +214,15 @@ func update(battle,dt):
   cash[s]+=income(s)*dt
   if review<=0:plan(s)
   var queue=queues[s]
-  for i in range(min(online(s),queue.size())-1,-1,-1):
+  var active=assignments(s)
+  for i in range(queue.size()-1,-1,-1):
+   if active[i]<0:continue
    var q=queue[i]
    q.left-=dt
    if q.left>0:continue
    queue.remove_at(i)
    var slot={"RIF":produced[s]%2,"MG":2,"ENG":3,"LT":4,"HT":4,"SNP":1,"MTR":2,"AT":3,"ART":2,"HVI":0,"RKT":2,"MED":3,"IFV":4}[q.k]
    var u=battle.spawn(s,q.lane,q.k,slot)
-   u.p=yards[s][i+1].p+Vector2((1-2*s)*2,0)
+   u.p=yards[s][active[i]].p+Vector2((1-2*s)*(4 if active[i]==3 else 2),0)
    produced[s]+=1
  if review<=0:review=1

@@ -66,10 +66,10 @@ func _draw():
   bar(pos+Vector2(-29,10),58,abs(depot.cap),TEAM[0 if depot.cap>0 else 1])
  for pair in game.buildings:
   var site=pair[0]
-  if pair[1].visible and site.progress<1:
+  if pair[1].visible and (site.progress<1 or site.index>=3):
    var pos=game.screen(site.p,3)
    draw_rect(Rect2(pos-Vector2(39,11),Vector2(78,22)),BG)
-   text(pos+Vector2(0,3),("Power" if site.index==0 else "Barracks")+" %d%%"%int(site.progress*100),11,WHITE,true)
+   text(pos+Vector2(0,3),["Power","Barracks","Bks II","Depot","Armory"][site.index]+(" %d%%"%int(site.progress*100) if site.progress<1 else ""),11,WHITE,true)
    bar(pos+Vector2(-39,8),78,site.progress,TEAM[site.side])
  for base in b.bases:
   var p=game.screen(base.p,6)
@@ -127,7 +127,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.14.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.15.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -199,30 +199,66 @@ func panel(e):
  text(Vector2(1000,108),"PRODUCTION",19,WHITE)
  text(Vector2(1280,108),"+%d cr/s"%int(e.income(0)),15,GOLD,true)
  text(Vector2(1000,135),"%d credits    /    %d of %d population"%[e.cash[0],e.pop(0),e.cfg.population],15,GREY)
- text(Vector2(1000,163),"Choose a building, then click the map.",14)
- button(11,1000,180,156,"Auto build "+("ON" if e.auto_build[0] else "OFF"),e.auto_build[0])
- button(12,1165,180,166,"Auto recruit "+("ON" if e.auto_train[0] else "OFF"),e.auto_train[0])
- text(Vector2(1000,245),"ENGINEERS    /    %d barracks online"%e.online(0),14,GREY)
- for i in 3:
-  var site=e.yards[0][i]
-  var status=str(int(e.cfg.plant_cost if i==0 else e.cfg.barracks_cost))+" cr"
-  if site.paid:
-   status="Built" if site.progress>=1 else ("Waiting for engineer" if site.worker<0 else "%d%%"%int(site.progress*100))
-  button(40+i,1000,256+i*41,331,e.POSTS[i]+"    /    "+status,game.placing==10+i)
- text(Vector2(1000,405),"RECRUIT",14,GREY)
- button(13,1123,383,208,"Send to   /   "+["Auto","A North","B Centre","C South"][game.lane+1])
- for i in e.TYPES.size():
-  var k=e.TYPES[i]
-  button(20+i,995+(i%3)*116,421+floor(i/3.0)*36,112,["Rifle","MG","Eng","LT","HT","Sniper","Mortar","AT","Medic","IFV","Artillery","Hvy inf","Rockets"][i]+"  "+str(int(e.cfg.units[k].cost)))
- button(14,1190,601,140,"Refund last")
+ for i in 4:
+  button(80+i,992+i*86,151,83,["Build","Infantry","Vehicles","Armory"][i],game.production_tab==i)
+ var tab=game.production_tab
+ if tab==0:
+  button(11,995,201,162,"Auto build "+("ON" if e.auto_build[0] else "OFF"),e.auto_build[0])
+  button(12,1165,201,166,"Auto recruit "+("ON" if e.auto_train[0] else "OFF"),e.auto_train[0])
+  text(Vector2(999,263),"Choose a building, then click the map.",14,GREY)
+  for i in e.POSTS.size():
+   var site=e.yards[0][i]
+   var status=str(int(e.price(i)))+" cr"
+   if site.paid:
+    status="Built" if site.progress>=1 else ("Waiting for engineer" if site.worker<0 else "%d%%"%int(site.progress*100))
+   button(40+i,995,278+i*46,336,e.POSTS[i]+"    /    "+status,game.placing==10+i)
+  text(Vector2(999,530),"Power plant required for all production.",14,GREY)
+ elif tab==3:
+  var ready=e.ready_site(0,4)
+  text(Vector2(996,217),"Armory online" if ready else "Needs power + armory",14,WHITE if ready else GOLD)
+  button(84,1175,194,155,"Auto research "+("ON" if e.auto_research[0] else "OFF"),e.auto_research[0])
+  for i in e.TECH.size():
+   var owned=e.unlocked[0].has(i)
+   var status="Equipped" if owned else "%d cr"%e.PRICE[i]
+   button(85+i,995,245+i*72,336,e.TECH[i]+"    /    "+status,owned)
+   text(Vector2(999,299+i*72),e.BENEFIT[i],13,GREY)
+  text(Vector2(999,637),"Applies immediately to current and future",14,WHITE)
+  text(Vector2(999,658),"units for the rest of this match.",14,WHITE)
+  return
+ else:
+  var vehicles=tab==2
+  var ready=e.ready_site(0,3) if vehicles else e.online(0)>0
+  var status="Vehicle depot online" if vehicles else "%d barracks online"%e.online(0)
+  if not ready:status="Build a powered vehicle depot" if vehicles else "Orders wait for powered barracks"
+  text(Vector2(998,218),status,15,WHITE if ready else GOLD)
+  button(12,995,237,162,"Auto recruit "+("ON" if e.auto_train[0] else "OFF"),e.auto_train[0])
+  button(13,1165,237,166,"Send to   /   "+["Auto","North","Centre","South"][game.lane+1])
+  var row=0
+  for i in e.TYPES.size():
+   var k=e.TYPES[i]
+   if e.vehicle(k)!=vehicles:continue
+   var title=["Rifle","MG","Engineer","Light tank","Heavy tank","Sniper","Mortar","AT","Medic","IFV","Artillery","Heavy inf","Rocket truck"][i]
+   var spec=e.cfg.units[k]
+   button(20+i,995+(row%2)*171,294+floor(row/2.0)*60,165,"%s   %d cr"%[title,spec.cost])
+   text(Vector2(1000+(row%2)*171,346+floor(row/2.0)*60),"%ds   /   %d pop"%[spec.seconds,spec.pop],13,GREY)
+   row+=1
  var q=e.queues[0]
- text(Vector2(1000,618),"TRAINING    /    %d orders"%q.size(),14,GREY)
- if q.is_empty():
-  text(Vector2(1000,650),"Ready" if e.online(0)>0 else "Build a plant and barracks to begin.",15)
- for i in min(3,q.size()):
+ var active=e.assignments(0)
+ button(14,1190,546,140,"Refund last")
+ text(Vector2(997,570),"TRAINING    /    %d orders"%q.size(),14,GREY)
+ if q.is_empty():text(Vector2(997,614),"No training orders",15,GREY)
+ var lines=[]
+ for i in q.size():
+  if active[i]>=0:lines.append(i)
+ for i in q.size():
+  if active[i]<0:lines.append(i)
+ for j in min(4,lines.size()):
+  var i=lines[j]
   var item=q[i]
-  text(Vector2(1000,648+i*19),"%s   /   %s    →    %s"%[("Auto" if item.auto else "Manual"),item.k,"ABC"[item.lane]],14)
-  text(Vector2(1261,648+i*19),"%ds"%ceili(item.left) if i<e.online(0) else "Waiting",14,GOLD)
+  var facility=e.POSTS[active[i]] if active[i]>=0 else "Waiting"
+  text(Vector2(997,606+j*24),"%s    %s    %s"%[facility,item.k,"ABC"[item.lane]],14)
+  text(Vector2(1210,606+j*24),"Auto" if item.auto else "Manual",13,GREY)
+  text(Vector2(1290,606+j*24),"%ds"%ceili(item.left),14,GOLD)
 
 func tactical(b):
  for a in b.points+b.supply.depots:
