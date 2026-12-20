@@ -10,7 +10,9 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.22.0
+## Field guide for v0.23.0
+
+Squads keep individual footing on turns and route around traffic. Routine automatic orders briefly favour the current destination. Direct orders and urgent actions override that preference.
 
 Zoom in to see individual strides, recoil and hit reactions. Look for a pale dressing after a medic stabilises a casualty. Smoke drifts from weapons and damaged vehicles.
 

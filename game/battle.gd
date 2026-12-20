@@ -142,6 +142,8 @@ func order(group,dest):
   u.repair=0
   if dest==null:u.silent=false
   u.pursuit=0
+  u.commit_until=0.0
+  u.steer_until=0.0
   u.dig=-1.0
   u.hold=false
   u.rescue=null
@@ -161,6 +163,8 @@ func closest_lane(y):
 
 func tracks(u,delta,limit,dt):
  if delta.is_zero_approx():return
+ if not u.retreat and u.task!="Evade" and clock<u.get("steer_until",0.0):
+  delta=u.detour*maxf(1,delta.length())
  var heavy=u.k=="HT"
  var heading=rotate_toward(u.dir.angle(),delta.angle(),dt*(.56 if heavy else .85))
  u.dir=Vector2.from_angle(heading)
@@ -178,6 +182,14 @@ func tracks(u,delta,limit,dt):
  u.still=0.0
 
 func move(u,g,dt):
+ # Resist brief reversals among routine AI destinations. Urgent actions
+ # and direct orders bypass the commitment window.
+ if u.target==null and not u.retreat and u.task in ["Advance","Flank raid","Hold"] and not u.hold:
+  if clock<u.get("commit_until",0.0) and u.p.direction_to(g).dot(u.p.direction_to(u.goal))<-.35:
+   g=u.goal
+  elif g.distance_to(u.goal)>.6 or not u.has("commit_until"):
+   u.commit_until=clock+.55
+ else:u.commit_until=0.0
  u.goal=g
  var delta=g-u.p
  if delta.length()<0.25:return
@@ -480,6 +492,7 @@ func think(u,dt):
   if u.k in ["SNP","MTR"] and v.k in ["MTR","MG","AT"]:cost-=30
   if u.k=="AT" and v.tank:cost-=50
   if u.k=="MTR" and army.any(func(a):return a.team==u.team and a.k=="MG" and a.focus==v.id):cost-=40
+  if v.id==u.focus:cost-=1.75
   if v.id==u.pursuit:cost=-1000
   if cost<best:
    best=cost
@@ -491,6 +504,7 @@ func think(u,dt):
    if u.k not in ["MTR","ART","RKT"] and blocked(u.p,a.p):continue
    if u.k=="MG" and u.mark!=null and u.dir.dot(u.p.direction_to(a.p))<cos(.65):continue
    var cost=u.p.distance_to(a.p)-(65 if a.i in [3,4] else 8)
+   if a.id==u.focus:cost-=1.75
    if a.id==u.pursuit:cost=-1000
    if cost<best:
     best=cost
@@ -700,6 +714,49 @@ func think(u,dt):
    if u.k=="MG":u.deployed=true
    fire(u,enemy)
 
+# Reserve each movement against both waiting and already moved units.
+# Slide along a neighbour instead of repeatedly pushing it off its goal.
+func resolve_motion(u,start):
+ var step_vec=u.p-start
+ var proposed=u.p
+ for v in army:
+  if v.id==u.id or v.hp<=0:continue
+  var radius=(2.35 if u.tank else 1.32)+(2.35 if v.tank else 1.32)
+  if start.distance_squared_to(v.p)>36:continue
+  if u.wall>=0 and u.wall==v.wall and enterable(walls[u.wall]):continue
+  if u.repair==v.id or v.repair==u.id:radius=2.55
+  if u.retreat and v.retreat and u.side==v.side:radius=1.35
+  var gap=start.distance_to(v.p)
+  if proposed.distance_to(v.p)>=minf(radius,gap):continue
+  proposed=start
+  if u.goal.distance_to(start)<radius and v.p.distance_to(u.goal)<radius and not v.moving:break
+  # A waypoint inside the blocker would pull us back on the next tick.
+  while not u.path.is_empty() and Vector2(u.path[0]).distance_to(v.p)<radius+.35:
+   u.path.pop_front()
+  var normal=v.p.direction_to(start)
+  var tangent=normal.orthogonal()
+  var desired=start.direction_to(u.goal)
+  if tangent.dot(desired)<-.24:tangent=-tangent
+  for side in [1,-1]:
+   var slide=start+tangent*side*step_vec.length()*.85
+   if not passable(slide):continue
+   var free=true
+   for other in army:
+    if other.id==u.id or other.hp<=0:continue
+    var limit=(2.35 if u.tank else 1.32)+(2.35 if other.tank else 1.32)
+    if slide.distance_squared_to(other.p)<minf(limit*limit,start.distance_squared_to(other.p)):
+     free=false
+     break
+   if free:
+    if u.k in ["LT","HT"]:
+     u.detour=(tangent*side+normal*.12).normalized()
+     u.steer_until=clock+(3.65 if u.k=="HT" else 2.5)
+    else:proposed=slide
+    break
+  break
+ u.p=proposed
+ u.moving=u.p!=start
+
 func step(dt):
  if victor>=0:return
  clock+=dt
@@ -724,19 +781,14 @@ func step(dt):
  if clock>=visibility_due:spot()
  fixed_step(dt)
  for u in army:
-  if u.hp>0:think(u,dt)
+  if u.hp<=0:continue
+  var before=u.p
+  var stationary=u.still
+  think(u,dt)
+  if before!=u.p:
+   resolve_motion(u,before)
+   if not u.moving:u.still=stationary+dt
   if victor>=0:return
- # Local avoidance keeps the bridge approach clear for following squads.
- for u in army:
-  if u.retreat or u.hp<=0:continue
-  for v in army:
-   if v.id>=u.id or u.side!=v.side or v.retreat:continue
-   var spacing=3.5 if u.tank or v.tank else 2.75
-   var delta=u.p-v.p
-   if delta.length_squared()>=spacing*spacing:continue
-   var push=(delta.normalized() if delta.length()>0 else Vector2.UP)*min(dt*2.2,(spacing-delta.length())*.5)
-   if u.patient==null and u.k not in ["LT","HT"] and not u.covered and not u.hold and u.work<=0 and passable(u.p+push):u.p+=push
-   if v.patient==null and v.k not in ["LT","HT"] and not v.covered and not v.hold and v.work<=0 and passable(v.p-push):v.p-=push
  medical_step(dt)
  for u in army.duplicate():
   if u.hp>0:continue

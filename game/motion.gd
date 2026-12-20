@@ -29,6 +29,7 @@ func setup(game):
 
 func tick(game):
  contact_count=0
+ prepare_feet(game)
  var now=game.sim.clock
  dt=maxf(0,now-last)
  last=now
@@ -76,6 +77,91 @@ func trail(game,node,p,wide,spread):
   next=(next+1)%LIMIT
  if dust.size()<180:dust.append({"p":rear,"time":last})
 
+# One-metre buckets retain both pending and completed footsteps this frame.
+var cells={}
+var chassis=[]
+func reserve(key,p):
+ var cell=Vector2i(p.floor())
+ if not cells.has(cell):cells[cell]={}
+ cells[cell][key]=p
+
+func prepare_feet(game):
+ cells.clear()
+ chassis.clear()
+ for u in game.sim.army:
+  if u.hp<=0 or (game.fog and u.side and not u.seen):continue
+  if u.tank:
+   chassis.append([u.p,u.dir,1.86 if u.k=="HT" else 1.52])
+   continue
+  var a=game.actors.get(u.id)
+  if not a or not a.has_meta("posed"):continue
+  for man in a.get_children():
+   if man.visible:
+    var p=a.position+man.position
+    reserve(man,Vector2(p.x,p.z))
+
+func clear_step(sim,point,origin):
+ if not sim.passable(point):return false
+ for hull in chassis:
+  var d=point-hull[0]
+  if d.length_squared()>14:continue
+  var prev=origin-hull[0]
+  var dist=Vector2(maxf(0,absf(d.dot(hull[1]))-.99),d.cross(hull[1])).length()
+  if dist<hull[2] and dist<=Vector2(maxf(0,absf(prev.dot(hull[1]))-.99),prev.cross(hull[1])).length():return false
+ var base=Vector2i(point.floor())
+ for x in range(-1,2):
+  for y in range(-1,2):
+   var bucket=cells.get(base+Vector2i(x,y))
+   if bucket==null:continue
+   for other in bucket.values():
+    var d=point.distance_squared_to(other)
+    if d<.4356 and d<=origin.distance_squared_to(other):return false
+ return true
+
+func footstep(sim,man,origin,goal,speed,reset):
+ var cell=Vector2i(origin.floor())
+ if cells.has(cell):cells[cell].erase(man)
+ var point=origin
+ if reset:
+  point=goal
+  for i in 44:
+   var candidate=goal+Vector2.from_angle(i*2.4)*sqrt(i)*.44
+   if clear_step(sim,candidate,candidate):
+    point=candidate
+    break
+  man.set_meta("velocity",Vector2.ZERO)
+ else:
+  var velocity=man.get_meta("velocity",Vector2.ZERO)
+  var steps=maxi(1,ceili(dt/.05))
+  var h=dt/steps
+  for j in steps:
+   var delta=goal-point
+   var remaining=delta.length()
+   if remaining<.085:
+    velocity=Vector2.ZERO
+    break
+   var wanted=delta.normalized()*minf(speed,remaining*6)
+   velocity=velocity.move_toward(wanted,h*speed*5)
+   var advance=velocity.limit_length(speed).limit_length(remaining/h)*h
+   var best=0.0
+   var chosen=Vector2.ZERO
+   for angle in [0.0,.68,-.68,1.22,-1.22]:
+    var candidate=advance.rotated(angle)
+    if not clear_step(sim,point+candidate,point):continue
+    var score=candidate.dot(delta.normalized())+.24*candidate.dot(velocity.normalized())
+    if score>best:
+     best=score
+     chosen=candidate
+    if angle==0.0 and score>0:break
+   if chosen.is_zero_approx():
+    velocity=Vector2.ZERO
+    break
+   point+=chosen
+   velocity=chosen/h
+  man.set_meta("velocity",velocity)
+ reserve(man,point)
+ return point
+
 func pose(game,u,a):
  var old=Vector2(a.position.x,a.position.z)
  var fresh=not a.has_meta("posed") or old.distance_to(u.p)>7
@@ -102,7 +188,7 @@ func pose(game,u,a):
   return
  var count=ceili(u.hp*u.stats.troops/100)
  var close=game.cam.size<115
- var span=.74 if u.covered else (1.07 if u.moving else 1.29)
+ var span=.89 if u.covered else 1.13
  for i in a.get_child_count():
   var man=a.get_child(i)
   var reset=fresh or not man.visible
@@ -116,18 +202,18 @@ func pose(game,u,a):
   var offset=Vector2(.62-row+.24*cos(seed),(i%3-1)+.23*sin(seed))*span
   if count<=2:offset=Vector2(.18*cos(seed),i-(count-1)*.5)
   if u.patient!=null:offset=Vector2(.61 if i<2 else -1.06,.68 if i%2 else -.68)
-  if u.moving and u.patient==null:offset.x-=abs(offset.y)*.42
-  var goal=u.p+offset.rotated(heading)
+  # Keep each soldier on the same flank when the squad turns or aims.
+  var axis=heading if u.patient!=null else (PI if u.side else 0.0)
+  var goal=u.p+offset.rotated(axis)
   if not game.sim.passable(goal):goal=u.p
   var from=old+Vector2(man.position.x,man.position.z)
-  var pace=u.stats.speed*(1.14+.12*sin(seed))+.67*from.distance_to(goal)
-  var point=goal if reset else from.move_toward(goal,dt*pace)
-  if not game.sim.passable(point):point=goal
+  var pace=u.stats.speed*(1.32+.09*sin(seed))+minf(2.4,from.distance_to(goal)*.64)
+  var point=footstep(game.sim,man,from,goal,pace,reset)
   var stride=0.0 if reset else from.distance_to(point)
   var phase=man.get_meta("phase",seed)+stride*4.7
   man.set_meta("phase",phase)
   var walking=stride>.001
-  var face=from.angle_to_point(point) if walking and u.focus==null else heading+.09*cos(seed)
+  var face=from.angle_to_point(point) if walking else heading+.09*cos(seed)
   man.rotation.y=-face if reset else rotate_toward(man.rotation.y,-face,dt*8)
   var swing=sin(phase)*.52 if walking and close else 0.0
   var ready=0.0

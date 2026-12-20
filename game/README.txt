@@ -1,4 +1,6 @@
-RIDGELINE 3D     /     0.22.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.23.0     /     ASHFALL CRATER
+
+Squads move in loose formation. Soldiers step around each other and can turn to fire in place. Direct orders override routine movement preferences.
 
 Zoom in to see recoil, hit reactions and field dressings on stabilised troops.
 
