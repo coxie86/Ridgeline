@@ -10,7 +10,7 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.20.0
+## Field guide for v0.21.0
 
 Both maps now cover 456 × 512 units. Click the bottom-right minimap to centre the camera. Select one squad or vehicle for combat stats, cumulative damage and kills. Friendly medics can see allied bleed-out timers. Enemy casualty markers stay hidden.
 
@@ -18,7 +18,7 @@ Medics carry stabilised casualties to HQ, field hospitals or friendly garrisoned
 
 Select one engineer and choose **Build** to place structures directly. Select a barracks or vehicle depot to train troops or vehicles and manage that building’s queue. For fire support, red rings show the minimum range and gold rings show the maximum. Right-click a spotted battery or missile pod to focus fire.
 
-Select infantry and click **Dig in** to prepare a position in four seconds. Right-click a garrisonable building with one eligible squad for stronger protection. Use tank guns and AT rockets against armour.
+Select infantry and click **Deploy** to prepare a position in four seconds. A gold shield and sandbags show when it is ready. Click **Undeploy** to cancel or return to automatic movement. Right-click a garrisonable building with one eligible squad for stronger protection. Use tank guns and AT rockets against armour.
 
 Prices show **manpower / materiel / energy**. Hold objectives for manpower, depots for materiel and power stations for energy. Fuel terminals produce both materiel and energy. Contested sites suspend income. See the [field manual](game/README.txt) for details.
 

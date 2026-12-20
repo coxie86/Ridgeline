@@ -326,3 +326,15 @@ func injured(node,side):
  box(-.56,.27,.13,.38,.1,.23,"e8e3c5")
  box(-.56,.33,.13,.11,.025,.23,"ac3730")
  flush(wrap)
+
+func sandbags(game,node,u):
+ # Two curved parapets with access gaps, fitted to the terrain.
+ for side in [0,PI]:
+  for layer in 2:
+   for i in 8-layer:
+    var angle=side+(i-3.5+layer*.5)*.31
+    var offset=Vector2.from_angle(angle)*2.32
+    var y=game.ground_level(u.p+offset)-node.position.y+.14+layer*.24
+    var color=["a69268","c0ac80","b09a6e"][(i+layer)%3]
+    part(Vector3(offset.x,y,offset.y),Vector3(.57,.36,.84),color,3,-angle)
+ flush(node)

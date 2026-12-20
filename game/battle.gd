@@ -1211,15 +1211,25 @@ func focus_fire(group,enemy):
  if not count:return "Selected units cannot engage this target"
  return "%d assigned to %s %02d"%[count,enemy.k,enemy.id]
 
+func deployment_action(group):
+ for u in group:
+  if not u.tank and u.dig>=0:return "Undeploy"
+ return "Deploy"
+
 func ability(u,action,p):
+ if action==69 and u.dig>=0:
+  order([u],null)
+  u.task="Auto"
+  return "Undeployed • automatic movement restored"
  if u.retreat or u.sup>=75:return "Unavailable while pinned or retreating"
  var dist=u.p.distance_to(p)
  if action==69 and not u.tank:
+  if u.patient!=null:return "Delivering a casualty"
   if position_bonus(u)==2:return "Already garrisoned"
   order([u],u.p)
   u.hold=true
   u.dig=0.0
-  return "Digging in • 4 seconds"
+  return "Deployment ordered"
  if action in [61,62] and u.k=="RIF":
   if dist>10:return "Move within the throw radius"
   if action==61:

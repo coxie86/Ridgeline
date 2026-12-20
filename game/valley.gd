@@ -304,6 +304,16 @@ func survey(center,r):
   explored.fill_rect(zone,Color.TRANSPARENT)
   mask.fill_rect(zone,Color.TRANSPARENT)
 
+# Temporary breastworks belong to the squad and never create a capturable post.
+var breastworks={}
+func sync_deployment(u,actor):
+ if u.dig<4:return
+ if not breastworks.has(u.id):
+  var node=at(u.p)
+  breastworks[u.id]=node
+  kit.sandbags(self,node,u)
+ breastworks[u.id].visible=actor.visible
+
 func sync():
  motion.tick(self)
  details()
@@ -358,7 +368,12 @@ func sync():
   var a=actors[u.id]
   a.visible=not fog or not u.side or u.seen
   motion.pose(self,u,a)
+  sync_deployment(u,a)
   if not a.visible:a.remove_meta("posed")
+ for id in breastworks.keys():
+  if not sim.army.any(func(u):return u.id==id and u.hp>0 and u.dig>=4):
+   breastworks[id].queue_free()
+   breastworks.erase(id)
  motion.contacts.visible_instance_count=motion.contact_count
  for id in actors.keys():
   if not sim.army.any(func(u):return u.id==id):
@@ -418,8 +433,9 @@ func command(i):
   message("Place "+sim.WORKS[placing]+" on the map")
   return
  if i==69:
+  var release=sim.deployment_action(selected)=="Undeploy"
   for u in selected:
-   if not u.tank:message(sim.ability(u,69,u.p))
+   if not u.tank and (u.dig>=0)==release:message(sim.ability(u,69,u.p))
   return
  if i==68:
   sim.reserve_grenades=not sim.reserve_grenades

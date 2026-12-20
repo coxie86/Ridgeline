@@ -1,4 +1,4 @@
-RIDGELINE 3D     /     0.20.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.21.0     /     ASHFALL CRATER
 
 START
 Linux x86-64: extract the whole folder and run sh play.sh inside it.
@@ -74,7 +74,9 @@ LT light tank     HT heavy tank
 SNP sniper team   MTR mortar crew   AT anti-tank team
 
 TACTICS
-Select infantry and click Dig in. Hold still for four seconds for 30% less
+Select infantry and click Deploy. A ring fills over four seconds, then a
+gold shield and sandbags mark the position. Click Undeploy to cancel or
+restore automatic movement. Deployed squads receive 30% less
 direct damage and 25% less blast damage. Move or press F to leave. A single
 eligible squad can right-click a ruin for stronger protection. Direct-fire
 volleys hit at 76% in the open, 88% dug in and 100% in intact garrisons.

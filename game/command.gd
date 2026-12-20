@@ -116,12 +116,23 @@ func _draw():
   draw_rect(r,col if selected else BG)
   text(p+Vector2(0,3),u.k,11,BG if selected else col,true)
   bar(p+Vector2(-15,7),30,u.hp/100,col)
+  if u.dig>=0:
+   var center=p+Vector2(26,0)
+   draw_circle(center,11,BG)
+   if u.dig<4:
+    draw_arc(center,8,-PI/2,-PI/2+TAU*u.dig/4,24,GOLD,2.5,true)
+   else:
+    var shield=PackedVector2Array()
+    for offset in [Vector2(-7,-6),Vector2(7,-6),Vector2(6,3),Vector2(0,9),Vector2(-6,3)]:
+     shield.append(center+offset)
+    draw_colored_polygon(shield,GOLD)
+    draw_line(center+Vector2(-4,-1),center+Vector2(4,-1),BG,2)
   if u.sup>8:bar(p+Vector2(-15,-12),30,u.sup/100,Color("e099ff"),3)
   if u.retreat or selected or hover:
    bar(p+Vector2(-15,11),30,u.morale/100,GOLD,2)
    if hover or game.selected.size()==1 and selected:
     draw_rect(Rect2(p-Vector2(40,30),Vector2(80,19)),BG)
-    text(p-Vector2(0,16),u.task,12,GOLD,true)
+    text(p-Vector2(0,16),"Deployed" if u.dig>=4 else "Deploying" if u.dig>=0 else u.task,12,GOLD,true)
  if game.dragging:
   var area=Rect2(game.origin,game.mouse-game.origin).abs()
   draw_rect(area,Color("82e4ff30"))
@@ -129,7 +140,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.20.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.21.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -141,7 +152,7 @@ func _draw():
  button(8,1080,17,84,"Overview")
  button(7,1172,17,53,"%d×"%game.rate)
  casualty_markers(b)
- button(6,1233,17,107,"Deploy" if b.clock==0 else ("Resume" if game.paused else "Pause"),game.paused)
+ button(6,1233,17,107,"Start" if b.clock==0 else ("Resume" if game.paused else "Pause"),game.paused)
  draw_rect(Rect2(0,706,1360,94),BG)
  if game.selected.size()!=1:text(Vector2(21,732),"BLUE COMMAND",13,TEAM[0])
  var label="%d selected"%game.selected.size()
@@ -151,7 +162,7 @@ func _draw():
   text(Vector2(132,731),"Morale %d"%clampi(ceili(u.morale),0,100),14,GOLD)
   label="%s %02d   /   %s"%[u.k,u.id,"Silent" if u.silent else u.task]
   if b.position_bonus(u)==2:label=u.k+"   Garrisoned"
-  elif u.dig>=0:label=u.k+("   Dug in" if u.dig>=4 else "   Dig %.1fs"%(4-u.dig))
+  elif u.dig>=0:label=u.k+("   Deployed" if u.dig>=4 else "   Deploy %.1fs"%(4-u.dig))
   bar(Vector2(21,765),103,u.hp/100,TEAM[0])
   bar(Vector2(132,765),90,u.morale/100,GOLD)
  text(Vector2(21,759),label,18)
@@ -160,7 +171,9 @@ func _draw():
   button(4,384,723,102,"F  Auto")
   button(5,495,723,105,"R  Refit")
   if game.selected.all(func(v):return v.k!="MED"):button(65,609,723,100,"Hold",game.selected.all(func(v):return v.hold))
-  if game.selected.any(func(v):return not v.tank):button(69,982,723,90,"Dig in",game.selected.all(func(v):return v.dig>=0))
+  if game.selected.any(func(v):return not v.tank):
+   var command=b.deployment_action(game.selected)
+   button(69,982,723,90,command,command=="Undeploy")
   if game.selected.size()==1:
    var u=game.selected[0]
    if u.k=="RIF":
@@ -225,7 +238,7 @@ func _draw():
   text(Vector2(680,396),b.reason,16,WHITE,true)
   button(9,595,415,170,"New match",true)
  elif game.age<game.expiry or game.paused or game.action>=0:
-  var msg=game.notice if game.age<game.expiry or game.action>=0 else ("SPACE   /   Deploy forces    •    Squads advance automatically" if b.clock==0 else "PAUSED   /   Give orders, then press Space")
+  var msg=game.notice if game.age<game.expiry or game.action>=0 else ("SPACE   /   Start match    •    Squads advance automatically" if b.clock==0 else "PAUSED   /   Give orders, then press Space")
   draw_rect(Rect2(450,652,460,35),BG)
   text(Vector2(680,675),msg,14,GOLD,true)
 
@@ -518,7 +531,7 @@ func strategic(b):
  draw_rect(Rect2(0,0,1360,800),Color("101a21"))
  text(Vector2(29,42),"STRATEGY",24,GOLD)
  text(Vector2(186,39),"%02d:%02d"%[int(b.clock/60),int(b.clock)%60],16,WHITE)
- button(6,250,16,94,"Deploy" if b.clock==0 and game.paused else ("Resume" if game.paused else "Pause"),game.paused)
+ button(6,250,16,94,"Start" if b.clock==0 and game.paused else ("Resume" if game.paused else "Pause"),game.paused)
  button(7,351,16,51,"%d×"%game.rate)
  text(Vector2(417,24),"MP / MAT / EN",12,GREY)
  text(Vector2(417,43),e.label(e.stock[0]),12,GOLD)
