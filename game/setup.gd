@@ -1,4 +1,5 @@
 extends Node2D
+const Pref=preload("res://preferences.gd")
 const Match=preload("res://valley.gd")
 const Ash=preload("res://ash.gd")
 const INK=Color("101b21")
@@ -19,11 +20,17 @@ func option(id,x,y,w,msg,active=false):
  if id==hover:draw_rect(rect,PAPER,false,2)
 func loc(a):
  return Vector2(84+a[0]*.145,430+(a[1]-1560)*.075)
+func layout():
+ var k=minf(Pref.values[3]*.01,1.06)
+ return Transform2D(0,Vector2.ONE*k,0,Vector2(680,400)*(1-k))
 func _draw():
+ draw_rect(Rect2(0,0,1360,800),INK)
+ draw_set_transform_matrix(layout())
  draw_rect(Rect2(0,0,1360,800),INK)
  for i in 35:draw_line(Vector2(i*40,0),Vector2(i*40,800),Color("19272d"))
  label(65,67,"RIDGELINE    /    3D",23,GOLD)
- label(1175,67,"V  0.26.0",16,DIM)
+ option(13,942,25,195,"‹   Main menu")
+ label(1175,67,"V  0.27.0",16,DIM)
  draw_line(Vector2(65,95),Vector2(1290,95),Color("42545d"))
  label(65,162,"Ashfall Crater" if Match.crater else "Kestrel Valley",42)
  label(66,197,"05   OBJECTIVES     /     10   DEPOTS    /    04   FACILITIES" if Match.crater else "03   OBJECTIVES     /     04   DEPOTS    /    04   FACILITIES",15,DIM)
@@ -86,7 +93,8 @@ func _draw():
  label(794,766,"N    Return to setup during a match",16,DIM)
 func action(id):
  if busy:return
- if id in [0,1]:Match.crater=id==0
+ if id==13:get_tree().change_scene_to_file("res://Menu.tscn")
+ elif id in [0,1]:Match.crater=id==0
  elif id>=2 and id<=5:Match.size_choice=id-2
  elif id in [6,7]:Match.quick=id==7
  elif id in [9,10]:Match.hq_only=id==10
@@ -100,9 +108,12 @@ func action(id):
  queue_redraw()
 func _input(e):
  if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_ENTER:action(8)
+ if e is InputEventKey and e.pressed and not e.echo:
+  if e.keycode==KEY_ESCAPE:action(13)
+  elif e.keycode==KEY_F11:Pref.toggle(get_window(),0)
  if e is InputEventMouse:
   hover=-1
   for id in controls:
-   if controls[id].has_point(e.position):hover=id
+   if controls[id].has_point(layout().affine_inverse()*e.position):hover=id
   queue_redraw()
   if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:action(hover)

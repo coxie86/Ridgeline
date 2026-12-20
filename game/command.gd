@@ -1,5 +1,40 @@
 extends Node2D
 var game
+const Pref=preload("res://preferences.gd")
+var ui_transform=Transform2D.IDENTITY
+func anchored(anchor,k):
+ var scale_xy=Vector2(k,k)
+ return Transform2D(0,scale_xy,0,anchor*(Vector2.ONE-scale_xy))
+
+func mini_transform():
+ return anchored(Vector2(1360,800),Pref.values[3]*.01)
+
+func mini_rect():
+ return mini_transform()*MINI
+
+func panel_transform():
+ return anchored(Vector2(1360,379),minf(Pref.values[3]*.01,1.0))
+
+func strip(bottom):
+ var k=Pref.values[3]*.01
+ var anchor=Vector2(680,800 if bottom else 0)
+ var size=Vector2(minf(1,k),k)
+ return Transform2D(0,size,0,anchor*(Vector2.ONE-size))
+
+func section(transform_value=Transform2D.IDENTITY):
+ ui_transform=transform_value
+ draw_set_transform_matrix(ui_transform)
+
+func over_ui(pos):
+ var k=Pref.values[3]*.01
+ if pos.y<72*k or pos.y>800-95*k:return true
+ if game.facility>=0 or game.construction:
+  if (panel_transform()*Rect2(980,76,368,622)).has_point(pos):return true
+ elif mini_rect().has_point(pos):return true
+ for rect in buttons.values():
+  if rect.has_point(pos):return true
+ return false
+
 var buttons={}
 const BG=Color("101d24f7")
 const PANEL=Color("263940")
@@ -16,8 +51,8 @@ func bar(p,w,percent,col,h=3):
  draw_rect(Rect2(p,Vector2(w*clampf(percent,0,1),h)),col)
 func button(i,x,y,w,label,on=false):
  var r=Rect2(x,y,w,35)
- buttons[i]=r
- var hot=r.has_point(game.mouse)
+ buttons[i]=ui_transform*r
+ var hot=buttons[i].has_point(game.mouse)
  draw_rect(r,GOLD if on else (Color("42616c") if hot else PANEL))
  text(Vector2(x+w*.5,y+23),label,14,BG if on else WHITE,true)
 func ring(p,r,col):
@@ -30,6 +65,7 @@ func _draw():
  if game==null:return
  var b=game.sim
  buttons.clear()
+ section()
  if game.strategy:
   strategic(b)
   return
@@ -144,10 +180,12 @@ func _draw():
   var area=Rect2(game.origin,game.mouse-game.origin).abs()
   draw_rect(area,Color("82e4ff30"))
   draw_rect(area,TEAM[0],false,2)
+ casualty_markers(b)
+ section(strip(false))
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.26.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.27.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -158,8 +196,9 @@ func _draw():
  text(Vector2(680,49),"ANNIHILATION   /   DESTROY HQ" if b.annihilation else "%d VP  /  DESTROY HQ"%int(b.cfg.victory_points),12,GREY,true)
  button(8,1080,17,84,"Overview")
  button(7,1172,17,53,"%d×"%game.rate)
- casualty_markers(b)
  button(6,1233,17,107,"Start" if b.clock==0 else ("Resume" if game.paused else "Pause"),game.paused)
+ if Pref.values[4]:text(Vector2(986,40),"%d FPS"%Engine.get_frames_per_second(),14,GOLD)
+ section(strip(true))
  draw_rect(Rect2(0,706,1360,94),BG)
  if game.selected.size()!=1:text(Vector2(21,732),"BLUE COMMAND",13,TEAM[0])
  var label="%d selected"%game.selected.size()
@@ -225,12 +264,16 @@ func _draw():
  if game.selected.size()==1:
   unit_stats(game.selected[0],b)
  else:text(Vector2(22,786),"WASD   Pan      •      Wheel   Zoom      •      Q / E   Rotate      •      T / G   Tilt      •      Space   Pause      •      Shift   Add      •      Esc   Clear      •      N   Setup      •      M   Sound      •      F11   Fullscreen",13,GREY)
+ section(strip(false))
  if b.victor<0:
   var e=b.supply
   text(Vector2(200,64),"MP %d   MAT %d   EN %d"%[e.stock[0].x,e.stock[0].y,e.stock[0].z],11,GOLD)
   button(10,195,16,148,"B   Strategy")
   if b.clock==0:button(49,20,84,150,"Match setup")
- if game.facility<0 and not game.construction:draw_mini(b)
+ if game.facility<0 and not game.construction:
+  section(mini_transform())
+  draw_mini(b)
+ section()
  if game.action==90:
   var point=game.ground(game.mouse)
   var tint=GOLD if b.site_error(point,game.placing)=="" else TEAM[1]
@@ -239,6 +282,7 @@ func _draw():
    if b.REACH[game.placing]:ring(point,b.REACH[game.placing],GOLD)
    if b.MIN_REACH[game.placing]:ring(point,b.MIN_REACH[game.placing],TEAM[1])
  if game.construction:
+  section(panel_transform())
   draw_rect(Rect2(980,76,368,622),BG)
   text(Vector2(998,106),"ENGINEER   /   MP • MAT • EN",16,GOLD)
   for i in 15:
@@ -250,7 +294,9 @@ func _draw():
    button(i+70 if i<10 else i+30,997,117+(i-1 if i>12 else i)*40,334,title+"    "+price)
  elif game.facility>=0:
   ring(b.supply.yards[0][game.facility].p,4,GOLD)
+  section(panel_transform())
   panel(b.supply)
+ section()
  if b.victor>=0:
   draw_rect(Rect2(455,325,450,147),BG)
   text(Vector2(680,366),"VICTORY" if not b.victor else "DEFEAT",29,TEAM[b.victor],true)
@@ -731,6 +777,7 @@ func strategic(b):
    button(70+i,1000,163+i*44,328,b.WORKS[i]+"     •     "+e.label(e.split(b.COST[i])),game.placing==i)
   text(Vector2(1000,627),"Engineers on Auto handle construction.",15,GREY)
   text(Vector2(1000,655),"Right click cancels placement.",15,GOLD)
+ section(strip(true))
  draw_rect(Rect2(0,706,1360,94),BG)
  text(Vector2(28,743),"%d selected"%game.selected.size(),17,TEAM[0])
  for i in 4:button(i,164+i*111,720,103,["1   North","2   Centre","3   South","4   All"][i])

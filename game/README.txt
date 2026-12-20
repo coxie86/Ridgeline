@@ -1,4 +1,17 @@
-RIDGELINE 3D     /     0.26.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.27.0     /     ASHFALL CRATER
+
+MAIN MENU AND OPTIONS
+Choose New match or press Enter to open match setup. Press Esc in setup to
+return to the main menu. During play, N ends the match and opens setup.
+Choose Options or press O to change window mode, FPS limit, VSync, interface
+scale, battle FPS counter and sound. Use Apply and save to retain settings
+across launches. F11 and M also save fullscreen and sound changes in battle.
+
+ORDER CURSORS
+Select a squad. Right-click with the green arrow to advance, the yellow
+building to occupy or assault a position, or the red crosshair to target a
+spotted enemy. Garrisoning requires a single eligible infantry squad.
+Grey means unavailable. A cyan cross indicates rescue or repair targeting.
 
 Returning squads can replenish anywhere within 13 units of HQ. New recruits
 look for free exit space. Friendly infantry can yield slightly near HQ.

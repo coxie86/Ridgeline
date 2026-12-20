@@ -1,4 +1,6 @@
 extends Node3D
+const Pref=preload("res://preferences.gd")
+var pointers=preload("res://pointers.gd").new()
 
 static var crater=true
 static var size_choice=2
@@ -698,7 +700,44 @@ func map_order(button):
   sim.order(selected,p)
   message("Advance order issued to %d units"%selected.size())
 
+func order_at(pos,shift=false):
+ var p=ground(pos)
+ for site in sim.points+sim.supply.depots:
+  if screen(site.p).distance_to(pos)<26 or screen(site.p,3).distance_to(pos)<22:p=site.p
+ if shift:return ["aim",p]
+ if selected.size()==1 and selected[0].k in ["RIF","MG","ENG","SNP","AT","HVI"]:
+  var radius=minf(34,cam_scale()*1.65)
+  for i in sim.walls.size():
+   var w=sim.walls[i]
+   if not sim.enterable(w) or w.hp<=0 or p.distance_to(w.p)>6:continue
+   if p.distance_to(w.p)>2.45 and screen(w.p,1.65).distance_to(pos)>radius:continue
+   if w.side==1 and fog and not sim.visible_at(w.p):continue
+   if sim.army.any(func(a):return a.id!=selected[0].id and a.wall==i and a.side==0 and a.hp>0):return ["blocked",w]
+   return ["garrison",w]
+ var enemy=enemy_at(pos)
+ if enemy!=null:return ["attack",enemy]
+ return ["move",p]
+
+func pointer_kind():
+ if strategy or dragging or middle_down or sim.victor>=0 or selected.is_empty():return ""
+ if hud.over_ui(mouse):return ""
+ if action==90:return "move" if sim.site_error(ground(mouse),placing)=="" else "blocked"
+ if selected.all(func(u):return u.module!=""):return "blocked"
+ if action in [64,66]:return "aid"
+ if action==60:return "attack"
+ if action>=0:return "aim"
+ return order_at(mouse,Input.is_key_pressed(KEY_SHIFT))[0]
+
+func _exit_tree():
+ pointers.show("")
+
 func _input(e):
+ if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_F11,KEY_M]:
+  var index=0 if e.keycode==KEY_F11 else 5
+  var result=Pref.toggle(get_window(),index)
+  if result!=OK:message("Settings could not be saved")
+  elif index==5:message("Sound on" if Pref.values[5] else "Sound off")
+  return
  if strategy:
   if e is InputEventKey and e.pressed and not e.echo:
    if e.keycode==KEY_ESCAPE and placing>=0:
@@ -730,9 +769,6 @@ func _input(e):
   var index=[KEY_1,KEY_2,KEY_3,KEY_4,KEY_F,KEY_R,KEY_SPACE,KEY_TAB,KEY_HOME,KEY_N,KEY_B].find(e.keycode)
   if index>=0:command(index)
   if e.keycode==KEY_P:command(15)
-  if e.keycode==KEY_M:
-   audio.silent=not audio.silent
-   message("Sound off" if audio.silent else "Sound on")
   if e.keycode==KEY_ESCAPE:
    stop_camera()
    if action>=0:
@@ -743,18 +779,15 @@ func _input(e):
     facility=-1
     construction=false
    dragging=false
-  if e.keycode==KEY_F11:
-   var win=get_window()
-   win.mode=Window.MODE_WINDOWED if win.mode==Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
  if e is InputEventMouseMotion:
   mouse=e.position
   if middle_down and e.button_mask&MOUSE_BUTTON_MASK_MIDDLE:
    pan(plane_point(mouse-e.relative)-plane_point(mouse))
  if not e is InputEventMouseButton:return
  mouse=e.position
- if facility<0 and not construction and not dragging and hud.MINI.has_point(mouse):
+ if facility<0 and not construction and not dragging and hud.mini_rect().has_point(mouse):
   if e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
-   var dest=hud.mini_world(mouse)
+   var dest=hud.mini_world(hud.mini_transform().affine_inverse()*mouse)
    focus=Vector3(dest.x,0,dest.y)
    aim()
   return
@@ -763,7 +796,7 @@ func _input(e):
    if hud.buttons[i].has_point(mouse):
     command(i)
     return
-  if mouse.y<72 or mouse.y>705:return
+  if hud.over_ui(mouse):return
   if action>=0:
    if action==90:
     var result=sim.engineer_place(caster,ground(mouse),placing)
@@ -785,7 +818,6 @@ func _input(e):
    elif caster!=null and selected.has(caster):message(sim.ability(caster,action,ground(mouse)))
    action=-1
    return
-  if (facility>=0 or construction) and Rect2(980,76,368,622).has_point(mouse):return
   dragging=true
   origin=mouse
  elif e.button_index==MOUSE_BUTTON_LEFT and dragging and not e.pressed:
@@ -818,34 +850,27 @@ func _input(e):
    action=-1
    message("Cancelled")
    return
-  if mouse.y<72 or mouse.y>705:return
+  if hud.over_ui(mouse):return
   if selected.is_empty():
    message("Select blue squads first")
    return
-  var p=ground(mouse)
-  for site in sim.points+sim.supply.depots:
-   if screen(site.p).distance_to(mouse)<26 or screen(site.p,3).distance_to(mouse)<22:p=site.p
-  if e.shift_pressed:
+  var context=order_at(mouse,e.shift_pressed)
+  var p=context[1]
+  if context[0]=="aim":
    var result="Select an MG, mortar or artillery crew"
    for u in selected:
     if u.k in ["MTR","ART","RKT","MG"]:result=sim.ability(u,63,p)
    message(result)
    return
-  var enemy=enemy_at(mouse)
-  if selected.size()==1 and selected[0].k in ["RIF","MG","ENG","SNP","AT","HVI"]:
-   for i in sim.walls.size():
-    var w=sim.walls[i]
-    if not sim.enterable(w) or w.hp<=0:continue
-    if w.side==1 and fog and not sim.visible_at(w.p):continue
-    if p.distance_to(w.p)>2.45 and screen(w.p,1.65).distance_to(mouse)>min(34,cam_scale()*1.65):continue
-    if sim.army.any(func(a):return a.id!=selected[0].id and a.wall==i and a.side==0 and a.hp>0):
-     message("Friendly squad already assigned")
-    else:
-     sim.order(selected,w.p)
-     message("Assault position" if w.get("occupant",-1)==1 else "Occupy position")
-    return
-  if enemy!=null:
-   message(sim.focus_fire(selected,enemy))
+  if context[0]=="blocked":
+   message("Friendly squad already assigned")
+   return
+  if context[0]=="garrison":
+   sim.order(selected,p.p)
+   message("Assault position" if p.get("occupant",-1)==1 else "Occupy position")
+   return
+  if context[0]=="attack":
+   message(sim.focus_fire(selected,p))
    return
   sim.order(selected,p)
   message("Attack move  /  %d squads"%selected.size())
@@ -872,6 +897,7 @@ func _process(dt):
    strategy=0
    placing=-1
    hud.buttons.clear()
+ pointers.show(pointer_kind(),Pref.values[3]*.01)
  hud.queue_redraw()
 
 func cam_scale():
