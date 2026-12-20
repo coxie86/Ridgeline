@@ -305,14 +305,6 @@ func bloodstain():
   var q=Vector2.from_angle(2.4*i)*i*.087
   part(Vector3(q.x,.013,q.y),Vector3(r*1.7,.022,r),"67221d" if i%2 else "501915",2,i*.76)
 
-func stretcher(node):
- var bed=Node3D.new()
- bed.name="Stretcher"
- node.add_child(bed)
- box(-.25,-.01,0,2.18,.08,.81,"566944")
- for d in [-1,1]:box(-.25,0,d*.41,2.86,.08,.08,INK)
- flush(bed)
-
 func injured(node,side):
  var suit="546140" if side==0 else "705040"
  var stain=Node3D.new()

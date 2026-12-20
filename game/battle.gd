@@ -134,7 +134,7 @@ func spawn(s,i,k,slot):
  var stats=cfg.units[k]
  serial+=1
  var u={"id":serial,"side":s,"lane":i,"k":k,"stats":stats,"tank":stats.troops==0,"slot":slot,"p":p,"home":home,"hp":100.0,"morale":100.0,"target":null,"cd":0.2*(serial%5),"mg":0.0,"still":0.0,"retreat":false,"wall":-1,"covered":false,"task":"Ready","dir":Vector2(1-2*s,0),"work":0.0,"moving":false,"incoming":0.0,"goal":p}
- u.merge({"record":{"kills":0,"dealt":0.0,"taken":0.0},"losses":{},"patient":null,"mg_angle":u.dir.angle(),"pace":0.0,"dig":-1.0,"miss":0.0,"bearing":u.dir.angle(),"fired":-5.0})
+ u.merge({"record":{"kills":0,"dealt":0.0,"taken":0.0},"losses":{},"mg_angle":u.dir.angle(),"pace":0.0,"dig":-1.0,"miss":0.0,"bearing":u.dir.angle(),"fired":-5.0})
  u.merge({"sup":0.0,"frag":0.0,"smoke_at":0.0,"reveal":0.0,"seen":false,"team":0,"sight":28.0 if k=="SNP" else (21.0 if u.tank else 16.0)})
  u.merge({"repair":0,"silent":false,"pursuit":0,"hold":false,"rescue":null,"path":[],"route_to":null,"mark":null,"casualties":0,"focus":null,"pack":0.0,"deployed":false})
  if not u.tank and k!="SNP" and supply.unlocked[s].has(1):u.sight+=4
@@ -148,6 +148,59 @@ const MODULES={
  "rail":{"title":"Railgun","cost":Vector3(0,260,180),"seconds":24.0}
 }
 const SHIELD_HP=60.0
+
+const RESERVES=[
+ {"name":"Heavy armour","detail":"Heavy tank with railgun and shield","units":["HT"]},
+ {"name":"Rifle platoon","detail":"3 rifle squads","units":["RIF","RIF","RIF"]},
+ {"name":"Anti-armour team","detail":"2 anti-tank squads and 1 rifle squad","units":["AT","AT","RIF"]},
+ {"name":"Field support","detail":"1 engineer, 1 medic and 1 MG squad","units":["ENG","MED","MG"]}
+]
+const CALL_DELAY=90.0
+var reserves_ready=0.0
+func reserve_price(index):
+ var cost=Vector3.ZERO
+ var pop=0
+ for k in RESERVES[index].units:
+  cost+=supply.unit_cost(k)
+  pop+=cfg.units[k].pop
+  if k=="HT":cost+=MODULES.shield.cost+MODULES.rail.cost
+ return {"cost":cost,"pop":pop}
+
+func reserve_error(index):
+ if victor>=0 or bases[0].hp<=0:return "Match ended"
+ if clock<reserves_ready:return "Ready in %ds"%ceili(reserves_ready-clock)
+ var price=reserve_price(index)
+ if supply.pop(0)+price.pop>cfg.population:return "Population limit"
+ return supply.shortage(0,price.cost)
+
+func call_reserves(index,lane):
+ var problem=reserve_error(index)
+ if problem!="":return problem
+ var package=RESERVES[index]
+ if lane<0:lane=supply.lane_for(0,package.units[0])
+ supply.stock[0]-=reserve_price(index).cost
+ reserves_ready=clock+CALL_DELAY
+ var arrivals=[]
+ for i in package.units.size():
+  var k=package.units[i]
+  var slot={"HT":4,"ENG":3,"MED":3,"MG":2,"AT":2}.get(k,i%2)
+  var u=spawn(0,lane,k,slot)
+  var entry=bases[0].p+Vector2(8,(lane-1)*6+(i-1)*3.5)
+  u.p=exit_position(u,entry)
+  u.goal=u.p
+  if k=="HT":
+   equip(u,"shield")
+   equip(u,"rail")
+  arrivals.append(u)
+ return arrivals
+
+func equip(u,key):
+ u[key]=true
+ if key=="shield":u.charge=SHIELD_HP
+ else:
+  u.stats=u.stats.duplicate()
+  u.stats.merge({"range":30,"damage":68,"reload":5.5},true)
+  u.cd=0
 
 func workshop_zone(u):
  # Same nearest-point partition as the strategic map, plus the HQ perimeter.
@@ -201,12 +254,7 @@ func service(u,dt):
  u.task="Offline"
  u.elapsed+=dt
  if u.elapsed+.00001>=MODULES[u.module].seconds:
-  u[u.module]=true
-  if u.module=="shield":u.charge=SHIELD_HP
-  else:
-   u.stats=u.stats.duplicate()
-   u.stats.merge({"range":30,"damage":68,"reload":5.5},true)
-   u.cd=0
+  equip(u,u.module)
   u.module=""
   u.task="Hold"
   u.hold=true
@@ -260,7 +308,7 @@ func tracks(u,delta,limit,dt):
  u.pace=move_toward(u.pace,wanted,dt*(3.5 if wanted<u.pace else .95 if heavy else 1.45))
  if error>.55:return
  var next=u.p+u.dir*min(delta.length(),u.pace*dt)
- if not passable(next):
+ if not passable(next,true):
   u.path.clear()
   u.pace=0.0
   return
@@ -296,7 +344,9 @@ func move(u,g,dt):
   var next=ash.steer(u,g)
   var climb=ash.height(next)-ash.height(u.p)
   var pace=(1.34 if ash.roads.has(u.p.round()) else 1.0)/(1+max(0,climb)*1.7)
-  if ash.shelter.has(u.p.round()):pace*=.73
+  if u.tank:
+   if ash.rubble.has(u.p.round()):pace*=.85
+  elif ash.shelter.has(u.p.round()):pace*=.73
   if u.k in ["LT","HT"]:return tracks(u,next-u.p,u.stats.speed*pace*(1-u.sup*.005),dt)
   u.dir=u.p.direction_to(next)
   u.p=u.p.move_toward(next,dt*u.stats.speed*pace*(1-u.sup*.005))
@@ -524,10 +574,6 @@ func think(u,dt):
     u.stats=cfg.units.SNP.duplicate()
     u.stats.range=REACH[2]
  if u.hp<(32 if u.tank else (46 if u.k=="ENG" else 24)) or u.morale<(12 if s else [24,12,9,6,2][priorities.get(p.p,1)]):u.retreat=true
- if u.patient!=null:
-  if evade(u,dt):return
-  carry(u,dt)
-  return
  if u.retreat:
   u.dig=-1.0
   u.hold=false
@@ -848,7 +894,7 @@ func exit_position(u,exit):
 
 func yield_space(u,v,step_vec):
  if v.side!=u.side or v.tank or v.hold or v.deployed or v.dig>=0 or v.covered or v.wall>=0:return false
- if v.patient!=null or v.rescue!=null or v.work>0 or v.repair or v.focus!=null or v.task.begins_with("Build"):return false
+ if v.task in ["Stabilise","Treat"] or v.rescue!=null or v.work>0 or v.repair or v.focus!=null or v.task.begins_with("Build"):return false
  if v.moving and not u.retreat and not u.tank and v.id<u.id:return false
  var normal=u.p.direction_to(v.p)
  var side=step_vec.normalized().orthogonal()
@@ -896,7 +942,7 @@ func resolve_motion(u,start):
   if near_home:options.append_array([(normal+tangent).normalized(),(normal-tangent).normalized()])
   for direction in options:
    var slide=start+direction*step_vec.length()*.85
-   if not passable(slide):continue
+   if not passable(slide,u.tank):continue
    var free=true
    for other in army:
     if other.id==u.id or other.hp<=0:continue
@@ -1195,7 +1241,8 @@ func mortar(u,enemy,closest,dt):
  move(u,Vector2(x*d,y),dt)
  if u.k=="MTR" and not u.moving:crew_ready(u)
 
-func passable(p):
+func passable(p,vehicle=false):
+ if ash and vehicle and ash.rubble.has(p.round()):return true
  return not ash or (ash.grid.is_in_boundsv(Vector2i(p.round())) and not ash.grid.is_point_solid(Vector2i(p.round())))
 func entrenched(u):
  return u.covered and u.wall>=0 and walls[u.wall].get("trench",false) and walls[u.wall].hp>0 and u.p.distance_to(walls[u.wall].p)<1.2
@@ -1211,49 +1258,22 @@ func protection(a,t):
   if rise>1:return .78
  return .45 if t.covered else 1.0
 
-func safe_haven(u):
- var dest=bases[u.side].p
- if u.retreat:return dest
- for h in hospitals:
-  if h.side==u.side and u.p.distance_squared_to(h.p)<u.p.distance_squared_to(dest):dest=h.p
- for ally in army:
-  if ally.side!=u.side or not inside(ally):continue
-  var w=walls[ally.wall]
-  if w.side!=-1 or u.p.distance_squared_to(w.p)>=u.p.distance_squared_to(dest):continue
-  if not army.any(func(v):return v.side!=u.side and v.wall==ally.wall and inside(v)):dest=w.p
- return dest
-
-func carry(u,dt):
- var w=u.patient
- var dest=safe_haven(u)
- u.task="Evacuate"
- if u.p.distance_to(dest)>1.9:
-  move(u,dest,dt*.78)
-  return
- wounded.erase(w)
- u.patient=null
- u.task="Delivered"
- for a in army:
-  if a.id==w.unit and a.hp>0:
-   a.hp=max(a.hp,min(aid_limit(a),a.hp+100.0/a.stats.troops))
-   a.morale=min(100,a.morale+4)
-   break
-
+# Stabilisation stops bleeding. Treatment stays with the casualty so a
+# replacement medic can finish the work if the first has to retreat.
 func medic(u,dt):
- if u.patient!=null:
-  carry(u,dt)
-  return
  var best=null
  var score=INF
- if u.rescue!=null and (not wounded.has(u.rescue) or u.rescue.get("carrier",0)!=0):u.rescue=null
+ if u.rescue!=null and not wounded.has(u.rescue):u.rescue=null
  for w in wounded:
-  if w.side!=u.side or w.get("carrier",0)!=0 or u.sup>=35 or w.helper not in [0,u.id]:continue
-  if army.any(func(v):return v.hp>0 and v.side!=u.side and v.p.distance_to(w.p)<5):continue
-  var dist=u.p.distance_to(w.p)
+  if w.side!=u.side or u.sup>=35 or w.helper not in [0,u.id]:continue
+  var pos=w.get("body",w.p)
+  if army.any(func(v):return v.hp>0 and v.side!=u.side and v.p.distance_to(pos)<5):continue
+  var dist=u.p.distance_to(pos)
   if u.rescue!=null and w==u.rescue:
    best=w
    break
   var priority=dist+(10 if w.stable else w.left*.3)
+  if w.helper==u.id and dist<3.1:priority-=30
   if dist<42 and priority<score:
    score=priority
    best=w
@@ -1261,18 +1281,29 @@ func medic(u,dt):
   if w.helper==u.id and w!=best:w.helper=0
  if best!=null:
   best.helper=u.id
+  var pos=best.get("body",best.p)
   u.task="Rescue"
-  if u.p.distance_to(best.p)>1.5:move(u,best.p,dt)
-  else:
+  if u.p.distance_to(pos)>3:
+   move(u,pos if passable(pos) else best.p,dt)
+   return
+  u.dir=u.p.direction_to(pos)
+  if not best.stable:
    u.task="Stabilise"
-   if not best.stable:
-    best.progress+=dt
-    if best.progress>=(2 if supply.unlocked[u.side].has(2) else 3):best.stable=true
-   if best.stable:
-    best.carrier=u.id
-    u.patient=best
-    u.rescue=null
-    u.task="Evacuate"
+   best.progress+=dt
+   if best.progress+.00001>=(2 if supply.unlocked[u.side].has(2) else 3):best.stable=true
+   return
+  u.task="Treat"
+  var clinic=hospitals.any(func(h):return h.side==u.side and h.p.distance_to(pos)<=14)
+  best.care=minf(1,best.get("care",0.0)+dt*(2 if clinic else 1)/3.0)
+  if best.care<.99999:return
+  wounded.erase(best)
+  u.rescue=null
+  for a in army:
+   if a.id==best.unit and a.hp>0:
+    a.hp=max(a.hp,min(aid_limit(a),a.hp+100.0/a.stats.troops))
+    a.morale=min(100,a.morale+4)
+    break
+  u.task="Treated"
   return
  u.task="Stand by"
  var d=1-2*u.side
@@ -1307,18 +1338,7 @@ func medical_step(dt):
     wounded.erase(w)
    elif w.helper and not army.any(func(u):return u.id==w.helper and not u.hold and not u.retreat and u.hp>0):w.helper=0
    continue
-  if w.get("carrier",0):
-   var found=false
-   for a in army:
-    if a.id!=w.carrier:continue
-    w.p=a.p
-    if a.hp>0:found=true
-    break
-   if not found:
-    w.carrier=0
-    w.helper=0
-    w.body=w.p
-  elif w.helper and not army.any(func(a):return a.id==w.helper and a.hp>0 and not a.hold and not a.retreat):w.helper=0
+  if w.helper and not army.any(func(a):return a.id==w.helper and a.hp>0 and not a.hold and not a.retreat):w.helper=0
 
 const WORKS=["Mine","Heavy MG","Tower","Missile pod","Battery","Bunker","Field hospital","Trench","Sensor mast","Point defence"]
 const COST=[45,220,150,320,480,200,250,95,180,350]
@@ -1465,7 +1485,6 @@ func ability(u,action,p):
  if u.retreat or u.sup>=75:return "Unavailable while pinned or retreating"
  var dist=u.p.distance_to(p)
  if action==69 and not u.tank:
-  if u.patient!=null:return "Delivering a casualty"
   if position_bonus(u)==2:return "Already garrisoned"
   order([u],u.p)
   u.hold=true
@@ -1500,11 +1519,10 @@ func ability(u,action,p):
   u.repair=best.id
   return "Repair assigned"
  if action==64 and u.k=="MED":
-  if u.patient!=null:return "Delivering a casualty"
   var candidate=null
   for w in wounded:
-   if w.side==u.side and not w.get("carrier",0) and w.helper in [0,u.id] and w.p.distance_to(p)<3:
-    if candidate==null or w.p.distance_to(p)<candidate.p.distance_to(p):candidate=w
+   if w.side==u.side and w.helper in [0,u.id] and w.get("body",w.p).distance_to(p)<3:
+    if candidate==null or w.get("body",w.p).distance_to(p)<candidate.get("body",candidate.p).distance_to(p):candidate=w
   if candidate==null:return "Choose an available friendly casualty"
   order([u],null)
   u.rescue=candidate

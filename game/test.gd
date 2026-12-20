@@ -100,11 +100,11 @@ func run():
  field.medical_step(.05)
  for i in 65:field.medic(doctor,.05)
  field.medical_step(.05)
- check(doctor.patient!=null and runner.hp==80,"stabilisation only")
+ check(field.wounded.any(func(w):return w.unit==runner.id and w.stable) and runner.hp==80,"stabilisation only")
  for i in 130:
   field.medic(doctor,.05)
   field.medical_step(.05)
- check(doctor.patient==null and runner.hp==90,"evacuation and recovery")
+ check(runner.hp==90,"on-site recovery")
  var gun=field.spawn(0,2,"ART",3)
  gun.mark=gun.p+Vector2(22,0)
  gun.still=3

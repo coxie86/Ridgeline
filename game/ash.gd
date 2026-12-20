@@ -9,6 +9,8 @@ var heights={}
 var roads={}
 var shelter={}
 var rocks=[]
+var rubble={}
+var vehicle_grid
 func pos(a):
  return Vector2(a[0]/40.0-54,a[1]/43.3333-36)*Vector2(4.5,4.0)
 func _init():
@@ -41,7 +43,9 @@ func _init():
   for i in range(-2,3):
    for j in range(-2,3):
     var v=p+Vector2(i,j)
-    if abs(i)<2 and abs(j)<2:grid.set_point_solid(Vector2i(v))
+    if abs(i)<2 and abs(j)<2:
+     grid.set_point_solid(Vector2i(v))
+     if rocks.size()%3==0:rubble[v]=true
     else:shelter[v]=true
 func height(p):
  var q=p.floor()
@@ -57,15 +61,31 @@ func occluded(a,b):
   var q=a.lerp(b,t).round()
   if (grid.is_in_boundsv(Vector2i(q)) and grid.is_point_solid(Vector2i(q))) or heights.get(q,0)>lerpf(start,end,t):return true
  return false
+# Only allocate the second route grid once vehicles enter the match.
+func vehicle_routes():
+ if vehicle_grid!=null:return vehicle_grid
+ vehicle_grid=AStarGrid2D.new()
+ vehicle_grid.region=grid.region
+ vehicle_grid.diagonal_mode=grid.diagonal_mode
+ vehicle_grid.update()
+ for p in roads:
+  if vehicle_grid.is_in_boundsv(Vector2i(p)):vehicle_grid.set_point_weight_scale(Vector2i(p),.75)
+ for rock in rocks:
+  if rubble.has(rock):continue
+  for x in range(-1,2):
+   for y in range(-1,2):vehicle_grid.set_point_solid(Vector2i(rock)+Vector2i(x,y))
+ return vehicle_grid
+
 func steer(u,g):
+ var routes=vehicle_routes() if u.tank else grid
  var dest=Vector2i(g.round().clamp(Vector2(-228,-256),Vector2(228,256)))
  if u.route_to!=dest or (u.path.is_empty() and u.p.distance_to(g)>2):
   u.route_to=dest
-  u.path=Array(grid.get_id_path(Vector2i(u.p.round()),dest,true))
+  u.path=Array(routes.get_id_path(Vector2i(u.p.round()),dest,true))
   if u.path.size()>1:u.path.pop_front()
  while not u.path.is_empty() and u.p.distance_to(Vector2(u.path[0]))<.33:u.path.pop_front()
  if not u.path.is_empty():return Vector2(u.path[0])
- return u.p if grid.is_point_solid(dest) else g
+ return u.p if routes.is_point_solid(dest) else g
 func render(parent,kit):
  var st=SurfaceTool.new()
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -102,6 +122,7 @@ func render(parent,kit):
   for i in 7:
    var v=p+Vector2.from_angle(i*2.4)*.95
    var h=rng.randf_range(2.6,4.8)
+   if rubble.has(p):h*=.12
    kit.part(Vector3(v.x,height(v)+h*.83,v.y),Vector3(1.7,h*.56,1.65),"6a584c",1,i*.45)
    kit.box(v.x,height(v)+h*.4,v.y,1.35,h,1.4,"493f3d" if i%2 else "685953",i*.45)
  # Wreckage around the crater lips, clear of the road network.

@@ -1,4 +1,4 @@
-RIDGELINE 3D 0.27.0   /   TERRITORY COMPARISON WITH HTML 0.40
+RIDGELINE 3D 0.28.0   /   TERRITORY COMPARISON WITH HTML 0.40
 
 The Godot simulation uses its own distances, timing and balance. Coverage of
 all 11 recruitable roles does not imply identical decision-making.
@@ -8,7 +8,7 @@ MG           Deploy, pack up, suppress, watch a marked sector.
 Sniper       Scout, favour weapons teams, withdraw on detection, use towers.
 Mortar       Stand off, follow friendly sightings, favour MG targets.
 Engineer     Build base and field works, fortify held sites, help deployed MGs.
-Medic        Stay back, triage, stabilise, carry patients to care.
+Medic        Stay back, triage, stabilise, treat soldiers in place.
 AT           Prioritise vehicles, harass occupied cover and fixed weapons.
 IFV          Escort the infantry line with an autocannon.
 Light tank   Mobile escort with independently aimed cannon and MG.
@@ -22,7 +22,7 @@ Differences to keep in mind
   simplified rules. Low priority changes resolve. High and critical redirect
   the associated lane. Automatic role-specific tasks can override these.
 * Damage is squad-based. Wounded soldiers are derived from lost strength.
-  Medics carry casualties to HQ, hospitals or friendly garrisons.
+  Medics treat casualties on site. Nearby field hospitals speed recovery.
 * Garrisons allow one squad per side. Infantry and engineers repair nearby
   eligible destroyed cover automatically. Building damage, garrison behaviour
   and repairs are less detailed than in HTML. Blast scars give local cover

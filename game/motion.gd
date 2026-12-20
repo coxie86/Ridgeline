@@ -177,6 +177,12 @@ func pose(game,u,a):
   var forward=Vector2.from_angle(-a.rotation.y)
   var slope=game.ground_level(u.p+forward)-game.ground_level(u.p-forward)
   a.rotation.z=atan(slope*.5)
+  if game.sim.ash:
+   var rubble=game.sim.ash.rubble
+   var nose=float(rubble.has((u.p+forward*1.2).round()))
+   var rear=float(rubble.has((u.p-forward*1.2).round()))
+   a.position.y+=.12*(nose+rear)
+   a.rotation.z+=(nose-rear)*.09
   if a.has_node("RoofMG"):a.get_node("RoofMG").rotation.y=-u.mg_angle-a.rotation.y
   if a.has_node("Turret"):
    var turret=a.get_node("Turret")
@@ -207,9 +213,8 @@ func pose(game,u,a):
   var row=floori(i/3.0)
   var offset=Vector2(.62-row+.24*cos(seed),(i%3-1)+.23*sin(seed))*span
   if count<=2:offset=Vector2(.18*cos(seed),i-(count-1)*.5)
-  if u.patient!=null:offset=Vector2(.61 if i<2 else -1.06,.68 if i%2 else -.68)
   # Keep each soldier on the same flank when the squad turns or aims.
-  var axis=heading if u.patient!=null else (PI if u.side else 0.0)
+  var axis=PI if u.side else 0.0
   var goal=u.p+offset.rotated(axis)
   if not game.sim.passable(goal):goal=u.p
   var from=old+Vector2(man.position.x,man.position.z)
@@ -225,7 +230,7 @@ func pose(game,u,a):
   var ready=0.0
   if u.k in ["MG","MTR"]:
    ready=1.0 if u.deployed else u.pack/1.25 if u.pack>0 else clampf(u.still/(.8 if u.covered else 2.2),0,1)
-  var crouch=1.0 if u.covered or u.dig>=4 or u.sup>=55 or u.task=="Stabilise" else ready
+  var crouch=1.0 if u.covered or u.dig>=4 or u.sup>=55 or u.task in ["Stabilise","Treat"] else ready
   if walking:crouch*=.26
   var stance=move_toward(man.get_meta("stance",crouch),crouch,dt*3)
   man.set_meta("stance",stance)

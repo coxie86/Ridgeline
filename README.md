@@ -10,7 +10,9 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.27.0
+## Field guide for v0.28.0
+
+Press **B** and choose [Reinforcements](screenshots/Reserves-0.28.png). Choose a lane or leave it on Auto. All four packages arrive immediately at HQ and share a 90-second cooldown. Normal prices and population limits apply. Vehicles can cross low rubble on Ashfall and drive over fallen infantry and wrecks.
 
 [Main menu](screenshots/Menu-0.27.png) · [Options](screenshots/Options-0.27.png)
 
@@ -34,7 +36,7 @@ Zoom in to see individual strides, recoil and hit reactions. Look for a pale dre
 
 Both maps now cover 456 × 512 units. Click the bottom-right minimap to centre the camera. Select one squad or vehicle for combat stats, cumulative damage and kills. Friendly medics can see allied bleed-out timers. Enemy casualty markers stay hidden.
 
-Medics carry stabilised casualties to HQ, field hospitals or friendly garrisoned buildings. Buildings marked **AID** heal their occupants. Right-click a trench, bunker or garrison with one infantry squad to occupy or assault it. Light and heavy tanks can engage separate targets with the cannon and roof MG.
+Medics stabilise and treat casualties on site. Friendly field hospitals within 14 units halve the three-second treatment stage. Buildings marked **AID** heal their occupants. Right-click a trench, bunker or garrison with one infantry squad to occupy or assault it. Light and heavy tanks can engage separate targets with the cannon and roof MG.
 
 Select one engineer and choose **Build** to place structures directly. Select a barracks or vehicle depot to train troops or vehicles and manage that building’s queue. For fire support, red rings show the minimum range and gold rings show the maximum. Right-click a spotted battery or missile pod to focus fire.
 

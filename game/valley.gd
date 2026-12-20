@@ -71,6 +71,7 @@ var last_spot=-1.0
 var effects=[]
 var barricades=[]
 var lane=-1
+var reserve_lane=-1
 var buildings=[]
 var built_models=[0,0]
 func sync_yards():
@@ -495,6 +496,17 @@ func command(i):
  if i>=10 and sim.victor>=0:return
  action=-1
  caster=null
+ if strategy==51 and i in [54,55,56,57]:
+  reserve_lane=i-55
+  return
+ if strategy==51 and i in [96,97,98,99]:
+  var result=sim.call_reserves(i-96,reserve_lane)
+  if result is String:message(result)
+  else:
+   selected=result
+   sync()
+   message("Reinforcements selected   /   "+["North","Centre","South"][selected[0].lane])
+  return
  if i==95:
   if selected.size()==1 and selected[0].side==0:message(sim.cancel_install(selected[0]))
   return
@@ -507,11 +519,11 @@ func command(i):
  if i in [91,92]:
   queue_page=max(0,queue_page+(1 if i==92 else -1))
   return
- if i in [10,15,50,58,0,1,2,3]:
+ if i in [10,15,50,51,58,0,1,2,3]:
   facility=-1
   construction=false
   queue_page=0
- if i in [10,15,50,58]:
+ if i in [10,15,50,51,58]:
   stop_camera()
   dragging=false
   placing=-1

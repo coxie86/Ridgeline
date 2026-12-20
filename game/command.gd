@@ -185,7 +185,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.27.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.28.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -241,8 +241,7 @@ func _draw():
     button(90,845,723,127,"Build",game.construction)
    elif u.k=="SNP":button(67,718,723,184,"Weapons free" if u.silent else "Hold fire",u.silent)
    elif u.k=="MED":
-    if u.patient==null:button(64,718,723,150,"Rescue",game.action==64)
-    else:text(Vector2(722,746),"Carrying casualty",15,GOLD)
+    button(64,718,723,150,"Treat wounded",game.action==64)
  else:text(Vector2(275,748),"Select a squad or vehicle to see its orders.",17,GREY)
  var cue="Left click or drag to select"
  if b.ash:
@@ -251,7 +250,8 @@ func _draw():
    var kind="Ash"
    if b.ash.roads.has(ground.round()):kind="Road"
    if b.ash.shelter.has(ground.round()):kind="Terrain cover"
-   if not b.passable(ground):kind="Blocked"
+   if b.ash.rubble.has(ground.round()):kind="Rubble • vehicles only"
+   elif not b.passable(ground):kind="Blocked"
    cue="%s   /   Elevation %+.1f"%[kind,b.ash.height(ground)]
  if vehicle:
   if single.module=="":vehicle_modules(single,b)
@@ -334,7 +334,7 @@ func unit_stats(u,b):
  var reach="%d–%d"%[stats.get("minimum",0),stats.range]
  var reload=stats.reload*(.85 if u.tank and b.supply.unlocked[u.side].has(3) else 1.0)
  var weapon="Damage %.1f    Range %s    Reload %.2fs"%[stats.damage,reach,reload]
- if u.k=="MED":weapon="Stabilise %ds    •    "%(2 if b.supply.unlocked[u.side].has(2) else 3)+("Carrying" if u.patient!=null else "Rescue ready")
+ if u.k=="MED":weapon="Stabilise %ds    •    Treat on site 3s"%(2 if b.supply.unlocked[u.side].has(2) else 3)
  text(Vector2(21,788),people,14,WHITE)
  text(Vector2(145,788),"Kills  %d"%u.record.kills,14,GOLD)
  text(Vector2(263,788),"Dealt %.1f    Taken %.1f"%[u.record.dealt,u.record.taken],14,TEAM[0])
@@ -503,7 +503,6 @@ func tactical(b):
   if game.fog and h.side and not b.visible_at(h.p):continue
   text(game.screen(h.p,3),"+ HOSPITAL",12,TEAM[h.side],true)
  for u in game.selected:
-  if u.patient!=null:draw_dashed_line(game.screen(u.p),game.screen(b.safe_haven(u)),Color("72f5bc"),2,6)
   if u.mark!=null:
    draw_dashed_line(game.screen(u.p),game.screen(u.mark),GOLD,2,6)
    ring(u.mark,2,GOLD)
@@ -684,6 +683,31 @@ func map_ring(center,r,color):
  for i in 49:line.append(center+Vector2.from_angle(i*TAU/48)*MAP_SCALE*r)
  draw_polyline(line,color,1.5,true)
 
+func reserve_panel(b):
+ var e=b.supply
+ draw_rect(Rect2(980,76,368,622),BG)
+ text(Vector2(999,111),"REINFORCEMENTS",19,GOLD)
+ text(Vector2(999,139),"Arrive at HQ and deploy to your chosen lane.",14,GREY)
+ for i in 4:button(54+i,998+i*84,158,79,["Auto","North","Centre","South"][i],game.reserve_lane==i-1)
+ var wait=maxi(0,ceili(b.reserves_ready-b.clock))
+ text(Vector2(999,221),"Ready in %ds"%wait if wait else "Ready   /   90s shared cooldown",15,GOLD if wait else TEAM[0])
+ text(Vector2(999,246),"MP / MAT / EN                 %d / %d pop"%[e.pop(0),e.cfg.population],14,GREY)
+ for i in b.RESERVES.size():
+  var spec=b.RESERVES[i]
+  var price=b.reserve_price(i)
+  var y=263+105*i
+  var reason=b.reserve_error(i)
+  var id=96+i
+  button(id,997,y,334,"Call in   •   "+spec.name)
+  if reason!="":
+   buttons.erase(id)
+   draw_rect(Rect2(997,y,334,35),PANEL)
+   text(Vector2(1010,y+23),spec.name,14,GREY)
+   text(Vector2(1155,y+23),reason,12,GOLD)
+  text(Vector2(1000,y+56),spec.detail,14,WHITE)
+  text(Vector2(1000,y+78),"%s     •     %d pop"%[e.label(price.cost),price.pop],14,TEAM[0])
+  bar(Vector2(998,y+89),332,1-maxf(0,b.reserves_ready-b.clock)/b.CALL_DELAY,TEAM[0],2)
+
 func strategic(b):
  var e=b.supply
  draw_rect(Rect2(0,0,1360,800),Color("101a21"))
@@ -693,10 +717,11 @@ func strategic(b):
  button(7,351,16,51,"%d×"%game.rate)
  text(Vector2(417,24),"MP / MAT / EN",12,GREY)
  text(Vector2(417,43),e.label(e.stock[0]),12,GOLD)
- button(15,551,16,173,"P   Platoons",game.strategy==15)
- button(10,734,16,177,"Production",game.strategy==10)
- button(50,921,16,177,"Defences",game.strategy==50)
- button(58,1110,16,220,"B   Back to battle")
+ button(15,551,16,132,"P   Platoons",game.strategy==15)
+ button(10,691,16,138,"Production",game.strategy==10)
+ button(50,837,16,122,"Defences",game.strategy==50)
+ button(51,967,16,173,"Reinforcements",game.strategy==51)
+ button(58,1148,16,182,"B   Back to battle")
  draw_rect(MAP,Color("604a3e" if b.ash else "304a3e"))
  if b.ash:
   for pit in b.ash.PITS:
@@ -769,6 +794,7 @@ func strategic(b):
   if problem!="":text(game.mouse+Vector2(14,-10),problem,13,TEAM[1])
  if game.strategy==10:panel(e)
  elif game.strategy==15:roster_panel(b)
+ elif game.strategy==51:reserve_panel(b)
  else:
   draw_rect(Rect2(980,76,368,622),BG)
   text(Vector2(1000,111),"FIELD CONSTRUCTION",19)
@@ -946,7 +972,6 @@ func casualty_markers(b):
  var used=[]
  for w in b.wounded:
   if w.side:continue
-  if w.get("carrier",0):continue
   var origin=game.screen(w.get("body",w.p),.35)
   if not Rect2(-30,0,1420,800).has_point(origin):continue
   var pos=origin+Vector2(0,-clampf(game.cam_scale()*.98,13,30))
@@ -964,3 +989,5 @@ func casualty_markers(b):
   draw_rect(rect,BG)
   draw_rect(rect,tint,false,1)
   text(pos+Vector2(0,4),label,12,tint,true)
+  if w.stable:bar(rect.position+Vector2(0,19),rect.size.x,w.get("care",0.0),tint)
+  elif w.helper:bar(rect.position+Vector2(0,19),rect.size.x,w.progress/(2.0 if b.supply.unlocked[0].has(2) else 3.0),tint)

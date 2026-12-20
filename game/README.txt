@@ -1,4 +1,4 @@
-RIDGELINE 3D     /     0.27.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.28.0     /     ASHFALL CRATER
 
 MAIN MENU AND OPTIONS
 Choose New match or press Enter to open match setup. Press Esc in setup to
@@ -71,13 +71,23 @@ MED stabilises casualties. IFV escorts infantry. ART provides indirect fire.
 Medics need three seconds before the 40-second bleed-out timer expires.
 Select a friendly medic to see allied bleed-out timers. Small, normal and
 large armies start with one, three and four medic squads per side.
-Medics carry one stabilised casualty at a time to the nearest allied HQ,
-field hospital or uncontested garrisoned building. A retreating medic
-heads to HQ. Select the carrier to see its route. If the squad is lost,
-another medic can collect the stable patient. A delivered soldier returns
-to the original squad if it still exists.
-An engineer can build a forward hospital at a held point
-with automated construction enabled. The hospital shortens the return trip.
+After stabilisation, the medic treats the soldier on site for three seconds.
+A friendly field hospital within 14 units halves this treatment time.
+Another medic can finish interrupted treatment. The recovered soldier
+rejoins their original squad if it survives.
+
+REINFORCEMENTS
+Press B and choose Reinforcements. Choose Auto, North, Centre or South.
+Call in a heavy tank fitted with both modules, three rifle squads, two AT
+squads with rifle support, or engineers with a medic and MG squad.
+Each package costs the normal unit and module prices and counts toward
+population. It arrives immediately near HQ without using training queues.
+All packages share a 90-second cooldown. The new units are selected so
+you can right-click the map to redirect them.
+
+VEHICLE MOVEMENT
+Vehicles cross low rubble on Ashfall with a small speed penalty. Larger
+rock formations block all units. Bodies and wrecks do not block traffic.
 
 YOUR FIRST MATCH
 You command blue. Press Space to start. Leave the army on automatic orders
@@ -333,7 +343,7 @@ of Auto build and Auto recruit. Switch it on to buy upgrades in list order.
 BATTLE DAMAGE
 Select a friendly medic to reveal casualty icons and timers.
 Orange crosses mark untreated casualties. A green cross and dressing
-indicate stabilisation. Zoom in to see stretcher teams during evacuation.
+indicate stabilisation. A progress bar tracks treatment at the scene.
 
 Zoom in for blood and impact effects.
 

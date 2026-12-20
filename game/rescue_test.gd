@@ -27,15 +27,15 @@ func run():
  for i in 62:
   b.think(medic,.05)
   b.medical_step(.05)
- assert(w.stable and medic.patient==w and unit.hp==80)
+ assert(w.stable and w.helper==medic.id and unit.hp==80)
  g.sync()
- assert(g.damage.patients[w.body].get_node("Stretcher").visible)
+ assert(g.damage.patients[w.body].get_node("Dressing").visible)
  medic.hp=0
  b.medical_step(.05)
- assert(w.carrier==0 and w.stable)
+ assert(w.helper==0 and w.stable)
  backup.p=w.p
  b.medic(backup,.05)
- assert(backup.patient==w)
+ assert(w.helper==backup.id and w.care>0)
  var guard=b.spawn(0,1,"RIF",0)
  var house=b.walls.filter(func(a):return a.side==-1)[0]
  house.p=Vector2(-70,0)
@@ -43,16 +43,15 @@ func run():
  guard.p=house.p
  guard.hp=96
  b.update_positions(1)
- assert(guard.hp>96 and b.safe_haven(backup)==house.p)
+ assert(guard.hp>96)
  b.hospitals.append({"side":0,"p":Vector2(-88,0)})
- assert(b.safe_haven(backup)==b.hospitals[0].p)
- b.hospitals.clear()
- for i in 100:
-  if backup.patient==null:break
+ var start=backup.p
+ for i in 31:
+  if not b.wounded.has(w):break
   b.think(backup,.05)
   b.medical_step(.05)
- assert(backup.patient==null and unit.hp==90 and not b.wounded.has(w))
- print("PASS medic timer, treatment, stretcher recovery, destination choice and garrison healing")
+ assert(backup.p==start and unit.hp==90 and not b.wounded.has(w))
+ print("PASS medic timer, interrupted treatment, clinic speed and garrison healing")
  for kind in [5,7]:
   var origin=Vector2(-50,kind*6)
   b.supply.stock[0]=Vector3.ONE*3000
