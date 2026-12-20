@@ -140,7 +140,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.21.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.22.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -427,9 +427,7 @@ func tactical(b):
    ring(u.p,u.stats.minimum,TEAM[1])
  for cl in b.smoke:
   if game.fog and not b.visible_at(cl.p) and not b.army.any(func(u):return u.side==0 and cl.p.distance_to(u.p)<14):continue
-  for i in 16:
-   var r=Vector2.from_angle(i*2.4+b.clock*.23)*(i%5)*.58
-   draw_circle(game.screen(cl.p+r,.75+i%3*.34),game.cam_scale()*1.25,Color("dae2e55a"))
+  game.damage.screen_smoke(self,cl)
  for r in b.rounds:
   if b.clock<r.time:continue
   var elapsed=b.clock-r.time+game.accumulator
@@ -447,7 +445,7 @@ func tactical(b):
      var trail=b.flight_position(r,elapsed-age)
      if game.fog and not b.visible_at(Vector2(trail.x,trail.z)):break
      var center=game.cam.unproject_position(trail)
-     draw_circle(center,max(1.2,rad*(.09+age*.38)),Color(.88,.85,.78,(1-age*1.46)*(.55 if rocket else .26)))
+     game.damage.cloud(self,center+Vector2(age*rad*.56,age*rad*.17*sin(i)),max(1.4,rad*(.16+age*.83)),Color(.92,.91,.89,(1-age*1.46)*(.83 if rocket else .34)),i)
     var tail=game.cam.unproject_position(b.flight_position(r,elapsed-.035))
     draw_line(tail,xy,Color("ffac44") if rocket else GOLD,3,true)
     draw_circle(xy,max(4,rad*.28),Color("ff8b3655"))
@@ -469,8 +467,10 @@ func burst(p,t):
  var seed_angle=p.x+p.y*3
  if t<.48:
   var fade=1-t/.48
-  draw_circle(origin,size*(1+t*7),Color(1,.42,.08,fade*.36))
-  draw_arc(origin,size*(.35+t*8),0,TAU,32,Color(1,.78,.45,fade*.85),2,true)
+  game.damage.puff(self,origin,size*(2+t*6),Color(1,.42,.08,fade*.74))
+  for j in 14:
+   var edge=game.screen(p+Vector2.from_angle(j*TAU/14)*(sqrt(t)*4.85),.22)
+   game.damage.cloud(self,edge,size*(.83+1.4*t),Color(.78,.64,.46,.73*fade),j)
  for i in 15:
   var direction=Vector2.from_angle(seed_angle+i*2.4)
   var dt=max(0,t-(i%4)*.036)
@@ -478,17 +478,17 @@ func burst(p,t):
   var loc=p+direction*(.28+sqrt(dt)*(.6+i%4*.37))+wind
   var smoke=game.screen(loc,.5+dt*(1.1+i%3*.66))
   var shade=.17+.042*(i%5)+dt*.065
-  draw_circle(smoke,size*(.33+.68*sqrt(dt)),Color(shade,shade*.96,shade*.9,(1-t/2.6)*.45))
+  game.damage.cloud(self,smoke,size*(.78+1.38*sqrt(dt)),Color(shade,shade*.95,shade*.88,(1-t/2.6)*.94),i)
   if t<.38:
    var heat=1-t/.38
-   draw_circle(smoke,size*(.32+heat*.48),Color(1,.26+.52*heat,.08,heat))
+   game.damage.cloud(self,smoke,size*(.71+heat*.63),Color(1,.26+.52*heat,.08,heat),i)
   var h=(5.4+i%6)*t-10*t*t
   if h>0:
    var piece=p+direction*t*(3+i%5)
    var pos=game.screen(piece,h)
    var tail=game.screen(piece-direction*.23,h-(5.4+i%6-20*t)*.044)
    draw_line(tail,pos,Color("ffd37a" if i%3==0 else "352b26"),clampf(.13*size,1,4),true)
- if t<.22:draw_circle(origin,size*(1-t/.22),Color("fff9cd"))
+ if t<.22:game.damage.puff(self,origin,size*2*(1-t/.22),Color("fff9cd"))
 
 func roster_panel(b):
  var groups=b.teams.filter(func(t):return t.side==0)
@@ -713,7 +713,7 @@ func weapon_effects():
    var age=now-puff.time
    var drift=Vector2(age*.48,sin(puff.time*12)*age*.24)
    var center=game.screen(puff.p+drift,.25+age*.37)
-   draw_circle(center,scale_px*(.24+age*.52),Color(.73,.63,.45,.21*(1-age/1.5)))
+   game.damage.cloud(self,center,scale_px*(.49+age*.89),Color(.78,.68,.51,.38*(1-age/1.5)),int(puff.time*10))
  for f in game.motion.flashes:
   var age=now-f.time
   var heavy=f.gun in ["HT","LT","ART","MTR","AT"]
@@ -721,10 +721,13 @@ func weapon_effects():
   var size=clampf(scale_px*(.38 if heavy else .14),2.2,19)
   if age<.13:
    var tip=game.cam.unproject_position(f.p+f.dir*(1.4 if heavy else .52))
-   draw_circle(pos,size*1.8,Color(1,.43,.08,.31))
-   draw_line(pos,tip,Color("ff9c39"),size*.92,true)
-   draw_circle(pos,size*.72,Color("fff7bb"))
-   draw_line(pos,pos.lerp(tip,.72),Color.WHITE,size*.41,true)
+   game.damage.puff(self,pos,size*3,Color(1,.43,.08,.81))
+   for j in 6:
+    var t=j/6.0
+    var spark=pos.lerp(tip,t)
+    game.damage.cloud(self,spark,size*(1.58-t),Color(1,.49,.09,.91-t*.52),j)
+    game.damage.puff(self,spark,size*(.65-t*.64),Color(1,.95,.71,.97))
+   game.damage.puff(self,pos,size*1.42,Color("fff7bb"))
   if scale_px<4:continue
   var life=1.05 if heavy or f.gun=="SNP" else .43
   if age>=life:continue
@@ -735,7 +738,7 @@ func weapon_effects():
    var dist=i*(.74 if f.gun=="SNP" else .19)+age*.48
    var center=game.cam.unproject_position(f.p+f.dir*dist+drift)
    var radius=scale_px*(.09+age*(.47 if heavy else .24))*(1+.18*sin(i*4))
-   draw_circle(center,maxf(1.2,radius),Color(.8,.79,.75,alpha))
+   game.damage.cloud(self,center,maxf(1.4,radius*1.83),Color(.94,.93,.87,alpha*1.63),i)
 
 func casualty_label(w):
  if w.side:return ""

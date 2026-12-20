@@ -129,17 +129,36 @@ func pose(game,u,a):
   var walking=stride>.001
   var face=from.angle_to_point(point) if walking and u.focus==null else heading+.09*cos(seed)
   man.rotation.y=-face if reset else rotate_toward(man.rotation.y,-face,dt*8)
-  var swing=sin(phase)*.62 if walking and close else 0.0
-  man.get_child(0).rotation.z=swing
-  man.get_child(1).rotation.z=-swing
-  man.position=Vector3(point.x-u.p.x,game.ground_level(point)-a.position.y+.065*abs(swing),point.y-u.p.y)
-  man.scale.y=.69 if u.covered or u.dig>=4 else 1.0
+  var swing=sin(phase)*.52 if walking and close else 0.0
+  var ready=0.0
   if u.k=="MG":
-   var ready=1.0 if u.deployed else u.pack/1.25 if u.pack>0 else clampf(u.still/(.8 if u.covered else 2.2),0,1)
-   man.scale.y=lerpf(man.scale.y,.61,ready)
-   if i==0:
-    man.get_node("Gun").rotation.z=.68*(1-ready)
-    man.get_node("Gun/Stand").visible=ready>.8
+   ready=1.0 if u.deployed else u.pack/1.25 if u.pack>0 else clampf(u.still/(.8 if u.covered else 2.2),0,1)
+  var crouch=1.0 if u.covered or u.dig>=4 or u.sup>=55 or u.task=="Stabilise" else ready
+  if walking:crouch*=.26
+  var stance=move_toward(man.get_meta("stance",crouch),crouch,dt*3)
+  man.set_meta("stance",stance)
+  var recoil=maxf(0,1-(last-u.fired)/.16)
+  var flinch=maxf(0,1-(last-man.get_meta("struck",-10.0))/.36)
+  var drop=stance*.33+.092*abs(swing)+.11*flinch
+  for j in 2:
+   var leg=man.get_child(j)
+   var step_angle=swing*(1 if j==0 else -1)
+   var bend=stance*(1.27 if j==0 else -.14)
+   leg.position.y=.8-drop
+   leg.rotation.z=step_angle+bend+.11
+   leg.get_node("Shin").rotation.z=-.18-maxf(0,step_angle)*1.36-stance*(1.67 if j==0 else 1.2)
+  var torso=man.get_node("Body")
+  torso.position.y=.8-drop+.009*sin(last*3+seed)
+  torso.rotation.z=(-.16 if walking else -.055)-.125*stance+.107*recoil-.31*flinch
+  torso.rotation.x=.04*swing+.14*flinch
+  man.position=Vector3(point.x-u.p.x,game.ground_level(point)-a.position.y,point.y-u.p.y)
+  if u.k=="MG" and i==0:
+   var gun=man.get_node("Gun")
+   gun.position.y=-drop
+   gun.rotation.z=.48*(1-ready)
+   gun.get_node("Stand").scale.y=1-drop/1.23
+   gun.get_node("Stand").position.y=drop
+   gun.get_node("Stand").visible=ready>.8
   contact(game,point,Vector2.RIGHT,1.18,1.07)
 
 # Soft contact under feet and chassis complements the sun's long shadows.

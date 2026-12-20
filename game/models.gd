@@ -1,6 +1,8 @@
 extends RefCounted
 # Batch each model's parts by primitive. The same soldier mesh is shared by its squad.
 var batches={}
+var painting_armour=false
+var finish_texture
 var rng=RandomNumberGenerator.new()
 const TEAM=["279ad8","db5943"]
 const INK="273239"
@@ -13,7 +15,7 @@ func flush(parent):
  for k in batches:
   var geo
   if k==0:geo=BoxMesh.new()
-  elif k==3:
+  elif k in [3,4]:
    geo=SphereMesh.new()
    geo.radial_segments=7
    geo.rings=4
@@ -21,16 +23,29 @@ func flush(parent):
    geo.radius=.5
   else:
    geo=CylinderMesh.new()
-   geo.radial_segments=7 if k==1 else 12
+   geo.radial_segments=7 if k in [1,5] else 12
    geo.rings=0
    geo.height=1
-   geo.top_radius=0.05 if k==1 else 0.5
+   geo.top_radius=0.05 if k in [1,5] else 0.5
    geo.bottom_radius=0.5
   var mat=StandardMaterial3D.new()
   mat.vertex_color_use_as_albedo=true
   mat.vertex_color_is_srgb=true
   mat.roughness=0.9
-  if batches[k].size()>500:
+  if k in [4,5]:
+   mat.albedo_texture=foliage()
+   mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+   mat.alpha_scissor_threshold=.4
+   mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+   mat.uv1_triplanar=true
+   mat.uv1_world_triplanar=true
+   mat.uv1_scale=Vector3.ONE*.56
+  elif painting_armour:
+   mat.albedo_texture=armour_finish()
+   mat.uv1_triplanar=true
+   mat.uv1_scale=Vector3.ONE*.46
+   mat.roughness=.78
+  elif batches[k].size()>500:
    mat.albedo_texture=grit()
    mat.uv1_triplanar=true
    mat.uv1_world_triplanar=true
@@ -88,47 +103,64 @@ func headquarters(parent,s):
  flush(parent)
 func unit(u):
  var root=Node3D.new()
- var col=TEAM[u.side]
- var suit="53634f" if not u.side else "715848"
+ var col="4184a5" if not u.side else "bd5541"
+ var suit="68745d" if not u.side else "866c53"
+ painting_armour=u.tank
  if u.k=="RKT":
   box(0,.72,0,4.9,.53,1.85,suit)
   box(1.7,1.3,0,1.35,1.34,1.94,suit)
   box(1.81,1.64,0,1.21,.51,1.99,"233849")
-  box(1.68,1.99,0,1.5,.14,2,col)
+  box(1.68,1.99,0,1.5,.14,2,suit)
   for d in [-1,1]:
    for x in [-1.9,-.93,.25,1.7]:
-    part(Vector3(x,.44,d*.99),Vector3(.91,.91,.48),"182124",3)
-    box(x,.44,d*1.21,.36,.36,.1,"55594f")
+    shaft(Vector3(x,.44,d*.77),Vector3(x,.44,d*1.19),.91,"22211f")
+    shaft(Vector3(x,.44,d*1.18),Vector3(x,.44,d*1.22),.52,"676658")
    box(2.4,1,d*.69,.1,.24,.34,"ffea9d")
-   box(-.85,1.37,.84*d,2.87,.75,.17,col)
+   box(-.85,1.37,.84*d,2.87,.75,.17,suit)
    for j in 2:
     var offset=Vector3(0,j*.54,d*.37)
     beam(Vector3(-2.34,1.16,0)+offset,Vector3(.7,2.56,0)+offset,.61,suit)
     beam(Vector3(.7,2.56,0)+offset,Vector3(.81,2.61,0)+offset,.47,INK)
   flush(root)
+  painting_armour=false
   return root
  if u.tank:
-  for d in [-1,1]:
-   for j in 5:
-    box(-1.22+j*.61,.81,1.06*d,.56,.45,.14,suit if j!=1 else col)
   if u.k=="HT":root.scale=Vector3.ONE*1.24
+  box(0,.69,0,3.39,.69,1.76,suit)
+  # Raked glacis, belly plate, forward tow lugs.
+  slope(Vector3(1.61,.85,0),Vector3(1.15,.26,1.85),-.53,suit)
+  slope(Vector3(1.84,.4,0),Vector3(.59,.19,1.79),.66,"484d41")
   for d in [-1,1]:
-   for j in 6:
-    box(-1.25+j*.5,.4,d*1.09,.21,.19,.04,"252b29")
-    box(-1.25+j*.5,.4,d*1.125,.085,.085,.04,"9c9b88")
-   for j in 4:box(-1.49,1.29,d*(.18+j*.18),.39,.2,.13,"3f473f")
-   box(-1.63,.84,.43*d,.18,.29,.38,"65583c")
-   box(1.45,1.23,d*.48,.27,.09,.22,"454b42")
-  for z in [-.81,.81]:
-   box(0,.42,z,3.25,.81,.45,"192126")
-   for i in 8:box(-1.45+i*.41,.84,z,.31,.07,.45,"495152")
-  box(0,.78,0,3.15,.78,1.49,suit)
-  box(.9,1.19,0,.48,.06,1.48,col)
-  for side in [-1,1]:
-   for x in 6:
-    box(x*.5-1.25,.42,side*1.04,.36,.38,.07,"4a504c")
-   box(1.59,.94,side*.52,.12,.16,.22,"ffe6a3")
-   box(-1.58,.94,side*.51,.1,.14,.24,"f66444")
+   box(0,.46,d*.929,3.27,.58,.38,"242622")
+   for j in 8:
+    var x=-1.56+j*.446
+    var y=.319 if j in [1,2,3,4,5,6] else .455
+    shaft(Vector3(x,y,d*.735),Vector3(x,y,d*1.132),.531,"292926")
+    shaft(Vector3(x,y,d*1.13),Vector3(x,y,d*1.163),.393,suit)
+    shaft(Vector3(x,y,d*1.162),Vector3(x,y,d*1.202),.183,"4a4e40")
+   for j in 19:
+    var x=-1.62+j*.18
+    box(x,.066,d*.942,.169,.118,.44,"38352f")
+    box(x,.76,d*.942,.169,.076,.44,"39382f")
+   for end in [-1,1]:
+    for j in 6:
+     var angle=(j-2.5)*.51
+     slope(Vector3(end*(1.56+.357*cos(angle)),.432+.35*sin(angle),d*.94),Vector3(.17,.09,.45),end*(angle+PI*.5),"393931")
+   box(0,.897,d*.943,3.84,.156,.54,suit)
+   for j in 7:
+    var x=-1.532+j*.51
+    box(x,.779,d*1.17,.486,.412,.14,suit if j%2 else "686a53")
+    box(x,.942,d*1.247,.395,.038,.022,"a59c7c")
+    for dx in [-.16,.16]:box(x+dx,.69,d*1.248,.046,.049,.023,INK)
+   box(.97,.79,d*1.25,.18,.324,.022,col)
+   box(1.75,1.01,d*.912,.262,.162,.287,INK)
+   box(1.89,1.02,d*.912,.027,.086,.193,"ffe8a9")
+   box(-1.804,.991,d*1.007,.056,.083,.159,"ab442d")
+   box(-1.3,1.055,d*.553,.722,.126,.451,INK)
+   for j in 10:box(-1.61+j*.068,1.12,d*.558,.028,.037,.437,"777865")
+   for x in [-1.48,1.53]:box(x,1.017,d*1.095,.21,.075,.085,"959079")
+  box(0,1.046,0,2.85,.186,1.48,suit)
+  part(Vector3(0,1.152,0),Vector3(1.845,.16,1.65),"353831",2)
   flush(root)
   var turret=Node3D.new()
   turret.name="Turret"
@@ -146,12 +178,22 @@ func unit(u):
   box(.36,1.9,-.36,.28,.26,.33,INK)
   box(.51,1.93,-.36,.04,.11,.23,"85bfc9")
   if u.k=="IFV":box(-1.1,1.6,0,1,.5,1.7,col)
-  box(-.25,1.39,0,1.76,.62,1.35,col)
+  box(-.25,1.42,0,1.76,.53,1.35,suit)
+  for d in [-1,1]:
+   slope(Vector3(.64,1.493,d*.378),Vector3(.86,.345,.64),-.37,suit)
+   box(-.72,1.437,d*.825,.19,.29,.027,col)
+   for i in 4:
+    var start=Vector3(-.135+i*.112,1.61,d*.699)
+    shaft(start,start+Vector3(.08,.198,d*.121),.092,"2c332d")
+   beam(Vector3(-1.2,1.74,.49*d),Vector3(-1.07,2.66,.515*d),.019,INK)
   box(-.25,1.72,0,1.53,.1,1.22,suit)
   if u.k!="ART":
    var length=1.65 if u.k=="IFV" else 2.7
-   box(.35+length/2,1.48,0,length,.18,.18,INK)
-   box(.35+length,1.48,0,.44,.27,.27,"11191f")
+   var muzzle=.52+length
+   shaft(Vector3(.34,1.48,0),Vector3(muzzle,1.48,0),.141,"514e43")
+   for segment in [[.67,1.25,.285],[1.3,1.67,.22],[muzzle-.26,muzzle,.191]]:
+    shaft(Vector3(segment[0],1.48,0),Vector3(segment[1],1.48,0),segment[2],suit)
+   shaft(Vector3(muzzle,1.48,0),Vector3(muzzle+.014,1.48,0),.11,"141919")
   box(-.83,2.13,-.5,.038,1.16,.038,INK)
   part(Vector3(.12,1.81,-.21),Vector3(.65,.13,.65),"363e3c",2)
   for i in 4:box(-1.45+i*.12,1.2,0,.07,.07,1.1,INK)
@@ -166,75 +208,33 @@ func unit(u):
    var roof=Node3D.new()
    roof.name="RoofMG"
    root.add_child(roof)
-   box(0,1.96,0,.49,.34,.38,INK)
-   box(.58,2.05,0,.94,.09,.1,INK)
+   box(0,1.96,0,.44,.26,.26,INK)
+   shaft(Vector3(.1,2.05,0),Vector3(1.05,2.05,0),.071,INK)
    box(-.03,1.98,.24,.29,.25,.17,"56573a")
    flush(roof)
+  painting_armour=false
  else:
   var sample=Node3D.new()
-  for z in [-.12,.12]:
-   var leg=Node3D.new()
-   leg.position=Vector3(0,.44,z)
-   sample.add_child(leg)
-   box(0,-.22,0,.22,.44,.18,INK)
-   box(.04,-.35,0,.32,.17,.2,"282722")
-   box(.12,-.12,0,.08,.17,.17,suit)
-   if u.k=="HVI":box(.16,-.18,0,.1,.32,.19,suit)
-   flush(leg)
-  for z in [-.12,.12]:
-   box(.18,.69,z*2,.41,.17,.14,suit)
-  box(0,.63,0,.38,.52,.42,suit)
-  box(-.24,.63,0,.16,.47,.39,col)
-  box(.05,.99,0,.32,.31,.33,"be9570")
-  box(.18,1.02,0,.13,.11,.35,INK)
-  part(Vector3(0,1.14,0),Vector3(.49,.36,.49),"ffc052" if u.k=="ENG" else col,3)
-  box(.17,1.12,0,.24,.055,.44,suit)
-  box(-.32,.64,0,.15,.4,.32,"494c3c")
-  for d in [-1,1]:
-   box(.2,.56,.115*d,.11,.19,.17,"353c32")
-   box(.04,.79,.235*d,.19,.16,.09,col)
-  box(-.41,.65,0,.07,.23,.36,"78704a")
-  for d in [-1,1]:
-   box(-.36,.73,d*.11,.14,.41,.044,INK)
-   box(.025,1.025,.192*d,.17,.18,.074,"393f36")
-   box(.15,.53,.19*d,.18,.17,.13,"687055")
-   box(.31,.72,d*.21,.16,.13,.13,"443d30")
-  box(.15,1.17,0,.19,.13,.15,"3c473d")
-  box(.26,1.18,0,.04,.065,.094,"7ba3aa")
-  box(.53,.68,.16,.13,.21,.09,INK)
-  box(.58,.89,.16,.19,.09,.08,INK)
-  box(.55,.79,.16,.55 if u.k in ["MG","AT"] else .85,.11,.11,INK)
-  if u.k=="HVI":
-   box(.11,.69,0,.41,.56,.56,INK)
-   box(.2,1.02,0,.19,.19,.43,"192930")
-   for d in [-1,1]:
-    box(.06,.84,d*.34,.38,.29,.21,col)
-   box(.72,.79,.21,.85,.16,.17,INK)
-  if u.k=="MED":box(0,1.32,0,.42,.07,.42,"ffffff")
-  if u.k=="SNP":
-   box(.95,.79,.16,1.15,.085,.085,INK)
-   box(.44,.92,.16,.4,.12,.12,"11171a")
-  if u.k=="MTR":
-   part(Vector3(.46,.45,-.25),Vector3(.29,1.0,.29),"222933",2)
-   box(.46,.12,-.25,.68,.16,.59,INK)
-  flush(sample)
+  soldier(sample,u,col,suit)
   for i in int(u.stats.troops):
    var man=sample.duplicate() if u.k in ["MG","AT"] or i>0 else sample
    if u.k=="AT" and i<2:
-    box(.32,1.02,.29,1.36,.26,.24,"484c29")
-    flush(man)
+    shaft(Vector3(-.57,.55,.245),Vector3(.89,.55,.245),.165,"545935")
+    for x in [-.57,-.36,.55,.86]:shaft(Vector3(x,.55,.245),Vector3(x+.064,.55,.245),.199,INK)
+    flush(man.get_node("Body"))
    if u.k=="MG" and i==0:
     var weapon=Node3D.new()
     weapon.name="Gun"
     man.add_child(weapon)
-    box(.72,.79,.16,1.32,.13,.13,INK)
-    box(.52,.65,.15,.24,.28,.24,"1a2528")
+    shaft(Vector3(.32,1.24,.14),Vector3(1.41,1.24,.14),.092,INK)
+    box(.52,1.13,.15,.24,.28,.24,"1a2528")
     flush(weapon)
     var stand=Node3D.new()
     stand.name="Stand"
     weapon.add_child(stand)
-    for d in [-1,1]:box(.95,.4,.16+d*.16,.07,.77,.07,INK)
+    for d in [-1,1]:beam(Vector3(.95,1.21,.14),Vector3(1.07,.03,.14+d*.32),.052,INK)
     flush(stand)
+   man.get_node("Body").scale=Vector3.ONE*(.97+.016*(i%4))
    man.position=Vector3(-floor(i/3.0)*.94+.68,0,(i%3-1)*.96)
    root.add_child(man)
   if u.k in ["MG","AT"]:sample.free()
@@ -288,9 +288,11 @@ func landscape(parent,lanes):
   if abs(x)<5 or abs(z)<5 or abs(abs(z)-200)<5 or abs(abs(z)-88)<5 or abs(abs(x)-180)<4:continue
   if abs(z)<260 and abs(x)<230 and sin(x*.38+z*.22)<.68:continue
   var h=rng.randf_range(1.6,4.4)
-  box(x,.43,z,.22,.86,.22,"584334")
-  for j in 2:
-   part(Vector3(x,h*(.49+j*.27),z),Vector3(h*.57,h*.7,h*.57),["24483b","355f43","4c7347"][i%2+j],1,i)
+  box(x,h*.43,z,.14,h*.86,.14,"584334")
+  part(Vector3(x,h*.5,z),Vector3(h*.46,h*.84,h*.46),"465338",1,i)
+  for j in 4:
+   var spread=h*(.71-j*.125)
+   part(Vector3(x+.06*cos(i+j),h*(.35+j*.19),z+.06*sin(i+j)),Vector3(spread,h*.41,spread),["41583e","556944","62784d","798456","838d60"][i%2+j],5,i+j)
  flush(parent)
 
 func supply_site(parent,index,side):
@@ -385,3 +387,139 @@ func beam(a,b,width,color):
  var basis=Basis(cross,axis,cross.cross(axis)) * Basis.from_scale(Vector3(width,length,width))
  if not batches.has(0):batches[0]=[]
  batches[0].append([Transform3D(basis,(a+b)*.5),Color(color).srgb_to_linear()])
+# Orient the long axis of a round mesh between two points.
+func shaft(a,b,width,color,kind=2):
+ var axis=a.direction_to(b)
+ var right=axis.cross(Vector3.FORWARD if abs(axis.z)<.99 else Vector3.RIGHT).normalized()
+ var frame=Basis(right,axis,right.cross(axis))*Basis.from_scale(Vector3(width,a.distance_to(b),width))
+ if not batches.has(kind):batches[kind]=[]
+ batches[kind].append([Transform3D(frame,(a+b)*.5),Color(color).srgb_to_linear()])
+
+func soldier(sample,u,col,suit):
+ var cloth="777959" if not u.side else "88735c"
+ var web="918363"
+ var plate="474e40" if not u.side else "594d40"
+ var heavy=u.k=="HVI"
+ for d in [-1,1]:
+  var leg=Node3D.new()
+  leg.position=Vector3(0,.8,d*.124)
+  sample.add_child(leg)
+  shaft(Vector3(0,.08,0),Vector3(.07,-.46,0),.235,suit,3)
+  box(.02,-.21,d*.097,.16,.16,.078,cloth)
+  box(.114,-.363,0,.107,.158,.166,plate)
+  flush(leg)
+  var shin=Node3D.new()
+  shin.name="Shin"
+  shin.position=Vector3(.067,-.37,0)
+  leg.add_child(shin)
+  shaft(Vector3(0,.09,0),Vector3(-.09,-.356,0),.186,cloth,3)
+  shaft(Vector3(-.06,-.222,0),Vector3(-.083,-.38,0),.15,"44382b")
+  box(-.025,-.355,0,.263,.109,.155,"42392d")
+  box(-.016,-.411,0,.29,.041,.163,"262622")
+  flush(shin)
+ var body=Node3D.new()
+ body.name="Body"
+ body.position.y=.8
+ sample.add_child(body)
+ # Pelvis, fatigues, armour carrier, webbing and radio.
+ part(Vector3(0,.015,0),Vector3(.32,.29,.407),suit,3)
+ part(Vector3(.023,.285,0),Vector3(.362,.606,.48),cloth,3)
+ box(.012,.267,0,.319,.41,.405,plate)
+ box(.018,.07,0,.35,.08,.435,"343930")
+ box(-.196,.302,0,.18,.414,.367,suit)
+ box(-.291,.32,0,.07,.263,.32,cloth)
+ box(-.246,.554,-.129,.095,.165,.09,INK)
+ shaft(Vector3(-.24,.6,-.13),Vector3(-.3,.965,-.13),.012,INK)
+ for d in [-1,1]:
+  box(-.322,.318,d*.096,.028,.345,.035,plate)
+  beam(Vector3(.186,.27,d*.145),Vector3(.104,.533,d*.144),.049,web)
+  box(-.05,.077,d*.24,.17,.175,.084,suit)
+  box(-.2,.46,d*.19,.1,.055,.028,col)
+ for j in 4:
+  box(.196,.188,(j-1.5)*.087,.08,.165,.079,suit)
+  box(.235,.248,(j-1.5)*.087,.018,.056,.08,web)
+ # Supporting hand reaches across to the handguard.
+ for d in [-1,1]:
+  var shoulder=Vector3(.025,.409,d*.221)
+  var elbow=Vector3(.193 if d<0 else .065,.187,d*.305)
+  var palm=Vector3(.55 if d<0 else .318,.366,.115)
+  shaft(shoulder+(shoulder-elbow)*.33,elbow+(elbow-shoulder)*.26,.189,cloth,3)
+  shaft(elbow-(palm-elbow)*.18,palm,.148,suit,3)
+  part(palm,Vector3(.134,.118,.106),"504532",3)
+  part(shoulder,Vector3(.241,.195,.194),plate if heavy else suit,3)
+  box(.08,.36,d*.303,.135,.087,.021,col)
+  if heavy:box(.065,.442,d*.287,.227,.155,.08,plate)
+ # Helmet rim, comms, goggles and chin guard.
+ shaft(Vector3(.04,.45,0),Vector3(.092,.6,0),.18,cloth)
+ part(Vector3(.102,.642,0),Vector3(.27,.322,.241),"b88966",3)
+ part(Vector3(.163,.58,0),Vector3(.197,.137,.232),plate,3)
+ box(.218,.687,0,.072,.07,.255,"232f30")
+ for d in [-1,1]:
+  box(.257,.699,d*.062,.013,.035,.101,"557477")
+  part(Vector3(.069,.644,d*.13),Vector3(.106,.138,.049),INK,3)
+ part(Vector3(.07,.768,0),Vector3(.359,.24,.335),suit if u.k!="ENG" else "b78a3e",3)
+ part(Vector3(.073,.742,0),Vector3(.362,.048,.34),plate,2)
+ box(.044,.882,0,.066,.018,.166,col)
+ box(.238,.794,0,.073,.083,.111,INK)
+ if u.k=="MED":
+  box(-.329,.32,0,.03,.209,.229,"e1ddca")
+  box(-.35,.32,0,.018,.16,.047,"a1372b")
+  box(-.35,.32,0,.018,.05,.164,"a1372b")
+  box(.07,.883,0,.192,.02,.192,"e4e5d9")
+  for d in [Vector3(.15,.024,.046),Vector3(.046,.024,.15)]:part(Vector3(.07,.897,0),d,"b43323")
+ var length=.78 if u.k in ["MG","AT","MED"] else 1.42 if u.k=="SNP" else 1.07
+ box(.23,.448,.137,.31,.083,.071,"3b3e35")
+ box(.475,.444,.137,.373,.099,.077,INK)
+ box(.425,.345,.137,.087,.154,.063,"202728")
+ shaft(Vector3(.58,.453,.137),Vector3(length,.453,.137),.041,"242622")
+ shaft(Vector3(length-.14,.453,.137),Vector3(length,.453,.137),.062,INK)
+ box(.454,.52,.137,.276 if u.k=="SNP" else .119,.061,.055,"171f21")
+ for j in 4:box(.55+j*.045,.463,.137,.026,.064,.087,"444838")
+ if heavy:
+  box(.204,.321,0,.076,.163,.376,plate)
+  box(.531,.37,.202,.167,.168,.13,"514d37")
+ if u.k=="MTR":
+  shaft(Vector3(.48,-.74,-.25),Vector3(.74,.26,-.25),.21,INK)
+  box(.48,-.72,-.25,.56,.115,.52,"4e5141")
+ # Body coordinates are relative to the hips.
+ flush(body)
+
+func slope(pos,size,angle,col):
+ if not batches.has(0):batches[0]=[]
+ batches[0].append([Transform3D(Basis(Vector3.BACK,angle)*Basis.from_scale(size),pos),Color(col).srgb_to_linear()])
+
+func armour_finish():
+ if finish_texture:return finish_texture
+ var noise=FastNoiseLite.new()
+ noise.seed=823
+ noise.frequency=.031
+ noise.fractal_octaves=4
+ var tile=noise.get_seamless_image(256,256)
+ var image=Image.create(256,256,false,Image.FORMAT_RGB8)
+ var random=RandomNumberGenerator.new()
+ random.seed=320
+ for y in 256:
+  for x in 256:
+   var t=tile.get_pixel(x,y).r
+   var tone=(.62 if t<.37 else .845 if t<.61 else .99)+random.randf_range(-.084,.084)
+   image.set_pixel(x,y,Color(tone,tone*.985,tone*.93))
+ image.generate_mipmaps()
+ finish_texture=ImageTexture.create_from_image(image)
+ return finish_texture
+
+var leaf_texture
+func foliage():
+ if leaf_texture:return leaf_texture
+ var noise=FastNoiseLite.new()
+ noise.seed=94
+ noise.frequency=.105
+ var tile=noise.get_seamless_image(128,128)
+ var img=Image.create(128,128,false,Image.FORMAT_RGBA8)
+ for y in 128:
+  for x in 128:
+   var v=tile.get_pixel(x,y).r
+   var tint=.46+v*.8
+   img.set_pixel(x,y,Color(tint,tint,tint,v))
+ img.generate_mipmaps()
+ leaf_texture=ImageTexture.create_from_image(img)
+ return leaf_texture

@@ -1,17 +1,39 @@
 extends "res://models.gd"
 
+func casualty(side,wounded):
+ var suit="68745d" if not side else "866c53"
+ for d in [-1,1]:
+  var knee=Vector3(-.62,.16+(.14 if wounded and d==1 else 0),d*(.15 if wounded else .23))
+  var foot=Vector3(-1.04,.114,d*(.18 if wounded else .32))
+  shaft(Vector3(-.19,.18,.12*d),knee,.216,suit)
+  shaft(knee,foot,.187,suit)
+  part(knee,Vector3(.25,.225,.21),"555441",3)
+  box(foot.x,.162,foot.z,.19,.286,.157,"352e26",d*.15)
+  box(foot.x-.09,.162,foot.z,.04,.29,.16,INK)
+ if wounded:part(Vector3(-.54,.409,.15),Vector3(.206,.04,.119),"78201b",3)
+
+func casualty_chest(side,wounded):
+ var suit="68745d" if not side else "866c53"
+ part(Vector3(0,.218,0),Vector3(.85,.39,.494),suit,3)
+ box(.04,.358,0,.487,.14,.39,"494d3d")
+ for d in [-1,0,1]:box(-.083,.442,.113*d,.18,.08,.094,"85775a")
+ part(Vector3(.487,.22,0),Vector3(.351,.365,.315),"af805e",3)
+ part(Vector3(.59,.21,0),Vector3(.29,.408,.401),suit,3)
+ box(.511,.389,0,.083,.061,.271,INK)
+ box(.582,.411,0,.055,.026,.139,TEAM[side])
+ for d in [-1,1]:
+  var elbow=Vector3(-.052,.247,d*.32) if wounded else Vector3(.07,.132,.56*d)
+  var hand=Vector3(-.25,.44,.094) if wounded and d==1 else elbow+Vector3(-.299,.004,-.032)
+  if not wounded and d==1:hand=Vector3(.339,.11,.746)
+  shaft(Vector3(.282,.24,d*.215),elbow,.157,suit)
+  shaft(elbow,hand,.132,suit)
+  part(hand,Vector3(.176,.127,.122),"3e382b",3)
+ if not wounded:part(Vector3(.16,.434,.066),Vector3(.21,.035,.162),"702b21",3)
+
 func fallen(node,side):
  bloodstain()
- box(.09,.35,.16,.26,.055,.13,"702b21")
- var suit="57634d" if side==0 else "725445"
- box(0,.17,0,.69,.34,.51,suit)
- box(.53,.17,0,.32,.33,.36,"917056")
- box(.65,.18,0,.23,.39,.42,TEAM[side])
- box(-.04,.34,0,.4,.12,.41,INK)
- for d in [-1,1]:
-  box(-.76,.12,.18*d,.89,.23,.19,suit,d*.12)
-  box(-1.21,.11,.23*d,.25,.22,.22,INK)
-  box(.19,.12,.44*d,.61,.18,.16,suit,-d*.64)
+ casualty(side,false)
+ casualty_chest(side,false)
  box(-.35,.09,.71,.93,.12,.09,"272628",.21)
  flush(node)
 
@@ -64,7 +86,7 @@ func landscape_detail(parent,sim):
   if i%3:
    for j in 4:
     var v=pos+Vector3(.45*cos(j*2.4),0,.45*sin(j*2.4))
-    part(v+Vector3.UP*.17,Vector3(.6,.48+(j%3)*.2,.64),("80814a" if ash else "466235") if living else "a38451",1,j)
+    part(v+Vector3.UP*.17,Vector3(.6,.48+(j%3)*.2,.64),("80814a" if ash else "466235") if living else "a38451",5,j)
    continue
   var trunk="504334" if living else "44382e"
   var crown=pos+Vector3(.18,h,0)
@@ -73,7 +95,7 @@ func landscape_detail(parent,sim):
    var tip=pos+Vector3(cos(j*2.4)*h*.31,h*(.55+j*.135),sin(j*2.4)*h*.31)
    beam(pos.lerp(crown,.33+.12*j),tip,.115,trunk)
    if living:
-    part(tip,Vector3(h*.49,h*.46,h*.49),["52633b","667541","777d46"][j%3],3,j)
+    part(tip,Vector3(h*.49,h*.46,h*.49),["52633b","667541","777d46"][j%3],4,j)
    else:beam(tip,tip+Vector3(.22,.52,.1),.075,trunk)
  # Worn centre lines and paired reflectors follow the actual road grades.
  if ash:
@@ -304,27 +326,18 @@ func injured(node,side):
  node.add_child(stain)
  bloodstain()
  flush(stain)
- for d in [-1,1]:
-  box(-.69,.14,.17*d,.84,.22,.2,suit,.18*d)
-  box(-1.14,.13,d*.26,.26,.26,.23,INK)
- box(-.56,.27,.14,.33,.055,.17,"88251d")
+ casualty(side,true)
  flush(node)
  var chest=Node3D.new()
  chest.name="Torso"
  node.add_child(chest)
- box(0,.23,0,.73,.4,.54,suit)
- box(.48,.31,0,.34,.35,.36,"b68e6b")
- box(.62,.33,0,.22,.42,.44,TEAM[side])
- box(-.02,.44,0,.49,.1,.5,INK)
- box(.19,.26,-.34,.54,.16,.16,suit,-.25)
- beam(Vector3(.27,.33,.31),Vector3(-.15,.42,.38),.17,suit)
- beam(Vector3(-.15,.42,.38),Vector3(-.34,.44,.15),.14,suit)
+ casualty_chest(side,true)
  flush(chest)
  var wrap=Node3D.new()
  wrap.name="Dressing"
  node.add_child(wrap)
- box(-.56,.27,.13,.38,.1,.23,"e8e3c5")
- box(-.56,.33,.13,.11,.025,.23,"ac3730")
+ shaft(Vector3(-.641,.287,.15),Vector3(-.455,.247,.14),.31,"e8e3c5")
+ part(Vector3(-.56,.424,.15),Vector3(.105,.025,.077),"92392a",3)
  flush(wrap)
 
 func sandbags(game,node,u):

@@ -182,7 +182,7 @@ func trace(a,b,gun,source=null):
  if gun in ["AT","MTR"]:return
  var n=MeshInstance3D.new()
  var shape=BoxMesh.new()
- var thick=.085 if gun in ["HT","LT","SNP"] else .043
+ var thick=.053 if gun in ["HT","LT","SNP"] else .021
  var start=world(a,(1.48 if gun in ["LT","HT","IFV"] else .85)+(.26 if not sim.ash and sim.surface(a)>0 else 0))
  var finish=world(b,1.0+(.26 if not sim.ash and sim.surface(b)>0 else 0))
  if source!=null and actors.has(source.get("id",-1)):
@@ -199,7 +199,7 @@ func trace(a,b,gun,source=null):
    var count=maxi(1,ceili(source.hp*source.stats.troops/100))
    var man=actor.get_child(0 if gun=="MG" else 2 if gun=="SMG" else int(sim.clock*13)%count)
    var reach=1.52 if gun=="SNP" else (1.25 if gun=="MG" else .98)
-   start=man.global_position+Vector3.UP*.79*man.scale.y
+   start=man.get_node("Body").to_global(Vector3(0,.45,.137))
    start+=start.direction_to(finish)*minf(reach,start.distance_to(finish)*.6)
  motion.flash(start,finish,gun,sim.clock)
  shape.size=Vector3(thick,thick,max(.01,start.distance_to(finish)))
@@ -224,7 +224,10 @@ func _ready():
  env.background_color=Color("352f30" if crater else "80949a")
  env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
  env.ambient_light_color=Color("cddded")
- env.ambient_light_energy=.73
+ env.ambient_light_energy=1.15
+ env.adjustment_enabled=true
+ env.adjustment_saturation=.78
+ env.adjustment_contrast=.99
  cam.environment=env
  add_child(cam)
  cam.projection=Camera3D.PROJECTION_ORTHOGONAL
@@ -234,10 +237,10 @@ func _ready():
  sun.shadow_enabled=true
  sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
  sun.directional_shadow_blend_splits=true
- sun.shadow_normal_bias=.55
- sun.shadow_bias=.04
+ sun.shadow_normal_bias=.32
+ sun.shadow_bias=.022
  sun.directional_shadow_max_distance=850
- sun.light_energy=1.15
+ sun.light_energy=1.07
  sun.light_color=Color("ffe6c2")
  add_child(sun)
  if sim.ash:sim.ash.render(self,kit)
@@ -293,7 +296,7 @@ func aim():
  focus.y=0.0
  focus.x=clampf(focus.x,-228,228)
  focus.z=clampf(focus.z,-256,256)
- cam.position=focus+Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*390
+ cam.position=focus+Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*clampf(cam.size*1.6,36,540)
  cam.look_at(focus)
 func survey(center,r):
  for y in range(max(0,int(center.y+280-r)),min(560,ceili(center.y+280+r))):

@@ -5,10 +5,29 @@ var patients={}
 var wrecks=[]
 var hits=[]
 var previous={}
+var clouds=[]
 var plume
 var detonations=0
 
+# A small family of soft, irregular smoke masks shared by all emitters.
 func _init():
+ var noise=FastNoiseLite.new()
+ noise.frequency=.039
+ noise.fractal_octaves=5
+ noise.fractal_gain=.59
+ for index in 4:
+  noise.seed=921+index*31
+  var img=Image.create(128,128,false,Image.FORMAT_RGBA8)
+  for y in 128:
+   for x in 128:
+    var r=Vector2(x-63.5,y-63.5).length()/63.5
+    if r>1:continue
+    var n=noise.get_noise_2d(x,y)
+    var density=clampf(1.16-r*1.26+n*.94,0,1)*(1-smoothstep(.66,1,r))
+    var value=clampf(.84+n*.42-y*.0015,.42,1)
+    img.set_pixel(x,y,Color(value,value,value,density))
+  img.generate_mipmaps()
+  clouds.append(ImageTexture.create_from_image(img))
  plume=GradientTexture2D.new()
  plume.width=64
  plume.height=64
@@ -40,6 +59,7 @@ func tick(g):
    var squad=g.actors[u.id]
    var count=clampi(ceili(previous[u.id]*u.stats.troops/100),1,squad.get_child_count())
    var man=squad.get_child(int(now*11)%count)
+   man.set_meta("struck",now)
    p+=Vector2(man.position.x,man.position.z)
   hits.append({"p":p,"time":now,"metal":u.tank,"seed":u.id+now})
  previous=health
@@ -66,7 +86,7 @@ func tick(g):
    n.position=g.world(key,.035)
    n.rotation.y=w.unit*2.4
   n.get_node("Dressing").visible=w.stable
-  n.get_node("Torso").rotation.z=.08+.045*sin(now*3+w.unit) if not w.stable else .018
+  n.get_node("Torso").rotation.z=.08+.045*sin(now*3+w.unit) if not w.stable else .018+.012*sin(now*1.6+w.unit)
  for key in patients.keys():
   if not present.has(key):
    patients[key].queue_free()
@@ -85,6 +105,27 @@ func tick(g):
 func puff(hud,p,r,c):
  hud.draw_texture_rect(plume,Rect2(p-Vector2.ONE*r,Vector2.ONE*2*r),false,c)
 
+func cloud(hud,p,r,c,index):
+ if c.a<=0 or r<=0:return
+ hud.draw_texture_rect(clouds[index%4],Rect2(p-Vector2.ONE*r,Vector2.ONE*2*r),false,c)
+
+func screen_smoke(hud,cl):
+ var g=hud.game
+ var age=clamp(7+g.sim.clock-cl.until,0,7)
+ var fade=min(1,(7-age)*.85)
+ var expand=min(1,.18+age*1.04)
+ var size=g.cam_scale()
+ var count=24 if size>6 else 10
+ for i in count:
+  var cycle=fposmod(age*.26+i*.637,1)
+  var range_factor=.5+(i%5)*.43
+  var wind=Vector2(cycle*cycle*1.28,.22*sin(i+age))
+  var xy=cl.p+(Vector2.from_angle(i*2.4)*range_factor+wind)*expand
+  var xy_screen=g.screen(xy,.3+cycle*2.75*expand)
+  var shade=.64+cycle*.32
+  var opacity=fade*min(1,cycle*8)*min(1,(1-cycle)*6)
+  cloud(hud,xy_screen,size*(1.27+cycle*1.47)*expand,Color(shade,shade,shade*.98,opacity),i)
+
 func burn(hud,p,height,amount,flame,seed):
  var g=hud.game
  var scale_px=g.cam_scale()
@@ -98,7 +139,7 @@ func burn(hud,p,height,amount,flame,seed):
   var drift=Vector3(t*t*3+sin(seed+i*4+t*6)*t*.58,t*(3.7+amount*2.8),cos(i*8+t*6)*t*.68)
   var point=g.cam.unproject_position(origin+drift)
   var shade=.41-amount*.34+t*.12+.036*sin(i)
-  puff(hud,point,maxf(2,scale_px*(.38+t*1.3)*(.67+amount*.48)),Color(shade,shade*.97,shade*.92,(.57+.51*amount)*(1-t)))
+  cloud(hud,point,maxf(2,scale_px*(.76+t*1.92)*(.67+amount*.48)),Color(shade,shade*.97,shade*.92,minf(1,(.77+.51*amount)*(1-t))),i)
  if not flame:return
  puff(hud,screen,scale_px*1.27,Color(1,.22,.014,.54))
  for i in 8:
@@ -106,7 +147,7 @@ func burn(hud,p,height,amount,flame,seed):
   var pos=origin+Vector3(.41*sin(i*4+now*3)+.23*t,1.43*t,.3*cos(i*2.3))
   var point=g.cam.unproject_position(pos)
   var tip=g.cam.unproject_position(pos+Vector3(.12,.28+.31*sin(i+now*12),0))
-  hud.draw_line(point,tip,Color(1,.55-.29*t,.04,.53*(1-t)),maxf(1.0,scale_px*.109),true)
+  cloud(hud,tip,scale_px*(.64-.36*t),Color(1,.37-.16*t,.025,.93*(1-t)),i)
   puff(hud,point,maxf(1.8,scale_px*(.59-.38*t)),Color(1,.78-.61*t,.045,1-t*.48))
   if scale_px>8:
    var ember=g.cam.unproject_position(pos+Vector3(t*.85,t*1.64,.26*sin(i)))

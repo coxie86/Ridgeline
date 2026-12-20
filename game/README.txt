@@ -1,4 +1,6 @@
-RIDGELINE 3D     /     0.21.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.22.0     /     ASHFALL CRATER
+
+Zoom in to see recoil, hit reactions and field dressings on stabilised troops.
 
 START
 Linux x86-64: extract the whole folder and run sh play.sh inside it.

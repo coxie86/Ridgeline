@@ -10,7 +10,11 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.21.0
+## Field guide for v0.22.0
+
+Zoom in to see individual strides, recoil and hit reactions. Look for a pale dressing after a medic stabilises a casualty. Smoke drifts from weapons and damaged vehicles.
+
+[Staged battle](screenshots/Battlefield-0.22.png) · [Close-up](screenshots/Closeup-0.22.png) · [Previous build](screenshots/Closeup-0.21.png)
 
 Both maps now cover 456 × 512 units. Click the bottom-right minimap to centre the camera. Select one squad or vehicle for combat stats, cumulative damage and kills. Friendly medics can see allied bleed-out timers. Enemy casualty markers stay hidden.
 
