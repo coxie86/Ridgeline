@@ -20,6 +20,7 @@ var origin=Vector2.ZERO
 var mouse=Vector2.ZERO
 var actors={}
 var motion=preload("res://motion.gd").new()
+var damage=preload("res://damage.gd").new()
 var strategy=0
 var production_tab=0
 var action=-1
@@ -74,6 +75,14 @@ func wall(p,_s):
    kit.box(1.56*d,1.4,0,.12,.52,.1,"999184")
    kit.box(.38,.59,d*1.33,.55,1.18,.08,"383a34")
    kit.box(-1,1.7,d*1.36,.31,.09,.08,"fbd37b")
+  for d in [-1,1]:
+   kit.box(1.58*d,1.07,0,.2,.09,2.17,"938371")
+   kit.box(-1.24,1.02,1.4*d,.1,2.02,.13,"51504e")
+   kit.box(-.66,.53,d*1.39,.51,.83,.16,"575549")
+   for j in 5:kit.box(-.66,.3+j*.1,d*1.49,.41,.05,.08,"282e31")
+   kit.box(.38,1.25,d*1.61,.99,.085,.63,"62574a")
+   for j in 3:kit.box(.38,.08+j*.1,d*(2.06-j*.21),1,.18,.27,"897a66")
+   for j in 4:kit.box(d*1.54,1.38,j*.5-.75,.085,.38,.053,"757567")
   kit.box(0,2,0,3.3,.2,2.9,"302d30")
   for z in [-1.31,1.31]:kit.box(0,1.35,z,2.75,.46,.12,"221d1d")
   if not sim.ash and style==0:
@@ -133,6 +142,7 @@ func details():
   var event=sim.remains[record_count]
   record_count+=1
   undiscovered.append(event)
+  damage.record(self,event)
   if event.kind!="" and (not fog or event.side==0 or sim.visible_at(event.p)):
    effects.append([event.p,sim.clock])
    audio.play("wreck",focus.distance_to(world(event.p)))
@@ -288,6 +298,7 @@ func survey(center,r):
 func sync():
  motion.tick(self)
  details()
+ damage.tick(self)
  for i in clinics.size():
   var h=sim.hospitals[i]
   clinics[i].visible=not fog or not h.side or sim.visible_at(h.p)

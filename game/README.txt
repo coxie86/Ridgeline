@@ -1,4 +1,4 @@
-RIDGELINE 3D     /     0.15.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.16.0     /     ASHFALL CRATER
 
 START
 Linux x86-64: extract the whole folder and run sh play.sh inside it.
@@ -235,3 +235,15 @@ Current and future units benefit immediately. Each upgrade is paid once.
   Composite armour   380    Vehicles take 15% less damage.
 Auto research starts off for you and on for the enemy. It is independent
 of Auto build and Auto recruit. Switch it on to buy upgrades in list order.
+
+BATTLE DAMAGE
+Orange casualty markers show seconds until bleed-out. A green cross and
+field dressing indicate stabilisation. Medics still need an ambulance to
+evacuate each casualty before that soldier can return. Injured soldiers
+remain visible until pickup or death. Zoom in for blood and impact effects.
+
+Vehicles trail smoke below 70% health and burn at 28% or less. Repairs
+reverse these effects. Damaged HQs and garrison buildings can also smoke
+and burn. Wrecks burn for eight seconds, smoke for 24 and remain in place.
+Some ammunition detonates after a short delay, especially on artillery and
+rocket trucks. Secondary explosions are visual and audible only.

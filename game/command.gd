@@ -39,6 +39,7 @@ func _draw():
   if game.fog:draw_texture(game.mist,Vector2.ZERO)
   if game.explore:draw_texture(game.shroud,Vector2.ZERO)
   draw_set_transform_matrix(Transform2D.IDENTITY)
+ game.damage.draw(self)
  weapon_effects()
  tactical(b)
  for i in b.points.size():
@@ -127,7 +128,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.15.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.16.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -138,6 +139,7 @@ func _draw():
  text(Vector2(680,49),"ANNIHILATION   /   DESTROY HQ" if b.annihilation else "%d VP  /  DESTROY HQ"%int(b.cfg.victory_points),12,GREY,true)
  button(8,1080,17,84,"Overview")
  button(7,1172,17,53,"%d×"%game.rate)
+ casualty_markers(b)
  button(6,1233,17,107,"Deploy" if b.clock==0 else ("Resume" if game.paused else "Pause"),game.paused)
  draw_rect(Rect2(0,706,1360,94),BG)
  text(Vector2(21,732),"BLUE COMMAND",13,TEAM[0])
@@ -271,10 +273,6 @@ func tactical(b):
    ring(a.p,b.REACH[a.i],GOLD)
    if a.i==4:ring(a.p,13,TEAM[1])
   badge(pt,a,hover,b)
- for w in b.wounded:
-  if w.side and game.fog:continue
-  var pos=game.screen(w.p,1.6)
-  text(pos,"+" if w.stable else "+%d"%ceili(w.left),14,Color("72f5bc") if w.stable else GOLD,true)
  for v in b.vans:
   if game.van_models.has(v.id) and game.van_models[v.id].visible:
    var pos=game.screen(v.p,3.3)
@@ -609,3 +607,23 @@ func weapon_effects():
    var center=game.cam.unproject_position(f.p+f.dir*dist+drift)
    var radius=scale_px*(.09+age*(.47 if heavy else .24))*(1+.18*sin(i*4))
    draw_circle(center,maxf(1.2,radius),Color(.8,.79,.75,alpha))
+
+func casualty_markers(b):
+ var used=[]
+ for w in b.wounded:
+  if w.side and game.fog:continue
+  var origin=game.screen(w.get("body",w.p),.35)
+  if not Rect2(-30,0,1420,800).has_point(origin):continue
+  var pos=origin+Vector2(0,-clampf(game.cam_scale()*.98,13,30))
+  var size=Vector2(22 if w.stable else 44,19)
+  var rect=Rect2(pos-size*.5,size)
+  for step in 3:
+   if not used.any(func(box):return box.intersects(rect)):break
+   pos.y-=21
+   rect.position.y-=21
+  used.append(rect)
+  var tint=Color("72f5bc") if w.stable else Color("ffac7d")
+  draw_line(origin,pos,Color(tint,.65),1,true)
+  draw_rect(rect,BG)
+  draw_rect(rect,tint,false,1)
+  text(pos+Vector2(0,4),"+" if w.stable else "+%ds"%ceili(w.left),12,tint,true)

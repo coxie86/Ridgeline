@@ -7,7 +7,7 @@ var remains=[]
 var transport
 var vehicle_id=0
 func casualty(p,side,angle,kind=""):
- remains.append({"p":p,"side":side,"angle":angle,"kind":kind})
+ remains.append({"time":clock,"p":p,"side":side,"angle":angle,"kind":kind})
 
 
 var cfg=JSON.parse_string(FileAccess.get_file_as_string("res://balance.json"))

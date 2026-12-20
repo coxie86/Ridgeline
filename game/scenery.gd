@@ -25,6 +25,8 @@ func ambulance(node,side):
  flush(node)
 
 func fallen(node,side):
+ bloodstain()
+ box(.09,.35,.16,.26,.055,.13,"702b21")
  var suit="57634d" if side==0 else "725445"
  box(0,.17,0,.69,.34,.51,suit)
  box(.53,.17,0,.32,.33,.36,"917056")
@@ -38,6 +40,10 @@ func fallen(node,side):
  flush(node)
 
 func hull(node,kind):
+ part(Vector3(0,.012,0),Vector3(5.3,.032,3.7),"302723",2)
+ for j in 9:
+  var a=j*2.4
+  box(2.26*cos(a),.13,1.92*sin(a),.24,.19,.36,INK,a)
  if kind=="HT":node.scale=Vector3.ONE*1.23
  box(0,.24,0,3.2,.53,1.93,"282628")
  box(-.14,.73,0,2.93,.52,1.64,"453c32")
@@ -143,6 +149,51 @@ func landscape_detail(parent,sim):
      beam(Vector3(x,o.y+h,o.z+1.95),Vector3(x+.15,o.y+h+.54,o.z+2),.065,INK)
     box(o.x-2.5,o.y+.64,o.z,.38,1.58,4.1,"765b4a")
     beam(o+Vector3(-2,3,1.8),o+Vector3(1,.1,-2),.24,INK)
+ # Road shoulders, patched asphalt and fragments of boundary fencing.
+ rng.seed=65037
+ for i in 820:
+  var xy=Vector2(rng.randf_range(-150,150),rng.randf_range(-190,190))
+  var lane=sim.crossing(xy.y)
+  if not ash:
+   xy.y=lane+rng.randf_range(-1.55,1.55)
+   if abs(xy.x)<6:continue
+  elif not ash.roads.has(xy.round()):continue
+  var curb=parent.world(xy)
+  if not ash:curb.y=.094
+  else:curb.y+=.046
+  for j in 3:
+   var end=curb+Vector3(rng.randf_range(.09,.34),0,rng.randf_range(-.26,.26))
+   if ash:end.y=ash.height(Vector2(end.x,end.z))+.045
+   beam(curb,end,.032,"383335")
+   curb=end
+  if not ash and i%3==0:
+   var edge=Vector3(xy.x,.055,lane+(-1 if i%2 else 1)*2.15)
+   for j in 4:part(edge+Vector3(j*.23,0,.15*sin(j)),Vector3(.31,.22,.27),"827563",3,j)
+ if ash:
+  for pit in ash.PITS:
+   for j in 22:
+    var p=ash.pos(pit)+Vector2.from_angle(2.4*j)*pit[2]/13.5*(1.03+.17*sin(j))
+    if ash.roads.has(p.round()):continue
+    var o=parent.world(p)
+    for k in 4:
+     beam(o,o+Vector3(.26*cos(k*2),.43+.2*sin(k+j),.3*sin(k*2)),.057,"b29a64")
+ else:
+  for j in 420:
+   var z=rng.randf_range(-189,189)
+   if abs(z-sim.crossing(z))<4:continue
+   var side=1 if j%2 else -1
+   for k in 4:
+    box(side*(3.46-k*.26),-.21,z+.34*sin(k),.08,.022,.63+.43*sin(j+k),"86b8aa" if k==0 else "559497",sin(j)*.2)
+ for site in sim.walls:
+  if site.side!=-1:continue
+  for j in 6:
+   var pos=site.p+Vector2(-3.4,j*.92-2.35)
+   if ash and ash.roads.has(pos.round()):continue
+   var foot=parent.world(pos)
+   box(foot.x,foot.y+.4,foot.z,.11,1,.11,"624b38")
+   if j in [1,2,4,5]:
+    var before=parent.world(pos-Vector2(0,.92))
+    for h in [.32,.73]:beam(before+Vector3.UP*h,foot+Vector3.UP*h,.068,"8c775d")
  # Utility poles, hazard stripes and roadside barriers at the settlements.
  for site in sim.walls:
   if site.side!=-1:continue
@@ -255,3 +306,35 @@ func industry(node,title):
    for j in 5:box(d*(.24+j*.41),1.01,1.52,.22,1.43,.4,INK)
  box(0,.74,1.77,4,.24,.28,"dfa447")
  flush(node)
+
+func bloodstain():
+ for i in 8:
+  var r=.47 if i==0 else .1+.066*(i%3)
+  var q=Vector2.from_angle(2.4*i)*i*.087
+  part(Vector3(q.x,.013,q.y),Vector3(r*1.7,.022,r),"67221d" if i%2 else "501915",2,i*.76)
+
+func injured(node,side):
+ var suit="546140" if side==0 else "705040"
+ bloodstain()
+ for d in [-1,1]:
+  box(-.69,.14,.17*d,.84,.22,.2,suit,.18*d)
+  box(-1.14,.13,d*.26,.26,.26,.23,INK)
+ box(-.56,.27,.14,.33,.055,.17,"88251d")
+ flush(node)
+ var chest=Node3D.new()
+ chest.name="Torso"
+ node.add_child(chest)
+ box(0,.23,0,.73,.4,.54,suit)
+ box(.48,.31,0,.34,.35,.36,"b68e6b")
+ box(.62,.33,0,.22,.42,.44,TEAM[side])
+ box(-.02,.44,0,.49,.1,.5,INK)
+ box(.19,.26,-.34,.54,.16,.16,suit,-.25)
+ beam(Vector3(.27,.33,.31),Vector3(-.15,.42,.38),.17,suit)
+ beam(Vector3(-.15,.42,.38),Vector3(-.34,.44,.15),.14,suit)
+ flush(chest)
+ var wrap=Node3D.new()
+ wrap.name="Dressing"
+ node.add_child(wrap)
+ box(-.56,.27,.13,.38,.1,.23,"e8e3c5")
+ box(-.56,.33,.13,.11,.025,.23,"ac3730")
+ flush(wrap)

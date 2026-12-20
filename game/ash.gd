@@ -80,7 +80,9 @@ func render(parent,kit):
    for v in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.DOWN]:
     var a=p+v
     var tint=c
-    if roads.has(a):tint=Color("49484b")
+    if roads.has(a):tint=Color("49484b").lightened(.038*sin(a.x*.87+a.y*.49))
+    elif heights[a]>1.25:tint=tint.lerp(Color("b39b84"),.29)
+    elif heights[a]<-1.4:tint=tint.lerp(Color("43362f"),.28)
     st.set_color(tint.srgb_to_linear())
     st.set_uv(a*.085)
     st.add_vertex(Vector3(a.x,heights[a],a.y))

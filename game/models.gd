@@ -73,6 +73,16 @@ func headquarters(parent,s):
  for side in [-1,1]:
   for i in 5:box(side*2.1,1.76,i*.91-1.84,.12,.55,.075,"a3aca0")
   box(2.26,1.32,side*.87,.22,.18,.23,"ffd783")
+ # Antenna array, cable drums and roof vents.
+ for d in [-1,1]:
+  for j in 4:
+   box(-1.8+j*.43,2.38,d*1.58,.31,.17,.66,"55605b")
+  beam(Vector3(-1.6,4.9,2),Vector3(-1.6+d*1.5,2.37,1.56),.044,"393d3e")
+  box(2.12,.64,d*1.87,.38,1.22,.81,"49504c")
+  for j in 4:box(2.33,.31+j*.19,d*1.87,.055,.074,.62,INK)
+  for j in 3:part(Vector3(-2.76,.56,d*(1.95+j*.67)),Vector3(.57,.92,.57),"80653d" if j else INK,2)
+ for j in 6:
+  box(2.61,.22,j*.49-1.3,.49,.07,.2,"e6c163",-.33)
  box(-.58,5.6,2,2,1,.08,col)
  box(2.08,.7,0,.2,1.4,2,INK)
  flush(parent)
@@ -102,6 +112,13 @@ func unit(u):
    for j in 5:
     box(-1.22+j*.61,.81,1.06*d,.56,.45,.14,suit if j!=1 else col)
   if u.k=="HT":root.scale=Vector3.ONE*1.24
+  for d in [-1,1]:
+   for j in 6:
+    box(-1.25+j*.5,.4,d*1.09,.21,.19,.04,"252b29")
+    box(-1.25+j*.5,.4,d*1.125,.085,.085,.04,"9c9b88")
+   for j in 4:box(-1.49,1.29,d*(.18+j*.18),.39,.2,.13,"3f473f")
+   box(-1.63,.84,.43*d,.18,.29,.38,"65583c")
+   box(1.45,1.23,d*.48,.27,.09,.22,"454b42")
   for z in [-.81,.81]:
    box(0,.42,z,3.25,.81,.45,"192126")
    for i in 8:box(-1.45+i*.41,.84,z,.31,.07,.45,"495152")
@@ -141,6 +158,12 @@ func unit(u):
   if u.k=="HT":
    box(-.44,1.92,.3,.49,.34,.38,INK)
    box(.09,2,.3,.84,.08,.1,INK)
+  for d in [-1,1]:
+   for j in 3:
+    beam(Vector3(.11+j*.16,1.54,d*.63),Vector3(.28+j*.16,1.76,d*.93),.105,"42483e")
+   box(-.72,1.69,.74*d,.5,.28,.21,"76704d")
+   for j in 2:box(-.88+j*.27,1.7,.74*d,.045,.3,.24,INK)
+  box(.06,1.92,-.21,.26,.06,.05,"8d948a")
   flush(turret)
  else:
   var sample=Node3D.new()
@@ -165,6 +188,14 @@ func unit(u):
   for d in [-1,1]:
    box(.2,.56,.115*d,.11,.19,.17,"353c32")
    box(.04,.79,.235*d,.19,.16,.09,col)
+  box(-.41,.65,0,.07,.23,.36,"78704a")
+  for d in [-1,1]:
+   box(-.36,.73,d*.11,.14,.41,.044,INK)
+   box(.025,1.025,.192*d,.17,.18,.074,"393f36")
+   box(.15,.53,.19*d,.18,.17,.13,"687055")
+   box(.31,.72,d*.21,.16,.13,.13,"443d30")
+  box(.15,1.17,0,.19,.13,.15,"3c473d")
+  box(.26,1.18,0,.04,.065,.094,"7ba3aa")
   box(.53,.68,.16,.13,.21,.09,INK)
   box(.58,.89,.16,.19,.09,.08,INK)
   box(.55,.79,.16,1.4 if u.k=="MG" else .85,.11,.11,INK)
@@ -286,6 +317,26 @@ func supply_site(parent,index,side):
   for i in [-1,1]:
    box(i*2,.8,0,.12,1.48,2.3,INK)
    box(i,2,0,.6,.2,3.68,"38474c")
+ if index>=0:
+  var depth=2.25 if index==3 else 2.0
+  for side_dir in [-1,1]:
+   for j in 6:
+    var x=-1.8+j*.72
+    box(x,.44,depth*side_dir,.61,.54,.19,"66665c" if j%2 else "75756a")
+    if index!=0:
+     box(x,1.32,depth*side_dir,.54,.34,.11,"26343a")
+     box(x,1.29,depth*side_dir,.06,.38,.14,"929384")
+     box(x,1.1,depth*side_dir,.59,.08,.19,"a5a28f")
+   for j in 3:
+    box(2.18*side_dir,.24,j*.48-1.69,.57,.37,.43,"ad864b" if j%2 else "69563d")
+   box(2.21*side_dir,1.68,1.43,.29,.12,.28,"ffce77")
+  if index==3:
+   for j in 7:box(2.51,2.17-j*.12,0,.09,.085,3.14,"777f7b")
+   for d in [-1,1]:box(2.78,.14,d*1.56,.56,.1,.09,"ffd680")
+  elif index in [1,2]:
+   for j in 7:box(-.37,2.02,j*.5-1.5,.65,.18,.38,"515b5e")
+   box(-1.77,2.84,1.36,.048,2,.048,INK)
+   for j in 3:box(-1.77,3.78-j*.21,1.36,.79-j*.15,.048,.048,INK)
  flush(parent)
 
 var grain
