@@ -10,6 +10,12 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
+## Field guide for v0.17.0
+
+Select infantry and click **Dig in** to prepare a position in four seconds. Right-click a garrisonable building with one eligible squad for stronger protection. Use tank guns and AT rockets against armour.
+
+Prices show **manpower / materiel / energy**. Hold objectives for manpower, depots for materiel and power stations for energy. Fuel terminals produce both materiel and energy. Contested sites suspend income. See the [field manual](game/README.txt) for details.
+
 ## Optional automatic downloads on Linux
 
 Requires GitHub CLI (gh), unzip and a systemd user session. Sign into GitHub using `gh auth login` with your browser. In a terminal run

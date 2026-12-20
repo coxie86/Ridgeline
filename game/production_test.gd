@@ -11,14 +11,14 @@ func _init():
  for k in e.TYPES:
   if e.vehicle(k):assert(e.recruit(0,k).contains("depot"))
  assert(e.research(0,0).contains("armory"))
- assert(e.cash[0]==2500 and e.queues[0].is_empty())
+ assert(e.stock[0].dot(Vector3.ONE)==2500 and e.queues[0].is_empty())
  for i in [0,1,3,4]:
   assert(e.build(0,i).ends_with("ordered"))
   var site=e.yards[0][i]
   engineer.p=site.p
   e.assign(0)
   assert(e.work(engineer,11)==site and site.progress==1)
- assert(e.cash[0]==1470)
+ assert(e.stock[0].dot(Vector3.ONE)==1470)
  print("PASS depot and armory construction, prerequisites and prices")
  e.recruit(0,"RIF")
  e.recruit(0,"RIF")
@@ -30,14 +30,14 @@ func _init():
  var tank=b.army.filter(func(u):return u.tank)[0]
  assert(tank.p==e.yards[0][3].p+Vector2(4,0))
  print("PASS parallel training and vehicle depot deployment")
- e.cash[0]=0
- assert(e.research(0,0)=="Insufficient credits")
- e.cash[0]=2000
+ e.stock[0]=Vector3.ZERO
+ assert(e.research(0,0)=="Insufficient manpower")
+ e.stock[0]=Vector3.ONE*2000
  for i in e.TECH.size():
-  var before=e.cash[0]
+  var before=e.stock[0]
   assert(e.research(0,i).ends_with("equipped"))
   assert(e.research(0,i)=="Already equipped")
-  assert(e.cash[0]==before-e.PRICE[i])
+  assert(e.stock[0]==before-e.split(e.PRICE[i],"tech"))
  var new_rifle=b.spawn(0,1,"RIF",0)
  assert(rifle.sight==20 and new_rifle.sight==20 and enemy.sight==16)
  assert(e.damage_scale(tank)==.85 and e.damage_scale(rifle)==.85 and e.damage_scale(enemy)==1)

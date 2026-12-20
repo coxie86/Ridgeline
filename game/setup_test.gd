@@ -10,8 +10,8 @@ func run():
      var counts=[0,6,16 if ash else 15,25 if ash else 24]
      assert(b.army.size()==counts[size]*2)
      assert(b.army.all(func(u):return not u.tank))
-     assert(b.supply.cash[0]==(2500 if quick else 850))
-     assert(b.supply.cash[0]==b.supply.cash[1])
+     assert(b.supply.stock[0].dot(Vector3.ONE)==(2500 if quick else 850))
+     assert(b.supply.stock[0]==b.supply.stock[1])
      if size==0:
       for i in 330:b.step(.05)
       assert(b.supply.produced.min()>0)
@@ -25,6 +25,6 @@ func run():
  m.action(10)
  m.action(8)
  for i in 4:await process_frame
- assert(current_scene.sim.annihilation and current_scene.sim.army.size()==48 and current_scene.sim.supply.cash[0]==2500)
+ assert(current_scene.sim.annihilation and current_scene.sim.army.size()==48 and current_scene.sim.supply.stock[0].dot(Vector3.ONE)==2500)
  print("PASS configuration transferred to Kestrel")
  quit()

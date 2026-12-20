@@ -84,7 +84,7 @@ func pose(game,u,a):
  a.set_meta("posed",true)
  a.position=Vector3(u.p.x,game.ground_level(u.p),u.p.y)
  if u.tank:
-  if fresh:a.rotation.y=-heading
+  if fresh or u.k in ["LT","HT"]:a.rotation.y=-heading
   elif travel.length_squared()>.00001 or u.k=="RKT":
    var yaw=travel.angle() if travel.length_squared()>.00001 else heading
    a.rotation.y=rotate_toward(a.rotation.y,-yaw,dt*2.65)
@@ -131,7 +131,13 @@ func pose(game,u,a):
   man.get_child(0).rotation.z=swing
   man.get_child(1).rotation.z=-swing
   man.position=Vector3(point.x-u.p.x,game.ground_level(point)-a.position.y+.065*abs(swing),point.y-u.p.y)
-  man.scale.y=.69 if u.covered else 1.0
+  man.scale.y=.69 if u.covered or u.dig>=4 else 1.0
+  if u.k=="MG":
+   var ready=1.0 if u.deployed else u.pack/1.25 if u.pack>0 else clampf(u.still/(.8 if u.covered else 2.2),0,1)
+   man.scale.y=lerpf(man.scale.y,.61,ready)
+   if i==0:
+    man.get_node("Gun").rotation.z=.68*(1-ready)
+    man.get_node("Gun/Stand").visible=ready>.8
   contact(game,point,Vector2.RIGHT,1.18,1.07)
 
 # Soft contact under feet and chassis complements the sun's long shadows.

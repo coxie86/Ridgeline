@@ -48,7 +48,7 @@ func run():
  eco.recruit(0,"RIF",2)
  eco.recruit(0,"MG",0)
  eco.cancel(0)
- check(eco.cash[0]==360 and eco.queues[0].size()==1,"refund and reserved population")
+ check(eco.stock[0].dot(Vector3.ONE)==360 and eco.queues[0].size()==1,"refund and reserved population")
  for i in 760:practice.step(.05)
  check(eco.online(0)==1 and eco.produced[0]==1 and practice.army.any(func(a):return a.side==0 and a.id>30 and a.lane==2),"manual construction and south deployment")
  var depot=eco.depots[0]
@@ -56,7 +56,7 @@ func run():
  depot.busy=false
  var held=eco.income(0)
  depot.busy=true
- check(held-eco.income(0)==4,"contested depot income suspended")
+ check(held-eco.income(0)==Vector3(0,4,0),"contested depot income suspended")
  var tactics=load("res://battle.gd").new()
  var a=tactics.army[0]
  var foe=tactics.army[15]

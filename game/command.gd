@@ -54,8 +54,8 @@ func _draw():
   draw_circle(p,14,BG)
   draw_arc(p,14,-PI/2,-PI/2+TAU*abs(site.cap),40,TEAM[0 if site.cap>0 else 1],3,true)
   text(p+Vector2(0,5),"ABCDE"[i],15,col,true)
-  if b.annihilation and not site.busy:text(p+Vector2(0,-19),"SECTOR +2/s",12,col,true)
-  elif b.ash and not site.busy:text(p+Vector2(0,-19),b.ash.NAMES[i],12,WHITE,true)
+  if not b.ash and not site.busy:text(p+Vector2(0,-19),"+2 MP/s",12,col,true)
+  elif b.ash and not site.busy:text(p+Vector2(0,-19),b.ash.NAMES[i]+" +2 MP/s",12,WHITE,true)
   if site.busy:text(p+Vector2(0,-20),"CONTESTED",12,GOLD,true)
  for depot in b.supply.depots:
   var pos=game.screen(depot.p,7 if depot.has("facility") else 3)
@@ -63,7 +63,7 @@ func _draw():
   var col=TEAM[depot.owner] if depot.owner>=0 else GOLD
   ring(depot.p,4.2,Color(col,.7))
   draw_rect(Rect2(pos-Vector2(29,12),Vector2(58,23)),BG)
-  text(pos+Vector2(0,4),"BUSY" if depot.busy else ("+7 / s" if depot.has("facility") else ("DEPOT" if depot.owner<0 else "+4 / s")),12,col,true)
+  text(pos+Vector2(0,4),"BUSY" if depot.busy else b.supply.yield_text(depot),12,col,true)
   bar(pos+Vector2(-29,10),58,abs(depot.cap),TEAM[0 if depot.cap>0 else 1])
  for pair in game.buildings:
   var site=pair[0]
@@ -128,7 +128,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.16.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.17.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -147,6 +147,8 @@ func _draw():
  if game.selected.size()==1:
   var u=game.selected[0]
   label="%s %02d   /   %s"%[u.k,u.id,"Silent" if u.silent else u.task]
+  if b.position_bonus(u)==2:label=u.k+"   Garrisoned"
+  elif u.dig>=0:label=u.k+("   Dug in" if u.dig>=4 else "   Dig %.1fs"%(4-u.dig))
   bar(Vector2(21,765),103,u.hp/100,TEAM[0])
   bar(Vector2(132,765),90,u.morale/100,GOLD)
  text(Vector2(21,759),label,18)
@@ -155,6 +157,7 @@ func _draw():
   button(4,384,723,102,"F  Auto")
   button(5,495,723,105,"R  Refit")
   if game.selected.all(func(v):return v.k!="MED"):button(65,609,723,100,"Hold",game.selected.all(func(v):return v.hold))
+  if game.selected.any(func(v):return not v.tank):button(69,982,723,90,"Dig in",game.selected.all(func(v):return v.dig>=0))
   if game.selected.size()==1:
    var u=game.selected[0]
    if u.k=="RIF":
@@ -176,14 +179,15 @@ func _draw():
    if not b.passable(ground):kind="Blocked"
    cue="%s   /   Elevation %+.1f"%[kind,b.ash.height(ground)]
  if game.selected.size()==1 and game.selected[0].k=="RIF":
-  button(68,984,723,190,"Manual grenades" if b.reserve_grenades else "Auto grenades",b.reserve_grenades)
-  text(Vector2(1188,746),"All rifles",14,GREY)
+  button(68,1080,723,190,"Manual grenades" if b.reserve_grenades else "Auto grenades",b.reserve_grenades)
+  text(Vector2(1276,746),"All rifles",14,GREY)
  else:
-  text(Vector2(995,735),cue,14)
-  text(Vector2(995,755),"Right click an enemy to focus fire",14,GREY)
+  text(Vector2(1080,735),cue,14)
+  text(Vector2(1080,755),"Right click an enemy to focus fire",14,GREY)
  text(Vector2(22,786),"WASD   Pan      •      Wheel   Zoom      •      Q / E   Rotate      •      T / G   Tilt      •      Space   Pause      •      Shift   Add      •      Esc   Clear      •      N   Setup      •      M   Sound      •      F11   Fullscreen",13,GREY)
  if b.victor<0:
   var e=b.supply
+  text(Vector2(200,64),"MP %d   MAT %d   EN %d"%[e.stock[0].x,e.stock[0].y,e.stock[0].z],11,GOLD)
   button(10,195,16,148,"B   Strategy")
   if b.clock==0:button(49,20,84,150,"Match setup")
  if b.victor>=0:
@@ -199,8 +203,8 @@ func _draw():
 func panel(e):
  draw_rect(Rect2(980,76,368,622),BG)
  text(Vector2(1000,108),"PRODUCTION",19,WHITE)
- text(Vector2(1280,108),"+%d cr/s"%int(e.income(0)),15,GOLD,true)
- text(Vector2(1000,135),"%d credits    /    %d of %d population"%[e.cash[0],e.pop(0),e.cfg.population],15,GREY)
+ text(Vector2(1280,108),"%d / %d pop"%[e.pop(0),e.cfg.population],14,GOLD,true)
+ text(Vector2(1000,135),"MP / MAT / EN    + "+e.label(e.income(0))+" per sec",14,GREY)
  for i in 4:
   button(80+i,992+i*86,151,83,["Build","Infantry","Vehicles","Armory"][i],game.production_tab==i)
  var tab=game.production_tab
@@ -210,7 +214,7 @@ func panel(e):
   text(Vector2(999,263),"Choose a building, then click the map.",14,GREY)
   for i in e.POSTS.size():
    var site=e.yards[0][i]
-   var status=str(int(e.price(i)))+" cr"
+   var status=e.label(e.split(e.price(i)))
    if site.paid:
     status="Built" if site.progress>=1 else ("Waiting for engineer" if site.worker<0 else "%d%%"%int(site.progress*100))
    button(40+i,995,278+i*46,336,e.POSTS[i]+"    /    "+status,game.placing==10+i)
@@ -221,7 +225,7 @@ func panel(e):
   button(84,1175,194,155,"Auto research "+("ON" if e.auto_research[0] else "OFF"),e.auto_research[0])
   for i in e.TECH.size():
    var owned=e.unlocked[0].has(i)
-   var status="Equipped" if owned else "%d cr"%e.PRICE[i]
+   var status="Equipped" if owned else e.label(e.split(e.PRICE[i],"tech"))
    button(85+i,995,245+i*72,336,e.TECH[i]+"    /    "+status,owned)
    text(Vector2(999,299+i*72),e.BENEFIT[i],13,GREY)
   text(Vector2(999,637),"Applies immediately to current and future",14,WHITE)
@@ -241,8 +245,8 @@ func panel(e):
    if e.vehicle(k)!=vehicles:continue
    var title=["Rifle","MG","Engineer","Light tank","Heavy tank","Sniper","Mortar","AT","Medic","IFV","Artillery","Heavy inf","Rocket truck"][i]
    var spec=e.cfg.units[k]
-   button(20+i,995+(row%2)*171,294+floor(row/2.0)*60,165,"%s   %d cr"%[title,spec.cost])
-   text(Vector2(1000+(row%2)*171,346+floor(row/2.0)*60),"%ds   /   %d pop"%[spec.seconds,spec.pop],13,GREY)
+   button(20+i,995+(row%2)*171,294+floor(row/2.0)*60,165,"%s   %ds"%[title,spec.seconds])
+   text(Vector2(1000+(row%2)*171,346+floor(row/2.0)*60),e.label(e.unit_cost(k))+"   •   %d pop"%spec.pop,13,GREY)
    row+=1
  var q=e.queues[0]
  var active=e.assignments(0)
@@ -405,7 +409,8 @@ func strategic(b):
  text(Vector2(186,39),"%02d:%02d"%[int(b.clock/60),int(b.clock)%60],16,WHITE)
  button(6,250,16,94,"Deploy" if b.clock==0 and game.paused else ("Resume" if game.paused else "Pause"),game.paused)
  button(7,351,16,51,"%d×"%game.rate)
- text(Vector2(417,39),"%d cr  +%d/s"%[e.cash[0],e.income(0)],14,GOLD)
+ text(Vector2(417,24),"MP / MAT / EN",12,GREY)
+ text(Vector2(417,43),e.label(e.stock[0]),12,GOLD)
  button(15,551,16,173,"P   Platoons",game.strategy==15)
  button(10,734,16,177,"Production",game.strategy==10)
  button(50,921,16,177,"Defences",game.strategy==50)
@@ -446,7 +451,7 @@ func strategic(b):
   draw_circle(p,14,BG)
   draw_circle(p,14,col,false,2,true)
   text(p+Vector2(0,5),"F" if a.has("facility") else "$" if a.has("depot") else "ABCDE"[b.points.find(a)],14,col,true)
-  if a.has("facility"):text(p+Vector2(0,30),a.facility+"  +7/s" if not a.busy else "Contested",13,WHITE,true)
+  text(p+Vector2(0,30),a.get("facility","")+" "+e.yield_text(a) if not a.busy else "Contested",13,WHITE,true)
   if a.busy:draw_arc(p,17,0,TAU,32,GOLD,2,true)
   var priority=b.priorities.get(a.p,1)
   if priority!=1:text(p+Vector2(0,-20),PRIORITY[priority],13,GOLD,true)
@@ -485,9 +490,9 @@ func strategic(b):
  else:
   draw_rect(Rect2(980,76,368,622),BG)
   text(Vector2(1000,111),"FIELD CONSTRUCTION",19)
-  text(Vector2(1000,143),"Pick a structure and place it on the map.",15,GREY)
+  text(Vector2(1000,143),"Costs in manpower / materiel / energy",15,GREY)
   for i in b.WORKS.size():
-   button(70+i,1000,163+i*44,328,b.WORKS[i]+"     /     %d cr"%b.COST[i],game.placing==i)
+   button(70+i,1000,163+i*44,328,b.WORKS[i]+"     •     "+e.label(e.split(b.COST[i])),game.placing==i)
   text(Vector2(1000,627),"Engineers on Auto handle construction.",15,GREY)
   text(Vector2(1000,655),"Right click cancels placement.",15,GOLD)
  draw_rect(Rect2(0,706,1360,94),BG)

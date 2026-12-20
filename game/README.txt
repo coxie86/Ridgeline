@@ -1,4 +1,4 @@
-RIDGELINE 3D     /     0.16.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.17.0     /     ASHFALL CRATER
 
 START
 Linux x86-64: extract the whole folder and run sh play.sh inside it.
@@ -10,7 +10,7 @@ The source edition requires Godot 4.4.1 or a compatible Godot 4 version.
 Import project.godot in Godot's project manager and press F5.
 
 ASHFALL CRATER
-Choose the battlefield, army, credits and victory condition on the setup screen. Press Enter
+Choose the battlefield, army, resources and victory condition on the setup screen. Press Enter
 to load a paused match, then Space to deploy. N returns to setup and ends
 the current match. None starts with a working plant and barracks. Use P to turn off fog for an overview. Hover the terrain to see
 elevation and cover at bottom right. Roads accelerate movement. Climbing,
@@ -44,7 +44,7 @@ Defences, then left-click a clear position. Right-click cancels placement.
 MED stabilises casualties. IFV escorts infantry. ART provides indirect fire.
 Medics need three seconds before the 40-second bleed-out timer expires.
 Ambulances automatically collect up to four nearby stabilised casualties.
-An engineer can build a forward hospital for 250 credits at a held point
+An engineer can build a forward hospital at a held point
 with automated construction enabled. The hospital shortens the return trip.
 
 YOUR FIRST MATCH
@@ -52,7 +52,7 @@ You command blue. Press Space to start. Leave the army on automatic orders
 to see both sides contest the crossings. In Victory Points, uncontested sites generate
 one point per second each. First to 500, or destroy the rival HQ.
 In Annihilation only HQ destruction ends the match. Each held, uncontested
-sector adds 2 credits per second. The top bars track remaining HQ health.
+sector adds 2 manpower per second. The top bars track remaining HQ health.
 Vehicles cannot capture. Get rifle squads inside the gold circles. A contested
 circle stops scoring. Watch the progress ring fill over six seconds.
 
@@ -68,6 +68,18 @@ LT light tank     HT heavy tank
 SNP sniper team   MTR mortar crew   AT anti-tank team
 
 TACTICS
+Select infantry and click Dig in. Hold still for four seconds for 30% less
+direct damage and 25% less blast damage. Move or press F to leave. A single
+eligible squad can right-click a ruin for stronger protection. Direct-fire
+volleys hit at 76% in the open, 88% dug in and 100% in intact garrisons.
+Launchers gain tighter grouping. Cover cannot stop a building collapsing.
+
+AT teams have two launchers sharing a rocket firing cycle and three SMGs
+that defend against infantry within nine map units. MG crews carry one gun.
+They set up in 2.2 seconds (0.8 in cover) and pack up in 1.25 seconds.
+Tanks accelerate gradually and pivot independently of their turrets. Use
+AP tank fire and AT rockets against armour. Small arms do little damage.
+
 Press P to see platoons. Click a row to select the whole formation and
 right-click the battlefield to redirect it. Recruits join a matching lane
 and role or start a new platoon. Assault groups hold seven squads, armour three,
@@ -83,10 +95,13 @@ Under fire, suppressed rifles can screen themselves with smoke for seven
 seconds. Platoon cooldowns are 30 seconds for frags and 36 for smoke.
 
 BASE COMMAND
-Both sides start with 850 credits (2,500 for Quick Start) and earn 3 per second. Infantry capture
-orange depots (4 credits per second each). Contested depots pay nothing.
+All costs and balances use manpower / materiel / energy in that order.
+Normal starts with 260 / 430 / 160. Quick starts with 750 / 1250 / 500.
+HQ earns one of each per second. A working plant adds one energy per second.
+Objectives add two manpower per second in both modes. Depots add four
+materiel. Contested sites pay nothing.
 Automatic building and recruitment are on by default. Engineers construct a
-150-credit power plant and 250-credit barracks near HQ by default. A second
+power plant and barracks near HQ by default. A second
 barracks allows two orders to train at once. These buildings are permanent.
 Manual orders take engineers off construction. Select them and press F to
 release them. Turning automation off stops new orders. Paid jobs continue.
@@ -96,10 +111,10 @@ to prevent automatic orders. You may move a paid site until construction
 begins. Each side can build one plant, two barracks, a vehicle depot and an armory.
 In Production, open Infantry or Vehicles, choose a lane with Send to, then click
 a unit to buy it. Auto selects the least reinforced lane. Queueing reserves
-credits and population immediately. New units deploy to their lane. Manual
+resources and population immediately. New units deploy to their lane. Manual
 orders go ahead of waiting automatic orders. Refund last cancels the final
 order and disables automatic recruitment if that order was automatic.
-Automatic recruitment preserves 100 credits and prioritises missing roles.
+Automatic recruitment keeps a construction reserve and prioritises missing roles.
 The population cap is 1,000. There is no ongoing upkeep.
 
 CONTROLS
@@ -180,23 +195,24 @@ landing. Small arms and tank guns still use immediate hits with tracers.
 NEW UNITS AND DEFENCES
 Open Strategy with B. Production offers both units for manual recruitment
 and automatic recruitment includes them for both armies.
-HVI   Heavy infantry (190 credits, 16 population). Seven armoured troops
+HVI   Heavy infantry (16 population). Seven armoured troops
       take 35% less direct and blast damage but move slower than rifles.
-RKT   Rocket truck (610 credits, 50 population). Four rockets per salvo.
+RKT   Rocket truck (50 population). Four rockets per salvo.
       Range 10–60, reload 18 seconds. Select Bombard ground to mark a
       target or F for automatic fire support. Keep these trucks screened.
 
 Pick a site under Defences. Engineers on Auto will build it.
-TRN   Trench (95 credits). Right-click with one infantry squad to occupy.
+TRN   Trench. Right-click with one infantry squad to occupy.
       Units can also seek this cover during combat. Either side can use it.
-RAD   Sensor mast (180 credits). Spots out to 35 with clear sight lines.
-PDS   Point defence (350 credits). Intercepts a hostile AT or truck rocket
+RAD   Sensor mast. Spots out to 35 with clear sight lines.
+PDS   Point defence. Intercepts a hostile AT or truck rocket
       within 14 every four seconds. Mortar and gun shells pass through.
 
 INDUSTRIAL FLANKS
 Both maps now span 304 by 384 map units. The north and south each have
 a fuel terminal and power station. F on Strategy marks these facilities.
-Each held site earns 7 credits per second, suspended while contested.
+Fuel terminals add five materiel and two energy per second. Power stations
+add seven energy per second. Contested facilities stop production.
 Facilities do not score victory points. Infantry capture them like depots.
 Nearby intact buildings can be garrisoned. The ruined blocks are scenery.
 
@@ -221,18 +237,18 @@ available as needed. Press B and open Production. On Build, order the power
 plant first. Select a building and click a clear site on the strategic map.
 Engineers on Auto construct it. Auto build can also choose sites for you.
 
-Vehicle depot (350 credits). Once powered and complete, the depot can
+Vehicle depot. Once powered and complete, the depot can
 produce light and heavy tanks, IFVs, mobile artillery and rocket trucks.
 The Vehicles tab gives prices, training times and population costs.
 The depot trains one vehicle while each working barracks trains one squad.
 
-Armory (280 credits). Open the Armory tab to buy upgrades for this match.
+Armory. Open the Armory tab to buy upgrades for this match.
 Current and future units benefit immediately. Each upgrade is paid once.
-  Ceramic plates     260    Infantry take 15% less damage.
-  Thermal sights     220    Infantry gain 4 sight range, except snipers.
-  Trauma kits        150    Medics stabilise casualties in 2 seconds.
-  Loader assist      330    Vehicle primary reload time drops by 15%.
-  Composite armour   380    Vehicles take 15% less damage.
+  Ceramic plates    Infantry take 15% less damage.
+  Thermal sights    Infantry gain 4 sight range, except snipers.
+  Trauma kits    Medics stabilise casualties in 2 seconds.
+  Loader assist    Vehicle primary reload time drops by 15%.
+  Composite armour    Vehicles take 15% less damage.
 Auto research starts off for you and on for the enemy. It is independent
 of Auto build and Auto recruit. Switch it on to buy upgrades in list order.
 

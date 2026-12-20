@@ -33,7 +33,7 @@ func _ready():
   pool.append(channel)
 func play(id,dist):
  if silent:return
- var gun={"HVI":"RIF","RKT":"HT","IFV":"LT","ART":"HT","ENG":"RIF","SNP":"LT","AT":"HT","MTR":"LT"}.get(id,id)
+ var gun={"SMG":"MG","HVI":"RIF","RKT":"HT","IFV":"LT","ART":"HT","ENG":"RIF","SNP":"LT","AT":"HT","MTR":"LT"}.get(id,id)
  var now=Time.get_ticks_msec()
  if now<thresholds.get(gun,0):return
  thresholds[gun]=now+65

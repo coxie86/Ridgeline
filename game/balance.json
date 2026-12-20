@@ -37,7 +37,7 @@
     },
     "LT": {
       "troops": 0,
-      "speed": 6,
+      "speed": 4.1,
       "range": 18,
       "damage": 17,
       "reload": 2,
@@ -48,7 +48,7 @@
     },
     "HT": {
       "troops": 0,
-      "speed": 3.1,
+      "speed": 2.55,
       "range": 21,
       "damage": 39,
       "reload": 4,

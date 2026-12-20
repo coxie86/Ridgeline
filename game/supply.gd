@@ -8,7 +8,7 @@ const PRICE=[260,220,150,330,380]
 var unlocked=[{},{}]
 var auto_research=[false,true]
 var vehicle_turn=[0,0]
-var cash=[850.0,850.0]
+var stock=[Vector3(260,430,160),Vector3(260,430,160)]
 var auto_train=[true,true]
 var auto_build=[true,true]
 var yards=[[],[]]
@@ -31,12 +31,44 @@ func _init(config,forces):
   for i in POSTS.size():
    yards[s].append({"p":Vector2(d*[144,130,144,130,140][i],[-8,8,8,-9,17][i]),"index":i,"progress":0.0,"paid":false,"worker":-1,"side":s})
 
+# Components are manpower, materiel and energy, in HUD order.
+func split(amount,category="works"):
+ var ratios={"works":Vector2(.15,.68),"tech":Vector2(.1,.4),"inf":Vector2(.65,.25),"vehicle":Vector2(.12,.58)}
+ var shares=(ratios[category]*amount).round()
+ return Vector3(shares.x,shares.y,amount-shares.x-shares.y)
+
+func unit_cost(k):
+ return split(cfg.units[k].cost,"vehicle" if vehicle(k) else "inf")
+
+func label(v):
+ return "%d / %d / %d"%[v.x,v.y,v.z]
+
+func shortage(s,cost):
+ for i in 3:
+  if stock[s][i]<cost[i]:return "Insufficient "+["manpower","materiel","energy"][i]
+ return ""
+
+func afford(s,cost):
+ return shortage(s,cost)==""
+
+func asset(p):
+ match p.get("facility",""):
+  "Fuel terminal":return Vector3(0,5,2)
+  "Power station":return Vector3(0,0,7)
+ if p.has("depot"):return Vector3(0,cfg.depot_income,0)
+ return Vector3(2,0,0)
+
+func yield_text(p):
+ var v=asset(p)
+ if v.x:return "+2 MP/s"
+ if v.y and v.z:return "+5 MAT +2 EN/s"
+ return "+%d MAT/s"%v.y if v.y else "+7 EN/s"
+
 func income(s):
- var total=cfg.base_income
- for p in sectors:
-  if p.owner==s and not p.busy:total+=2
- for p in depots:
-  if p.owner==s and not p.busy:total+=p.get("income",cfg.depot_income)
+ var total=Vector3(1,1,1)*(cfg.base_income/3.0)
+ if yards[s][0].progress>=1:total.z+=1
+ for p in sectors+depots:
+  if p.owner==s and not p.busy:total+=asset(p)
  return total
 
 func pop(s):
@@ -63,8 +95,9 @@ func vehicle(k):
 func research(s,i):
  if unlocked[s].has(i):return "Already equipped"
  if not ready_site(s,4):return "Complete the armory and power plant first"
- if cash[s]<PRICE[i]:return "Insufficient credits"
- cash[s]-=PRICE[i]
+ var cost=split(PRICE[i],"tech")
+ if not afford(s,cost):return shortage(s,cost)
+ stock[s]-=cost
  unlocked[s][i]=true
  if i==1:
   for u in army:
@@ -80,8 +113,9 @@ func build(s,i):
  if i>0 and not yards[s][0].paid:return "Order Power plant first"
  if i==2 and not yards[s][1].paid:return "Order Barracks first"
  var price=price(i)
- if cash[s]<price:return "Insufficient credits"
- cash[s]-=price
+ var cost=split(price)
+ if not afford(s,cost):return shortage(s,cost)
+ stock[s]-=cost
  b.paid=true
  return POSTS[i]+" ordered"
 
@@ -121,10 +155,11 @@ func lane_for(s,k):
 func recruit(s,k,lane=-1,automatic=false):
  if vehicle(k) and not ready_site(s,3):return "Complete the vehicle depot and power first"
  var spec=cfg.units[k]
- if cash[s]<spec.cost:return "Insufficient credits"
+ var cost=unit_cost(k)
+ if not afford(s,cost):return shortage(s,cost)
  if pop(s)+spec.pop>cfg.population:return "Population limit"
  if lane<0:lane=lane_for(s,k)
- cash[s]-=spec.cost
+ stock[s]-=cost
  var q={"k":k,"lane":lane,"left":spec.seconds,"auto":automatic}
  var pos=queues[s].size()
  if not automatic:
@@ -139,7 +174,7 @@ func recruit(s,k,lane=-1,automatic=false):
 func cancel(s):
  if queues[s].is_empty():return "Queue empty"
  var q=queues[s].pop_back()
- cash[s]+=cfg.units[q.k].cost
+ stock[s]+=unit_cost(q.k)
  if q.auto:auto_train[s]=false
  return q.k+" refunded"
 
@@ -164,14 +199,14 @@ func plan(s):
  if auto_build[s]:
   for i in [0,1,3,4,2]:
    if yards[s][i].paid:continue
-   if i in [4,2] and saving(s) and cash[s]<price(i)+cfg.units.LT.cost+100:break
-   if i<2 or (online(s)>0 and cash[s]>=price(i)+100):build(s,i)
+   if i in [4,2] and saving(s) and not afford(s,split(price(i))+unit_cost("LT")):break
+   if i<2 or (online(s)>0 and afford(s,split(price(i)))):build(s,i)
    break
  assign(s)
  if auto_research[s] and ready_site(s,4) and not saving(s):
   for i in TECH.size():
    if unlocked[s].has(i):continue
-   if cash[s]>=PRICE[i]+200:research(s,i)
+   if afford(s,split(PRICE[i],"tech")+split(100)):research(s,i)
    break
  if not auto_train[s]:return
  var count={}
@@ -187,7 +222,7 @@ func plan(s):
  if ready_site(s,3) and not armour and count.ENG>0 and count.RIF>=2:
   var types=["LT","IFV","ART","HT","RKT"]
   var k=types[vehicle_turn[s]%types.size()]
-  if cash[s]>=cfg.units[k].cost+100 and pop(s)+cfg.units[k].pop<=cfg.population:
+  if afford(s,unit_cost(k)+split(100)) and pop(s)+cfg.units[k].pop<=cfg.population:
    recruit(s,k,-1,true)
    vehicle_turn[s]+=1
  var mix=["AT","SNP","MTR","HVI","MG","MED","ENG","RIF"]
@@ -202,7 +237,7 @@ func plan(s):
   elif count.MG<2:k="MG"
   if pop(s)+cfg.units[k].pop>cfg.population:
    k="MG" if pop(s)+10>cfg.population else "RIF"
-  if cash[s]<cfg.units[k].cost+100 or pop(s)+cfg.units[k].pop>cfg.population:break
+  if not afford(s,unit_cost(k)+split(100)) or pop(s)+cfg.units[k].pop>cfg.population:break
   recruit(s,k,-1,true)
   count[k]+=1
   pending+=1
@@ -211,7 +246,7 @@ func plan(s):
 func update(battle,dt):
  review-=dt
  for s in 2:
-  cash[s]+=income(s)*dt
+  stock[s]+=income(s)*dt
   if review<=0:plan(s)
   var queue=queues[s]
   var active=assignments(s)

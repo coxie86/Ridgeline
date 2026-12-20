@@ -198,27 +198,41 @@ func unit(u):
   box(.26,1.18,0,.04,.065,.094,"7ba3aa")
   box(.53,.68,.16,.13,.21,.09,INK)
   box(.58,.89,.16,.19,.09,.08,INK)
-  box(.55,.79,.16,1.4 if u.k=="MG" else .85,.11,.11,INK)
+  box(.55,.79,.16,.55 if u.k in ["MG","AT"] else .85,.11,.11,INK)
   if u.k=="HVI":
    box(.11,.69,0,.41,.56,.56,INK)
    box(.2,1.02,0,.19,.19,.43,"192930")
    for d in [-1,1]:
     box(.06,.84,d*.34,.38,.29,.21,col)
    box(.72,.79,.21,.85,.16,.17,INK)
-  if u.k=="MG":box(.52,.65,.15,.24,.28,.24,"1a2528")
   if u.k=="MED":box(0,1.32,0,.42,.07,.42,"ffffff")
   if u.k=="SNP":
    box(.95,.79,.16,1.15,.085,.085,INK)
    box(.44,.92,.16,.4,.12,.12,"11171a")
-  if u.k=="AT":box(.32,1.02,.29,1.36,.26,.24,"484c29")
   if u.k=="MTR":
    part(Vector3(.46,.45,-.25),Vector3(.29,1.0,.29),"222933",2)
    box(.46,.12,-.25,.68,.16,.59,INK)
   flush(sample)
   for i in int(u.stats.troops):
-   var man=sample if i==0 else sample.duplicate()
+   var man=sample.duplicate() if u.k in ["MG","AT"] or i>0 else sample
+   if u.k=="AT" and i<2:
+    box(.32,1.02,.29,1.36,.26,.24,"484c29")
+    flush(man)
+   if u.k=="MG" and i==0:
+    var weapon=Node3D.new()
+    weapon.name="Gun"
+    man.add_child(weapon)
+    box(.72,.79,.16,1.32,.13,.13,INK)
+    box(.52,.65,.15,.24,.28,.24,"1a2528")
+    flush(weapon)
+    var stand=Node3D.new()
+    stand.name="Stand"
+    weapon.add_child(stand)
+    for d in [-1,1]:box(.95,.4,.16+d*.16,.07,.77,.07,INK)
+    flush(stand)
    man.position=Vector3(-floor(i/3.0)*.94+.68,0,(i%3-1)*.96)
    root.add_child(man)
+  if u.k in ["MG","AT"]:sample.free()
  return root
 func landscape(parent,lanes):
  rng.seed=402

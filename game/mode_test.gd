@@ -15,9 +15,9 @@ func _init():
    assert(site.owner==0)
    if mode:
     assert(b.scores[0]==0 and b.victor==-1)
-    assert(b.supply.income(0)==5)
+    assert(b.supply.income(0)==Vector3(3,1,1))
     site.busy=true
-    assert(b.supply.income(0)==3)
+    assert(b.supply.income(0)==Vector3.ONE)
     b.army.clear()
     b.step(.05)
     assert(b.victor==-1)

@@ -188,7 +188,7 @@ func trace(a,b,gun,source=null):
   elif source.tank:start=actor.to_global(Vector3(.5,2,.3))
   else:
    var count=maxi(1,ceili(source.hp*source.stats.troops/100))
-   var man=actor.get_child(int(sim.clock*13)%count)
+   var man=actor.get_child(0 if gun=="MG" else 2 if gun=="SMG" else int(sim.clock*13)%count)
    var reach=1.52 if gun=="SNP" else (1.25 if gun=="MG" else .98)
    start=man.global_position+Vector3.UP*.79*man.scale.y
    start+=start.direction_to(finish)*minf(reach,start.distance_to(finish)*.6)
@@ -382,6 +382,10 @@ func command(i):
  if i>=70 and i<70+sim.WORKS.size():
   placing=i-70
   message("Place "+sim.WORKS[placing]+" on the map")
+  return
+ if i==69:
+  for u in selected:
+   if not u.tank:message(sim.ability(u,69,u.p))
   return
  if i==68:
   sim.reserve_grenades=not sim.reserve_grenades
