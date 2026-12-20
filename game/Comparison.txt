@@ -1,4 +1,4 @@
-RIDGELINE 3D 0.18.0   /   TERRITORY COMPARISON WITH HTML 0.40
+RIDGELINE 3D 0.19.0   /   TERRITORY COMPARISON WITH HTML 0.40
 
 The Godot simulation uses its own distances, timing and balance. Coverage of
 all 11 recruitable roles does not imply identical decision-making.
@@ -8,10 +8,10 @@ MG           Deploy, pack up, suppress, watch a marked sector.
 Sniper       Scout, favour weapons teams, withdraw on detection, use towers.
 Mortar       Stand off, follow friendly sightings, favour MG targets.
 Engineer     Build base and field works, fortify held sites, help deployed MGs.
-Medic        Stay back, triage, stabilise, request automatic evacuation.
+Medic        Stay back, triage, stabilise, carry patients to care.
 AT           Prioritise vehicles, harass occupied cover and fixed weapons.
 IFV          Escort the infantry line with an autocannon.
-Light tank   Mobile escort, engage armour and push past held objectives.
+Light tank   Mobile escort with independently aimed cannon and MG.
 Heavy tank   Independently timed main gun and anti-infantry MG.
 Artillery    Stay behind the front, deploy and fire at spotted or marked targets.
 
@@ -22,9 +22,8 @@ Differences to keep in mind
   simplified rules. Low priority changes resolve. High and critical redirect
   the associated lane. Automatic role-specific tasks can override these.
 * Damage is squad-based. Wounded soldiers are derived from lost strength.
-  Ambulances follow roads and use bridge crossings. Hospitals are automatic.
-  There is no separate short-distance stretcher animation or individual roster.
-* Ruins are single cover positions. Infantry and engineers repair nearby
+  Medics carry casualties to HQ, hospitals or friendly garrisons.
+* Garrisons allow one squad per side. Infantry and engineers repair nearby
   eligible destroyed cover automatically. Building damage, garrison behaviour
   and repairs are less detailed than in HTML. Blast scars give local cover
   on Ashfall without deforming the mesh. Small scattered stones are decorative.

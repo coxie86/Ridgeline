@@ -11,7 +11,7 @@ func run():
  root.add_child(g)
  await process_frame
  var b=g.sim
- check(b.army.size()==32 and g.actors.size()==32,"3D roster")
+ check(b.army.size()==36 and g.actors.size()==36,"3D roster")
  var u=b.army[0]
  var click=InputEventMouseButton.new()
  click.button_index=MOUSE_BUTTON_LEFT
@@ -99,9 +99,11 @@ func run():
  field.medical_step(.05)
  for i in 65:field.medic(doctor,.05)
  field.medical_step(.05)
- check(field.vans.size()==1 and runner.hp==80,"stabilisation only")
- for i in 130:field.medical_step(.05)
- check(field.vans.is_empty() and runner.hp==90,"evacuation and recovery")
+ check(doctor.patient!=null and runner.hp==80,"stabilisation only")
+ for i in 130:
+  field.medic(doctor,.05)
+  field.medical_step(.05)
+ check(doctor.patient==null and runner.hp==90,"evacuation and recovery")
  var gun=field.spawn(0,2,"ART",3)
  gun.mark=gun.p+Vector2(22,0)
  gun.still=3

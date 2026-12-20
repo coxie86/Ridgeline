@@ -155,9 +155,6 @@ func unit(u):
   box(-.83,2.13,-.5,.038,1.16,.038,INK)
   part(Vector3(.12,1.81,-.21),Vector3(.65,.13,.65),"363e3c",2)
   for i in 4:box(-1.45+i*.12,1.2,0,.07,.07,1.1,INK)
-  if u.k=="HT":
-   box(-.44,1.92,.3,.49,.34,.38,INK)
-   box(.09,2,.3,.84,.08,.1,INK)
   for d in [-1,1]:
    for j in 3:
     beam(Vector3(.11+j*.16,1.54,d*.63),Vector3(.28+j*.16,1.76,d*.93),.105,"42483e")
@@ -165,6 +162,14 @@ func unit(u):
    for j in 2:box(-.88+j*.27,1.7,.74*d,.045,.3,.24,INK)
   box(.06,1.92,-.21,.26,.06,.05,"8d948a")
   flush(turret)
+  if u.k in ["LT","HT"]:
+   var roof=Node3D.new()
+   roof.name="RoofMG"
+   root.add_child(roof)
+   box(0,1.96,0,.49,.34,.38,INK)
+   box(.58,2.05,0,.94,.09,.1,INK)
+   box(-.03,1.98,.24,.29,.25,.17,"56573a")
+   flush(roof)
  else:
   var sample=Node3D.new()
   for z in [-.12,.12]:

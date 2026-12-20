@@ -1,4 +1,4 @@
-RIDGELINE 3D     /     0.18.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.19.0     /     ASHFALL CRATER
 
 START
 Linux x86-64: extract the whole folder and run sh play.sh inside it.
@@ -43,7 +43,13 @@ Defences, then left-click a clear position. Right-click cancels placement.
 
 MED stabilises casualties. IFV escorts infantry. ART provides indirect fire.
 Medics need three seconds before the 40-second bleed-out timer expires.
-Ambulances automatically collect up to four nearby stabilised casualties.
+Select a friendly medic to see allied bleed-out timers. Small, normal and
+large armies start with one, three and four medic squads per side.
+Medics carry one stabilised casualty at a time to the nearest allied HQ,
+field hospital or uncontested garrisoned building. A retreating medic
+heads to HQ. Select the carrier to see its route. If the squad is lost,
+another medic can collect the stable patient. A delivered soldier returns
+to the original squad if it still exists.
 An engineer can build a forward hospital at a held point
 with automated construction enabled. The hospital shortens the return trip.
 
@@ -77,7 +83,8 @@ Launchers gain tighter grouping. Cover cannot stop a building collapsing.
 AT teams have two launchers sharing a rocket firing cycle and three SMGs
 that defend against infantry within nine map units. MG crews carry one gun.
 They set up in 2.2 seconds (0.8 in cover) and pack up in 1.25 seconds.
-Tanks accelerate gradually and pivot independently of their turrets. Use
+Light and heavy tanks independently aim their roof MG at nearby infantry
+while the cannon can engage armour or artillery. Tanks accelerate gradually and pivot independently of their turrets. Use
 AP tank fire and AT rockets against armour. Small arms do little damage.
 
 Press P to see platoons. Click a row to select the whole formation and
@@ -177,9 +184,13 @@ audio.gd       Synthesised weapon audio
 test.gd        Headless simulation and controls checks
 
 WORLD DETAIL
-Zoom in to see medical vehicles and individual casualties. Ambulances are
-automatic. They prefer roads, cross Kestrel by bridge, leave the road for
-pickups and disappear at the hospital or HQ. A small + marks them at distance.
+Right-click a trench, bunker or intact garrisonable building with one
+eligible squad to occupy or assault it. Each side can send one squad in.
+Opposing occupants fight at close quarters until one retreats or dies.
+Trenches and bunkers change hands when only the other side remains.
+Occupied buildings marked AID heal the resident squad by 1.25 health per
+second, subject to missing casualties. Contested buildings suspend healing
+and cannot accept patients.
 Fallen soldiers and wrecks stay on the field until the next match. Wounded
 troops become permanent casualties only if their treatment timer expires.
 Remains and vegetation are visual scenery and do not block movement.
@@ -253,8 +264,8 @@ The oldest marks recycle in large battles. Dust and muzzle smoke dissipate
 so the battlefield remains readable.
 
 VEHICLE DEPOT AND ARMORY
-All starting armies are infantry only. Automatic medical transports remain
-available as needed. Press B and open Production. On Build, order the power
+All starting armies are infantry only. Press B and open Production.
+On Build, order the power
 plant first. Select a building and click a clear site on the strategic map.
 Engineers on Auto construct it. Auto build can also choose sites for you.
 
@@ -274,10 +285,10 @@ Auto research starts off for you and on for the enemy. It is independent
 of Auto build and Auto recruit. Switch it on to buy upgrades in list order.
 
 BATTLE DAMAGE
-Orange casualty markers show seconds until bleed-out. A green cross and
-field dressing indicate stabilisation. Medics still need an ambulance to
-evacuate each casualty before that soldier can return. Injured soldiers
-remain visible until pickup or death. Zoom in for blood and impact effects.
+Orange crosses mark untreated casualties. A green cross and dressing
+indicate stabilisation. Zoom in to see stretcher teams during evacuation.
+
+Zoom in for blood and impact effects.
 
 Vehicles trail smoke below 70% health and burn at 28% or less. Repairs
 reverse these effects. Damaged HQs and garrison buildings can also smoke

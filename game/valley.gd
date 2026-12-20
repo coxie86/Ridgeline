@@ -135,7 +135,6 @@ func wall(p,_s):
   ruin.visible=false
  barricades.append([post,p,_s,ruin])
 
-var van_models={}
 var prototypes={}
 var undiscovered=[]
 var record_count=0
@@ -146,24 +145,6 @@ func ground_level(p):
  return .045
 
 func details():
- var ids={}
- for v in sim.vans:
-  ids[v.id]=true
-  if not van_models.has(v.id):
-   var vehicle=at(v.p)
-   kit.ambulance(vehicle,v.patient.side)
-   van_models[v.id]=vehicle
-  var vehicle=van_models[v.id]
-  vehicle.visible=not fog or not v.patient.side or sim.visible_at(v.p)
-  vehicle.position=Vector3(v.p.x,ground_level(v.p),v.p.y)
-  if vehicle.visible:motion.contact(self,v.p,v.dir.normalized() if v.dir.length_squared()>.01 else Vector2.RIGHT,5.4,3.1)
-  motion.trail(self,vehicle,v.p,false,.86)
-  vehicle.rotation.y=lerp_angle(vehicle.rotation.y,-v.dir.angle(),.55)
-  vehicle.rotation.z=atan((ground_level(v.p+v.dir)-ground_level(v.p-v.dir))*.5)
- for id in van_models.keys():
-  if not ids.has(id):
-   van_models[id].queue_free()
-   van_models.erase(id)
  while record_count<sim.remains.size():
   var event=sim.remains[record_count]
   record_count+=1
@@ -211,7 +192,9 @@ func trace(a,b,gun,source=null):
    # The simulation may have traversed further since the last rendered frame.
    var dir=Vector2.from_angle(source.bearing)*length*actor.scale.x
    start=Vector3(a.x+dir.x,ground_level(a)+1.48*actor.scale.x,a.y+dir.y)
-  elif source.tank:start=actor.to_global(Vector3(.5,2,.3))
+  elif source.tank:
+   var offset=Vector2.from_angle(source.mg_angle)*actor.scale.x
+   start=world(a+offset,2.05*actor.scale.x)
   else:
    var count=maxi(1,ceili(source.hp*source.stats.troops/100))
    var man=actor.get_child(0 if gun=="MG" else 2 if gun=="SMG" else int(sim.clock*13)%count)
@@ -355,6 +338,12 @@ func sync():
   if explore:shroud.update(explored)
   for i in barricades.size():
    var item=barricades[i]
+   var w=sim.walls[i]
+   if item[2]!=w.side:
+    item[0].queue_free()
+    item[0]=at(w.p)
+    item[2]=w.side
+    kit.defence(item[0],7 if w.get("trench",false) else 5,w.side)
    if item[3]!=null:item[3].visible=sim.walls[i].hp<=0
    item[0].visible=sim.walls[i].hp>0 and (not fog or item[2]<=0 or sim.visible_at(item[1]))
  effects=effects.filter(func(e):return sim.clock-e[1]<2.6)
@@ -718,21 +707,21 @@ func _input(e):
    message(result)
    return
   var enemy=enemy_at(mouse)
-  if enemy!=null:
-   message(sim.focus_fire(selected,enemy))
-   return
   if selected.size()==1 and selected[0].k in ["RIF","MG","ENG","SNP","AT","HVI"]:
    for i in sim.walls.size():
     var w=sim.walls[i]
-    if (w.side!=-1 and not w.get("trench",false)) or w.hp<=0:continue
+    if not sim.enterable(w) or w.hp<=0:continue
     if w.side==1 and fog and not sim.visible_at(w.p):continue
     if p.distance_to(w.p)>2.45 and screen(w.p,1.65).distance_to(mouse)>min(34,cam_scale()*1.65):continue
-    if sim.army.any(func(a):return a.id!=selected[0].id and a.wall==i and (not a.side or a.seen or not fog)):
-     message("Building occupied")
+    if sim.army.any(func(a):return a.id!=selected[0].id and a.wall==i and a.side==0 and a.hp>0):
+     message("Friendly squad already assigned")
     else:
      sim.order(selected,w.p)
-     message("Occupy trench" if w.get("trench",false) else "Garrison building")
+     message("Assault position" if w.get("occupant",-1)==1 else "Occupy position")
     return
+  if enemy!=null:
+   message(sim.focus_fire(selected,enemy))
+   return
   sim.order(selected,p)
   message("Attack move  /  %d squads"%selected.size())
  elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP]:

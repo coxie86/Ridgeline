@@ -1,29 +1,5 @@
 extends "res://models.gd"
 
-func ambulance(node,side):
- var paint="e2e4db"
- var red="bc3027"
- box(0,.48,0,3.9,.32,1.74,INK)
- box(-.63,1.34,0,2.55,1.68,1.86,paint)
- box(1.1,1.08,0,1.08,1.13,1.8,paint)
- box(1.12,1.49,0,1.1,.55,1.82,"203842")
- box(1.1,1.82,0,1.25,.14,1.85,paint)
- box(1.81,.84,0,.54,.55,1.75,paint)
- box(2.1,.77,0,.06,.31,.8,INK)
- box(-.66,2.2,0,1.34,.035,.4,red)
- box(-.66,2.21,0,.4,.035,1.32,red)
- for d in [-1,1]:
-  box(-.61,1.42,.94*d,1.1,.31,.04,red)
-  box(-.61,1.42,.94*d,.31,1.09,.04,red)
-  box(-.65,.74,.94*d,2.6,.12,.04,TEAM[side])
-  box(2.1,.87,d*.64,.07,.2,.32,"fff6ab")
-  box(-1.94,1.1,d*.74,.09,.28,.16,red)
-  box(1.13,1.97,d*.38,.27,.18,.66,"338aff" if d==1 else red)
-  for x in [-1.18,1.23]:
-   box(x,.41,d*.86,.82,.58,.36,"171e23",0)
-   box(x,.43,d*1.05,.4,.36,.08,"586367")
- flush(node)
-
 func fallen(node,side):
  bloodstain()
  box(.09,.35,.16,.26,.055,.13,"702b21")
@@ -313,9 +289,21 @@ func bloodstain():
   var q=Vector2.from_angle(2.4*i)*i*.087
   part(Vector3(q.x,.013,q.y),Vector3(r*1.7,.022,r),"67221d" if i%2 else "501915",2,i*.76)
 
+func stretcher(node):
+ var bed=Node3D.new()
+ bed.name="Stretcher"
+ node.add_child(bed)
+ box(-.25,-.01,0,2.18,.08,.81,"566944")
+ for d in [-1,1]:box(-.25,0,d*.41,2.86,.08,.08,INK)
+ flush(bed)
+
 func injured(node,side):
  var suit="546140" if side==0 else "705040"
+ var stain=Node3D.new()
+ stain.name="Stain"
+ node.add_child(stain)
  bloodstain()
+ flush(stain)
  for d in [-1,1]:
   box(-.69,.14,.17*d,.84,.22,.2,suit,.18*d)
   box(-1.14,.13,d*.26,.26,.26,.23,INK)

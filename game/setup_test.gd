@@ -7,7 +7,7 @@ func run():
    for size in 4:
     for quick in [true,false]:
      var b=load("res://battle.gd").new(ash,size,quick,mode)
-     var counts=[0,6,16 if ash else 15,25 if ash else 24]
+     var counts=[0,7,18,28]
      assert(b.army.size()==counts[size]*2)
      assert(b.army.all(func(u):return not u.tank))
      assert(b.supply.stock[0].dot(Vector3.ONE)==(2500 if quick else 850))
@@ -25,6 +25,6 @@ func run():
  m.action(10)
  m.action(8)
  for i in 4:await process_frame
- assert(current_scene.sim.annihilation and current_scene.sim.army.size()==48 and current_scene.sim.supply.stock[0].dot(Vector3.ONE)==2500)
+ assert(current_scene.sim.annihilation and current_scene.sim.army.size()==56 and current_scene.sim.supply.stock[0].dot(Vector3.ONE)==2500)
  print("PASS configuration transferred to Kestrel")
  quit()

@@ -91,6 +91,7 @@ func pose(game,u,a):
   var forward=Vector2.from_angle(-a.rotation.y)
   var slope=game.ground_level(u.p+forward)-game.ground_level(u.p-forward)
   a.rotation.z=atan(slope*.5)
+  if a.has_node("RoofMG"):a.get_node("RoofMG").rotation.y=-u.mg_angle-a.rotation.y
   if a.has_node("Turret"):
    var turret=a.get_node("Turret")
    turret.rotation.y=-u.bearing-a.rotation.y
@@ -114,7 +115,8 @@ func pose(game,u,a):
   var row=floori(i/3.0)
   var offset=Vector2(.62-row+.24*cos(seed),(i%3-1)+.23*sin(seed))*span
   if count<=2:offset=Vector2(.18*cos(seed),i-(count-1)*.5)
-  if u.moving:offset.x-=abs(offset.y)*.42
+  if u.patient!=null:offset=Vector2(.61 if i<2 else -1.06,.68 if i%2 else -.68)
+  if u.moving and u.patient==null:offset.x-=abs(offset.y)*.42
   var goal=u.p+offset.rotated(heading)
   if not game.sim.passable(goal):goal=u.p
   var from=old+Vector2(man.position.x,man.position.z)

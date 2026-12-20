@@ -237,7 +237,7 @@ func plan(s):
   if afford(s,unit_cost(k)+split(100)) and pop(s)+cfg.units[k].pop<=cfg.population:
    recruit(s,k,-1,true)
    vehicle_turn[s]+=1
- var mix=["AT","SNP","MTR","HVI","MG","MED","ENG","RIF"]
+ var mix=["AT","MED","SNP","MTR","HVI","MED","MG","ENG","RIF"]
  while pending<online(s):
   if count.ENG>0 and count.RIF>=2:
    if saving(s) and pop(s)+cfg.units.LT.pop<=cfg.population:break
@@ -245,6 +245,7 @@ func plan(s):
    if auto_research[s] and ready_site(s,4) and unlocked[s].is_empty():break
   var k=mix[turn[s]%mix.size()]
   if count.ENG<2:k="ENG"
+  elif count.MED<2 and count.RIF>=2:k="MED"
   elif count.RIF<5:k="RIF"
   elif count.MG<2:k="MG"
   if pop(s)+cfg.units[k].pop>cfg.population:

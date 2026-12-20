@@ -108,6 +108,7 @@ func _draw():
   if game.fog and u.side and not u.seen:continue
   var pos=game.screen(u.p,1)
   var p=pos-Vector2(0,15)
+  if b.inside(u) and b.walls[u.wall].get("contested",false):p.x+=19*(2*u.side-1)
   var selected=game.selected.has(u)
   var hover=game.mouse.distance_to(pos)<19
   var col=TEAM[u.side]
@@ -128,7 +129,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.18.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.19.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -169,7 +170,9 @@ func _draw():
     button(66,718,723,118,"Repair",game.action==66)
     button(90,845,723,127,"Build",game.construction)
    elif u.k=="SNP":button(67,718,723,184,"Weapons free" if u.silent else "Hold fire",u.silent)
-   elif u.k=="MED":button(64,718,723,150,"Rescue",game.action==64)
+   elif u.k=="MED":
+    if u.patient==null:button(64,718,723,150,"Rescue",game.action==64)
+    else:text(Vector2(722,746),"Carrying casualty",15,GOLD)
  else:text(Vector2(275,748),"Select a squad or vehicle to see its orders.",17,GREY)
  var cue="Left click or drag to select"
  if b.ash:
@@ -312,17 +315,16 @@ func tactical(b):
    ring(a.p,b.REACH[a.i],GOLD)
    if b.MIN_REACH[a.i]:ring(a.p,b.MIN_REACH[a.i],TEAM[1])
   badge(pt,a,hover,b)
- for v in b.vans:
-  if game.van_models.has(v.id) and game.van_models[v.id].visible:
-   var pos=game.screen(v.p,3.3)
-   if game.cam.size>75 or game.mouse.distance_to(pos)<30:
-    draw_circle(pos,8,BG)
-    text(pos+Vector2(0,5),"+",16,Color("82f6bd"),true)
-   if game.mouse.distance_to(pos)<30:text(pos-Vector2(0,13),"Returning" if v.loaded else "Collecting",12,WHITE,true)
  if game.cam.size<125:
   for w in b.walls:
-   if w.side!=-1 or w.hp<=0:continue
+   if not b.enterable(w) or w.hp<=0:continue
    var pos=game.screen(w.p,3.7)
+   var owner=w.get("occupant",-1)
+   if w.get("contested",false):
+    text(pos-Vector2(0,17),"CONTESTED",12,GOLD,true)
+   elif owner>=0 and (owner==0 or not game.fog or b.visible_at(w.p)):
+    text(pos-Vector2(0,17),"AID" if w.side==-1 else "HELD",12,TEAM[owner],true)
+   if w.side!=-1:continue
    if game.mouse.distance_to(game.screen(w.p,1))<30:
     text(pos,"Garrison  %d%%"%ceili(100*w.hp/220),14,GOLD,true)
    elif game.selected.size()==1 and game.selected[0].k in ["MG","ENG","AT","SNP","RIF","HVI"]:
@@ -331,6 +333,7 @@ func tactical(b):
   if game.fog and h.side and not b.visible_at(h.p):continue
   text(game.screen(h.p,3),"+ HOSPITAL",12,TEAM[h.side],true)
  for u in game.selected:
+  if u.patient!=null:draw_dashed_line(game.screen(u.p),game.screen(b.safe_haven(u)),Color("72f5bc"),2,6)
   if u.mark!=null:
    draw_dashed_line(game.screen(u.p),game.screen(u.mark),GOLD,2,6)
    ring(u.mark,2,GOLD)
@@ -650,14 +653,20 @@ func weapon_effects():
    var radius=scale_px*(.09+age*(.47 if heavy else .24))*(1+.18*sin(i*4))
    draw_circle(center,maxf(1.2,radius),Color(.8,.79,.75,alpha))
 
+func casualty_label(w):
+ if w.stable or w.side or not game.selected.any(func(u):return u.side==0 and u.k=="MED" and u.hp>0):return "+"
+ return "+%ds"%ceili(w.left)
+
 func casualty_markers(b):
  var used=[]
  for w in b.wounded:
   if w.side and game.fog:continue
+  if w.get("carrier",0):continue
   var origin=game.screen(w.get("body",w.p),.35)
   if not Rect2(-30,0,1420,800).has_point(origin):continue
   var pos=origin+Vector2(0,-clampf(game.cam_scale()*.98,13,30))
-  var size=Vector2(22 if w.stable else 44,19)
+  var label=casualty_label(w)
+  var size=Vector2(22 if label=="+" else 44,19)
   var rect=Rect2(pos-size*.5,size)
   for step in 3:
    if not used.any(func(box):return box.intersects(rect)):break
@@ -668,4 +677,4 @@ func casualty_markers(b):
   draw_line(origin,pos,Color(tint,.65),1,true)
   draw_rect(rect,BG)
   draw_rect(rect,tint,false,1)
-  text(pos+Vector2(0,4),"+" if w.stable else "+%ds"%ceili(w.left),12,tint,true)
+  text(pos+Vector2(0,4),label,12,tint,true)

@@ -52,9 +52,19 @@ func tick(g):
    node.position.y=g.ground_level(key)+.035
    node.rotation.y=w.unit*2.4
    g.kit.injured(node,w.side)
+   g.kit.stretcher(node)
    patients[key]=node
   var n=patients[key]
-  n.visible=not g.fog or not w.side or b.visible_at(key)
+  var carried=w.get("carrier",0)!=0
+  n.get_node("Stretcher").visible=carried
+  n.get_node("Stain").visible=not carried
+  n.visible=not g.fog or not w.side or b.visible_at(w.p)
+  if carried:
+   n.position=g.world(w.p,.75)
+   if g.actors.has(w.carrier):n.rotation.y=g.actors[w.carrier].get_child(0).rotation.y
+  else:
+   n.position=g.world(key,.035)
+   n.rotation.y=w.unit*2.4
   n.get_node("Dressing").visible=w.stable
   n.get_node("Torso").rotation.z=.08+.045*sin(now*3+w.unit) if not w.stable else .018
  for key in patients.keys():
