@@ -25,7 +25,7 @@ static func cargo_action(b,u):
   return "Boarded "+nearest.k
  for j in 16:
   var p=u.p+Vector2.from_angle(j*2.4)*(1+j*.25)
-  if abs(p.x)>228 or abs(p.y)>256 or not b.passable(p) or (not b.ash and abs(p.x)<5 and abs(p.y-b.crossing(p.y))>2):continue
+  if not b.in_bounds(p) or not b.passable(p) or (not b.ash and abs(p.x)<5 and abs(p.y-b.crossing(p.y))>2):continue
   if b.army.any(func(v):return not v.air and v.p.distance_to(p)<2.4):continue
   if (b.bases+b.posts+b.walls+b.supply.yards[0]+b.supply.yards[1]).any(func(a):return a.p.distance_to(p)<3):continue
   var v=u.cargo

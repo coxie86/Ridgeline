@@ -25,7 +25,7 @@ func problem(b,i,p=null,fog=true):
  var shortage=b.supply.shortage(0,SPECS[i].cost)
  if shortage!="":return shortage
  if p!=null:
-  if not p.is_finite() or abs(p.x)>228 or abs(p.y)>256:return "Outside battlefield"
+  if not p.is_finite() or not b.in_bounds(p):return "Outside battlefield"
   if fog and not b.visible_at(p):return "Need sight of the target"
  return ""
 
@@ -66,7 +66,7 @@ func update(b):
  for hit in active.hits:
   if hit.done or hit.end>b.clock:continue
   hit.done=true
-  if abs(hit.p.x)<=228 and abs(hit.p.y)<=256:
+  if b.in_bounds(hit.p):
    b.ground_impact(hit)
    if b.victor>=0:return
  if b.clock>=active.until:active=null

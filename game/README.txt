@@ -1,6 +1,9 @@
-RIDGELINE 3D     /     0.42.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.43.0     /     ASHFALL CRATER
 
 Ashfall Crater
+
+Ashfall's playable area is now 500 × 500 metres. The setup preview, minimap and strategy map use a north-up aerial render. Each strategy grid square measures 50 metres. The aerial layer shows the initial terrain while live markers track the battle.
+The town has 175 garrisonable buildings including seven warehouses, 72 ruined lots, freight sidings, denser tree cover and a more irregular crater rim. The five control points, ten depots and four industrial facilities retain their locations. Kestrel Valley remains 456 × 512 metres.
 
 Ashfall now depicts a town around one 184 m impact crater. Its floor sits about 27 m below street level. Broken sections of the rim offer lower approaches. The raised sections provide cover and block sight lines.
 A North Junction and C South Market control the flanking routes. B Ground Zero sits on the crater floor. D Rail Exchange and E East Clinic guard the western and eastern approaches.
@@ -397,7 +400,7 @@ PDS   Point defence. Intercepts a hostile AT or truck rocket
       within 14 every four seconds. Mortar and gun shells pass through.
 
 INDUSTRIAL FLANKS
-Both maps now span 456 by 512 map units. The north and south each have
+The north and south each have
 a fuel terminal and power station. F on Strategy marks these facilities.
 Fuel terminals add five materiel and two energy per second. Power stations
 add seven energy per second. Contested facilities stop production.

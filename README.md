@@ -16,11 +16,14 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.42.0
+## Field guide for v0.43.0
 
 ### Ashfall Crater
 
-[Overview](screenshots/Ashfall-town-0.42.jpg) · [Strategy](screenshots/Ashfall-strategy-0.42.jpg) · [Crater](screenshots/Ashfall-impact-0.42.jpg) · [Town](screenshots/Ashfall-street-0.42.jpg) · [Rail yard](screenshots/Ashfall-yard-0.42.jpg) · [Sports oval](screenshots/Ashfall-oval-0.42.jpg)
+[Full aerial view](game/ashfall.jpg) · [Strategy](screenshots/Ashfall-strategy-0.43.jpg) · [Crater](screenshots/Ashfall-impact-0.43.jpg) · [Town](screenshots/Ashfall-street-0.43.jpg) · [Rail yard](screenshots/Ashfall-yard-0.43.jpg)
+
+Ashfall's playable area is now 500 × 500 metres. The setup preview, minimap and strategy map use a north-up aerial render. Each strategy grid square measures 50 metres. The aerial layer shows the initial terrain while live markers track the battle.
+The town has 175 garrisonable buildings including seven warehouses, 72 ruined lots, freight sidings, denser tree cover and a more irregular crater rim. The five control points, ten depots and four industrial facilities retain their locations. Kestrel Valley remains 456 × 512 metres.
 
 
 Ashfall now depicts a town around one 184 m impact crater. Its floor sits about 27 m below street level. Broken sections of the rim offer lower approaches. The raised sections provide cover and block sight lines.
@@ -149,7 +152,7 @@ Zoom in to see individual strides, recoil and hit reactions. Look for a pale dre
 
 [Staged battle](screenshots/Battlefield-0.22.png) · [Close-up](screenshots/Closeup-0.22.png) · [Previous build](screenshots/Closeup-0.21.png)
 
-Both maps now cover 456 × 512 units. Click the bottom-right minimap to centre the camera. Select one squad or vehicle for combat stats, cumulative damage and kills. Friendly medics can see allied bleed-out timers. Enemy casualty markers stay hidden.
+Ashfall covers 500 × 500 m and Kestrel Valley covers 456 × 512 m. Click the bottom-right minimap to centre the camera. Select one squad or vehicle for combat stats, cumulative damage and kills. Friendly medics can see allied bleed-out timers. Enemy casualty markers stay hidden.
 
 Medics stabilise and treat casualties on site. Friendly field hospitals within 14 units halve the three-second treatment stage. Buildings marked **AID** heal their occupants. Right-click a trench, bunker or garrison with one infantry squad to occupy or assault it. Light and heavy tanks can engage separate targets with the cannon and roof MG.
 

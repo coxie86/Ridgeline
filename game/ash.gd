@@ -1,19 +1,24 @@
 extends RefCounted
 # Coordinates in battlefield metres, north at negative Z. Broken roads
 # terminate at the demolition belt; the bypass skirts the south-east rim.
+const EXTENT=Vector2(250,250)
 const ROADS=[
- [[-157,-256],[-166,-128],[-173,110],[-180,256]],
- [[-166,-128],[-23,-128]],[[42,-128],[228,-128]],
- [[-110,-256],[-110,-128],[-113,-59]], [[-51,-256],[-51,-128]],
- [[-15,-256],[-15,-143]], [[38,-256],[38,-128]], [[90,-256],[90,-128]],
+ [[-157,-250],[-166,-128],[-173,110],[-180,250]],
+ [[-166,-128],[-23,-128]],[[42,-128],[250,-128]],
+ [[-110,-250],[-110,-128],[-113,-59]], [[-51,-250],[-51,-128]],
+ [[-15,-250],[-15,-143]], [[38,-250],[38,-128]], [[90,-250],[90,-128]],
  [[-161,-218],[-15,-218]], [[-164,-171],[-51,-171]],
- [[190,-128],[190,68]], [[135,-128],[135,-53],[228,-53]],
- [[131,2],[228,2]], [[153,-53],[153,64]],
- [[-173,110],[-53,110]], [[55,115],[116,115],[151,104],[228,48]],
+ [[190,-128],[190,68]], [[135,-128],[135,-53],[250,-53]],
+ [[131,2],[250,2]], [[153,-53],[153,64]],
+ [[-173,110],[-53,110]], [[55,115],[116,115],[151,104],[250,48]],
  [[-173,161],[90,161]], [[-178,215],[75,215],[90,199],[90,115]],
- [[-112,110],[-112,215]], [[-58,110],[-58,215]], [[-9,117],[-9,256]],
+ [[-112,110],[-112,215]], [[-58,110],[-58,215]], [[-9,117],[-9,250]],
  [[-173,59],[-112,59],[-112,110]], [[38,115],[38,215]],
- [[161,97],[161,256]], [[200,69],[200,256]], [[90,161],[200,161]]]
+ [[161,97],[161,250]], [[200,69],[200,250]], [[90,161],[200,161]],
+ [[-110,-128],[-110,-93],[-87,-93]],[[38,-128],[38,-110]], [[-51,-128],[-51,-107]],
+ [[-112,59],[-112,12]], [[-58,110],[-58,91]], [[-9,115],[-9,91]],
+ [[115,115],[115,73],[154,64]], [[190,-128],[190,-154],[250,-154]],
+ [[200,161],[250,161]], [[200,202],[250,202]],[[225,-53],[225,-127]]]
 const PLANTS=[[-138,-92],[161,-94],[-138,31],[157,34],[-129,131],[143,131],[-82,-185],[77,-159],[-32,190],[28,186]]
 const NODES=[[-15,-128],[10,-14],[-9,115],[-118,-18],[133,-21]]
 const NAMES=["North Junction","Ground Zero","South Market","Rail Exchange","East Clinic"]
@@ -21,7 +26,7 @@ const FACILITIES=[[-186,-51],[201,-183],[-151,195],[184,196]]
 const CENTER=Vector2(10,-14)
 const FIELD=Vector2(144,-190)
 const PITS=[[10,-14,92]]
-const RAIL=[[-176,-256],[-187,-122],[-199,85],[-217,256]]
+const RAIL=[[-176,-250],[-187,-122],[-199,85],[-217,250]]
 const BLOCKS=[[-84,-158],[126,68],[-104,-48],[-68,-85],[87,-91],[97,37],[-52,74],[57,80],[-77,48],[62,-69],[-50,-64],[12,63],[73,12],[-55,15],[38,-101],[-25,78],[107,-59],[108,77],[-94,75],[87,91],[-32,-113]]
 var grid=AStarGrid2D.new()
 var heights={}
@@ -32,7 +37,12 @@ var rubble={}
 var vehicle_grid
 var lots=[]
 var ruins=[]
+const SHEDS=[[-149,-101,25,11],[-146,-30,22,13],[-185,67,10,39],[221,-183,16,35],[8,193,16,23],[62,191,21,19],[216,-75,12,21]]
 var paving={}
+var verge={}
+var debris={}
+var tone={}
+var scatter=FastNoiseLite.new()
 var frontage={}
 
 static func pos(a):
@@ -47,7 +57,11 @@ static func field(p):
  return ((p-FIELD)/Vector2(43,54)).length_squared()<1.0
 
 func _init():
- grid.region=Rect2i(-228,-256,457,513)
+ scatter.seed=2773
+ scatter.frequency=.069
+ scatter.fractal_octaves=5
+ scatter.fractal_gain=.61
+ grid.region=Rect2i(Vector2i(-EXTENT),Vector2i(EXTENT*2)+Vector2i.ONE)
  grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
  grid.update()
  for line in ROADS:
@@ -59,20 +73,27 @@ func _init():
     var p=a.lerp(b,float(j)/steps).round()
     for dx in range(-2,3):
      for dy in range(-2,3):roads[p+Vector2(dx,dy)]=true
- for x in range(-241,242):
-  for y in range(-269,270):
+ for p in roads:
+  for d in [Vector2.RIGHT,Vector2.LEFT,Vector2.DOWN,Vector2.UP]:
+   if not roads.has(p+d):verge[p+d]=true
+ for x in range(-266,267):
+  for y in range(-266,267):
    var p=Vector2(x,y)
-   var r=radius(p)
+   var rough=scatter.get_noise_2d(x,y)
+   var patch=scatter.get_noise_2d(x*.32-130,y*.32)
+   var r=radius(p)+rough*5+patch*4
    var a=(p-CENTER).angle()
+   tone[p]=Vector2(rough,patch)
    var noise=sin(.37*x+.21*y)*cos(.29*y)+.47*sin(x*.84-y*.41)
    var h=(.48*sin(x*.048)+.42*cos(y*.037)+.17*sin((x+y)*.077))*clampf((183-abs(x))*.05,0,1)
    if field(p):h=0
    if r<129:
     # Four breached approaches, with fluted ejecta between them.
     var lip=smoothstep(.04,.42,abs(sin(a*2+.12)))
-    var ridge=1-smoothstep(0,21,abs(r-92))
+    var ridge=1-smoothstep(0,19+5*patch,abs(r-92))
     var basin=-27*(1-smoothstep(16,96,r))
-    var texture=(noise*.62+1.28*sin(39*a+r*.08)+.62*cos(71*a))*smoothstep(16,74,r)*(1-smoothstep(91,129,r))
+    var cuts=abs(sin(23*a+patch*4+rough*1.6))*cos(54*a+patch*3)
+    var texture=(noise*.48+cuts*1.74+rough*4.2+patch*2.1)*smoothstep(8,74,r)*(1-smoothstep(91,129,r))
     h=basin+ridge*(1+lip*(7+sin(5*a)))+texture*(.25+.75*lip)+h*smoothstep(95,129,r)
     if (r>75 and r<105 and lip>.38) or (r>45 and noise<-.82):shelter[p]=true
    heights[p]=h
@@ -88,14 +109,31 @@ func _init():
      if rocks.size()%3==0:rubble[v]=true
     else:shelter[v]=true
  # Street frontage parcels. Intact homes are usable garrisons.
- for x in [-145,-122,-97,-68,-36,1,23,55,74,114,142,174,214]:
-  for y in range(-244,246,24):
-   var p=Vector2(x,y)
-   if field(p) or radius(p)<101 or abs(x)>165 and abs(y)<104:continue
+ var parcel_rng=RandomNumberGenerator.new()
+ parcel_rng.seed=8123
+ for x in [-146,-121,-96,-67,-36,1,23,55,75,111,127,145,173,205,236]:
+  for y in range(-239,245,16):
+   var p=Vector2(x+parcel_rng.randi_range(-2,2),y+parcel_rng.randi_range(-1,1))
+   if SHEDS.any(func(h):return abs(p.x-h[0])<h[2]*.5+7 and abs(p.y-h[1])<h[3]*.5+7):continue
+   if [Vector2(-28,-142),Vector2(12,-139),Vector2(-26,124),Vector2(12,128),Vector2(-134,-32),Vector2(148,-34)].any(func(q):return p.distance_to(q)<11):continue
+   if field(p) or radius(p)<101 or (abs(x)>165 and abs(y)<104 and abs(y)>72) or (abs(x)>165 and abs(y)<27):continue
    if (PLANTS+NODES+FACILITIES+BLOCKS).any(func(site):return pos(site).distance_to(p)<14):continue
    if [Vector2.ZERO,Vector2(5,0),Vector2(-5,0),Vector2(0,5),Vector2(0,-5)].any(func(d):return roads.has(p+d)):continue
-   if radius(p)<143 or (x+y)%7==0:ruins.append(p)
+   if radius(p)+parcel_rng.randf_range(-22,22)<137 or (x+y)%11==0:ruins.append(p)
    else:lots.append(p)
+ # Blasted foundations on the outer lip follow the old street alignments.
+ for i in 64:
+  var q=(CENTER+Vector2.from_angle(i*2.4)*parcel_rng.randf_range(95,122)).round()
+  if not roads.has(q) and not field(q) and not (lots+ruins).any(func(v):return q.distance_to(v)<12) and not (PLANTS+NODES+BLOCKS).any(func(v):return q.distance_to(pos(v))<12):
+   ruins.append(q)
+ for q in ruins:
+  for dx in range(-9,10):
+   for dy in range(-8,9):
+    var v=q+Vector2(dx,dy)
+    if v.distance_to(q)<7+parcel_rng.randf_range(-2,2):debris[v]=true
+ for h in SHEDS:
+  for dx in range(-int(h[2]*.5)-3,int(h[2]*.5)+4):
+   for dz in range(-int(h[3]*.5)-4,int(h[3]*.5)+5):paving[pos(h)+Vector2(dx,dz)]=true
  # Driveways run to a real street edge and follow the ground triangles.
  for p in lots+ruins:
   var nearest=INF
@@ -155,7 +193,7 @@ func clear_run(a,b,vehicle):
 
 func steer(u,g):
  var routes=vehicle_routes() if u.tank else grid
- var dest=Vector2i(g.round().clamp(Vector2(-228,-256),Vector2(228,256)))
+ var dest=Vector2i(g.round().clamp(-EXTENT,EXTENT))
  # A collision slide may invalidate the old approach to a waypoint.
  if u.route_to!=dest or u.path.is_empty() or u.p.distance_squared_to(u.get("route_anchor",u.p))>16:
   var replan=u.route_to!=dest or u.path.is_empty() or u.p.distance_to(Vector2(u.path.front()))>18
@@ -180,26 +218,30 @@ func render(parent,kit):
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
  var rng=RandomNumberGenerator.new()
  rng.seed=724
- for x in range(-238,238):
+ for x in range(-266,266):
   for y in range(-266,266):
    var p=Vector2(x,y)
    var r=radius(p)
-   var grit=.12*sin(x*.48+y*.21)*cos(y*.35)+.08*sin(x*.17-y*.25)
-   var c=Color("56504d").lerp(Color("a37c5e"),clampf(r/111.0+grit,0,1))
-   var green=Color("6d713e").lerp(Color("a39863"),.42+.33*sin(y*.056+x*.031)+grit)
-   c=c.lerp(green,smoothstep(92,166,r+grit*48))
-   if field(p):c=Color("647a41").lightened(.05 if floori(y/6.0)%2 else .0)
-   if shelter.has(p):c=c.darkened(.16)
-
-   c=c.lightened(rng.randf_range(-.05,.05))
+   var n=tone[p]
+   var band=r+12*n.x+18*n.y
+   var c=Color("37383a").lerp(Color("83786b"),smoothstep(18,83,band))
+   var lip=smoothstep(75,91,band)*(1-smoothstep(93,118,band))
+   c=c.lerp(Color("c5ab85"),lip*.78)
+   c=c.lerp(Color("706354"),smoothstep(99,123,band))
+   var green=Color("535d34").lerp(Color("af9b6f"),clampf(.48+n.y*.98+n.x*.4,0,1))
+   c=c.lerp(green,smoothstep(106,175,band))
+   if field(p):c=Color("738447").lightened(.05 if floori(y/6.0)%2 else .0)
+   if debris.has(p):c=c.lerp(Color("544b42"),.72)
+   c=c.lightened(clampf(n.x*.23+rng.randf_range(-.075,.075),-.18,.18))
 
    for v in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.DOWN]:
     var a=p+v
     var tint=c
     if roads.has(a):tint=Color("686663").lightened(.038*sin(a.x*.87+a.y*.49))
+    elif verge.has(a):tint=Color("aa9c85")
     elif paving.has(a):tint=Color("938978")
     elif heights[a]>1.25:tint=tint.lerp(Color("c29d76"),.34)
-    elif heights[a]<-1.4:tint=tint.lerp(Color("43362f"),.28)
+    elif heights[a]<-1.4:tint=tint.lerp(Color("3d3d40"),.16)
     st.set_color(tint.srgb_to_linear())
     st.set_uv(a*.085)
     st.add_vertex(Vector3(a.x,heights[a],a.y))
@@ -222,33 +264,26 @@ func render(parent,kit):
    kit.box(v.x,height(v)+h*.4,v.y,1.35,h,1.4,"493f3d" if i%2 else "685953",i*.45)
  # Wreckage around the crater lips, clear of the road network.
  for pit in PITS:
-  for i in 1300:
+  for i in 2350:
    var v=pos(pit)+Vector2.from_angle(i*2.4)*pit[2]*rng.randf_range(.68,1.36)
    if roads.has(v.round()):continue
-   var r=rng.randf_range(.12,.67)
+   var r=rng.randf_range(.15,1.16)
    kit.part(Vector3(v.x,height(v)+.05,v.y),Vector3(r*1.6,r,r),["4f4540","8a6c59","6c5546"][i%3],1,i)
- for i in 18600:
+ for i in 24000:
   var v=Vector2(rng.randf_range(-234,234),rng.randf_range(-264,264))
   if roads.has(v.round()) or radius(v)>142 or field(v):continue
   var size=rng.randf_range(.09,.58)
   kit.box(v.x,height(v),v.y,size,size*.85,size*.63,"564641" if i%3 else "b69872",i*.85)
  kit.flush(parent)
 
+# North-up orthographic render of this terrain, covering exactly +/-250 m.
+# Read the JPEG directly so the portable PCK needs no editor import cache.
+static var aerial
 static func chart(canvas,origin,scale_xy):
- var small=scale_xy.x<1
- canvas.draw_rect(Rect2(origin-Vector2(228,256)*scale_xy,Vector2(456,512)*scale_xy),Color("555b40"))
- for ring in [[138,"716450"],[113,"85684e"],[95,"ab8763"],[88,"604b3c"],[71,"493b36"],[46,"342f30"]]:
-  var edge=PackedVector2Array()
-  for j in 96:
-   var v=Vector2.from_angle(j*TAU/96)
-   edge.append(origin+(CENTER+v*ring[0]/radius(CENTER+v))*scale_xy)
-  canvas.draw_colored_polygon(edge,Color(ring[1]))
- var oval=PackedVector2Array()
- for j in 48:oval.append(origin+(FIELD+Vector2.from_angle(j*TAU/48)*Vector2(43,54))*scale_xy)
- canvas.draw_colored_polygon(oval,Color("77905a"))
- for line in ROADS+[RAIL]:
-  for i in range(1,line.size()):
-   var a=origin+pos(line[i-1])*scale_xy
-   var b=origin+pos(line[i])*scale_xy
-   if line==RAIL:canvas.draw_dashed_line(a,b,Color("252a26"),2 if small else 5,4)
-   else:canvas.draw_line(a,b,Color("bbb299"),1 if small else 3,true)
+ if aerial==null:
+  var picture=Image.new()
+  if picture.load_jpg_from_buffer(FileAccess.get_file_as_bytes("res://ashfall.jpg"))!=OK:return
+  picture.generate_mipmaps()
+  aerial=ImageTexture.create_from_image(picture)
+ var rect=Rect2(origin-EXTENT*scale_xy,EXTENT*2*scale_xy)
+ canvas.draw_texture_rect(aerial,rect,false)

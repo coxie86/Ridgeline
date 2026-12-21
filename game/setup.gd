@@ -19,7 +19,7 @@ func option(id,x,y,w,msg,active=false):
  label(x+18,y+34,msg,18,INK if active else PAPER)
  if id==hover:draw_rect(rect,PAPER,false,2)
 func loc(a):
- if Match.crater:return Vector2(398,430)+Ash.pos(a)*Vector2(1.35,.78)
+ if Match.crater:return Vector2(398,430)+Ash.pos(a)*Vector2(.848,.848)
  return Vector2(84+a[0]*.145,430+(a[1]-1560)*.075)
 func layout():
  var k=minf(Pref.values[3]*.01,1.06)
@@ -31,25 +31,35 @@ func _draw():
  for i in 35:draw_line(Vector2(i*40,0),Vector2(i*40,800),Color("19272d"))
  label(65,67,"RIDGELINE    /    3D",23,GOLD)
  option(13,942,25,195,"‹   Main menu")
- label(1175,67,"V  0.42.0",16,DIM)
+ label(1175,67,"V  0.43.0",16,DIM)
  draw_line(Vector2(65,95),Vector2(1290,95),Color("42545d"))
  label(65,162,"Ashfall Crater" if Match.crater else "Kestrel Valley",42)
- label(66,197,"05   OBJECTIVES     /     10   DEPOTS    /    04   FACILITIES" if Match.crater else "03   OBJECTIVES     /     04   DEPOTS    /    04   FACILITIES",15,DIM)
- draw_rect(Rect2(65,218,666,424),Color("503e36" if Match.crater else "30493d"))
+ label(66,197,"500 × 500 m    /    05   OBJECTIVES    /    10   DEPOTS    /    04   FACILITIES" if Match.crater else "03   OBJECTIVES     /     04   DEPOTS    /    04   FACILITIES",15,DIM)
+ draw_rect(Rect2(65,218,666,424),Color("18272e" if Match.crater else "30493d"))
  var rng=RandomNumberGenerator.new()
  rng.seed=791
- for i in 186:
+ for i in (0 if Match.crater else 186):
   var p=Vector2(rng.randf_range(95,700),rng.randf_range(248,610))
   draw_circle(p,rng.randf_range(5,30),Color("c1986620" if Match.crater else "70ab8521"))
  if Match.crater:
-  Ash.chart(self,Vector2(398,430),Vector2(1.35,.78))
+  Ash.chart(self,Vector2(398,430),Vector2(.848,.848))
+  label(83,254,"NORTH  ↑",14,GOLD)
+  label(83,568,"100 m",14,DIM)
+  draw_line(Vector2(83,580),Vector2(167.8,580),PAPER,3)
+  for i in 5:
+   label(621,273+61*i,"ABCDE"[i],16,GOLD)
+   label(621,293+61*i,Ash.NAMES[i],13,PAPER)
+  label(82,326,"DEPOT",13,GOLD)
+  label(82,347,"Materiel",14,PAPER)
+  label(82,406,"FACILITY",13,GOLD)
+  label(82,427,"Fuel or power",13,PAPER)
  else:
   draw_rect(Rect2(375,218,46,424),Color("356b80"))
   for y in [265,357,430,503,595]:
    draw_line(Vector2(84,y),Vector2(710,y),Color("9b957b"),7)
    draw_line(Vector2(370,y),Vector2(426,y),PAPER,10)
- for i in 16:draw_line(Vector2(96+i*40,218),Vector2(96+i*40,642),Color("e4efe918"))
- for i in 10:draw_line(Vector2(65,250+i*40),Vector2(731,250+i*40),Color("e4efe918"))
+ for i in (0 if Match.crater else 16):draw_line(Vector2(96+i*40,218),Vector2(96+i*40,642),Color("e4efe918"))
+ for i in (0 if Match.crater else 10):draw_line(Vector2(65,250+i*40),Vector2(731,250+i*40),Color("e4efe918"))
  for a in (Ash.PLANTS if Match.crater else [[1200,830],[1200,2290],[3120,830],[3120,2290]]):
   draw_rect(Rect2(loc(a)-Vector2(6,6),Vector2(12,12)),GOLD)
  if Match.crater:
@@ -68,7 +78,7 @@ func _draw():
   draw_circle(p,17,PAPER,false,2,true)
   label(p.x-6,p.y+6,"ABCDE"[i],17)
  for side in 2:
-  var x=103+side*546
+  var x=loc([-210+side*420,0]).x-21.5 if Match.crater else 103+side*546
   draw_rect(Rect2(x,411,43,36),BLUE if side==0 else Color("ff8767"))
   label(x+8,435,"HQ",16,INK)
  label(65,682,"Take the rim for cover or flank through the rail yards and sports oval." if Match.crater else "Five crossings. Raid the fuel and power sites on the flanks.",17,DIM)

@@ -126,7 +126,11 @@ func at(p):
  return n
 func wall(p,_s):
  var post=at(p)
- if _s<0:
+ var shed=-1
+ if _s<0 and sim.ash:shed=sim.ash.SHEDS.find_custom(func(h):return sim.ash.pos(h)==p)
+ if shed>=0:
+  kit.warehouse(post,sim.ash.SHEDS[shed],shed)
+ elif _s<0:
   var style=absi(roundi(p.x+p.y))%3
   kit.box(0,.76,0,3,2.52,2.6,["827369","8b805e","585f60"][style])
   for d in [-1,1]:
@@ -159,7 +163,7 @@ func wall(p,_s):
   kit.box(.9,2.5,.7,.45,1,.45,"944e36")
   kit.flush(post)
   if sim.ash:
-   post.scale=Vector3(2.25+style*.14,1.5+.14*style,2.13)
+   post.scale=Vector3(2.8+style*.22,1.45+.12*style,2.45+fmod(absf(p.x),4)*.11)
    if sim.ash.frontage.has(p):post.rotation.y=PI/2-sim.ash.frontage[p].angle()
  elif sim.posts.any(func(a):return a.i==7 and a.p==p):kit.defence(post,7,_s)
  elif sim.posts.any(func(a):return a.i==5 and a.p==p):kit.defence(post,5,_s)
@@ -169,6 +173,7 @@ func wall(p,_s):
   ruin=at(p)
   kit.collapse(Vector3.ZERO)
   kit.flush(ruin)
+  if sim.ash:ruin.scale=Vector3(2.7,1.25,2.5)
   ruin.visible=false
  barricades.append([post,p,_s,ruin])
 
@@ -392,6 +397,7 @@ func _ready():
  add_child(layer)
  layer.add_child(hud)
  hud.game=self
+ hud.set_extent(sim.extent)
  reset_camera()
  focus=world(sim.bases[0].p)+Vector3(20,0,0)
  cam.size=68
@@ -417,8 +423,8 @@ func plane_point(p):
 
 func aim():
  focus.y=0.0
- focus.x=clampf(focus.x,-228,228)
- focus.z=clampf(focus.z,-256,256)
+ focus.x=clampf(focus.x,-sim.extent.x,sim.extent.x)
+ focus.z=clampf(focus.z,-sim.extent.y,sim.extent.y)
  cam.position=focus+Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*clampf(cam.size*1.6,36,540)
  cam.look_at(focus)
 func survey(center,r):

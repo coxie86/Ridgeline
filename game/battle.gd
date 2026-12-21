@@ -45,11 +45,17 @@ var wounded=[]
 var hospitals=[]
 var reorg=0.0
 var annihilation=false
+var extent=Vector2(228,256)
+func in_bounds(p,margin=0):
+ return abs(p.x)<=extent.x-margin and abs(p.y)<=extent.y-margin
+
 func _init(crater=false,size=2,quick=false,hq_only=false):
  annihilation=hq_only
  supply.sectors=points
  if quick:supply.stock=[Vector3(750,1250,500),Vector3(750,1250,500)]
- if crater:ash=preload("res://ash.gd").new()
+ if crater:
+  ash=preload("res://ash.gd").new()
+  extent=ash.EXTENT
  for y in lanes:
   points.append({"p":Vector2(0,y),"owner":-1,"cap":0.0,"busy":false})
  if ash:
@@ -92,6 +98,7 @@ func _init(crater=false,size=2,quick=false,hq_only=false):
  # Settlements beside the main routes are usable from either side.
  if ash:
   for at in ash.lots:fort(at,-1)
+  for warehouse in ash.SHEDS:fort(ash.pos(warehouse),-1)
   for at in [Vector2(-28,-142),Vector2(12,-139),Vector2(-26,124),Vector2(12,128),Vector2(-134,-32),Vector2(148,-34)]:
    fort(at,-1)
  else:
@@ -258,7 +265,7 @@ func order(group,dest):
    u.target=null
   else:
    var offset=Vector2((floor(i/4.0)-floor((group.size()-1)/4.0)*0.5)*3.4,((i%4)-(min(4,group.size())-1)*0.5)*3.4)
-   u.target=(dest+offset).clamp(Vector2(-228,-256),Vector2(228,256))
+   u.target=(dest+offset).clamp(-extent,extent)
    u.lane=closest_lane(dest.y)
   i+=1
 
@@ -312,7 +319,7 @@ func move(u,g,dt):
   u.task="Pack %.1f"%u.pack
   return
  if ash:
-  g=g.clamp(Vector2(-228,-256),Vector2(228,256))
+  g=g.clamp(-extent,extent)
   var next=ash.steer(u,g)
   var climb=ash.height(u.p.move_toward(next,1.0))-ash.height(u.p)
   var pace=(1.14 if ash.roads.has(u.p.round()) else 1.0)/(1+max(0,climb)*(.65 if u.tank else 1.05))
@@ -943,7 +950,7 @@ func think_unit(u,dt):
  else:
   if u.target==null or u.wall<0 or g!=walls[u.wall].p:u.wall=-1
   u.morale=min(u.max_morale,u.morale+dt*3)
- g=g.clamp(Vector2(-228,-256),Vector2(228,256))
+ g=g.clamp(-extent,extent)
  move(u,g,dt)
  u.covered=u.wall>=0 and u.p.distance_to(g)<0.6
  if ash and not u.tank and ash.shelter.has(u.p.round()):u.covered=true
@@ -972,7 +979,7 @@ func exit_position(u,exit):
   if i<15:
    var offset=[0,1,-1,2,-2][i%5]
    p=exit+Vector2(d*floori(i/5.0),flank*offset)*spacing
-  if abs(p.x)>226 or abs(p.y)>254 or not passable(p):continue
+  if not in_bounds(p,2) or not passable(p):continue
   if not army.any(func(v):return not v.air and v.id!=u.id and v.hp>0 and p.distance_to(v.p)<clearance(u,v)+(.65 if i<15 else 0)):return p
  return exit
 
@@ -985,7 +992,7 @@ func yield_space(u,v,step_vec):
  if normal.dot(side)<0:side=-side
  for direction in [side,normal+side*.8,normal-side*.8,normal]:
   var p=v.p+direction.normalized()*minf(.16,maxf(.075,step_vec.length()))
-  if not passable(p) or abs(p.x)>228 or abs(p.y)>256:continue
+  if not passable(p) or not in_bounds(p,0):continue
   var ok=true
   for other in army:
    if other.air or other.id==v.id or other.id==u.id or other.hp<=0:continue
@@ -1273,7 +1280,7 @@ func evade(u,dt):
   u.task="Evade"
   u.covered=false
   u.wall=-1
-  move(u,(r.p+away*6).clamp(Vector2(-228,-256),Vector2(228,256)),dt)
+  move(u,(r.p+away*6).clamp(-extent,extent),dt)
   return true
  return false
 
@@ -1360,6 +1367,7 @@ func mortar(u,enemy,closest,dt):
  if u.k=="MTR" and not u.moving:crew_ready(u)
 
 func passable(p,vehicle=false):
+ if not in_bounds(p):return false
  if ash and vehicle and ash.rubble.has(p.round()):return true
  return not ash or (ash.grid.is_in_boundsv(Vector2i(p.round())) and not ash.grid.is_point_solid(Vector2i(p.round())))
 func entrenched(u):
@@ -1467,7 +1475,7 @@ var scars=[]
 var priorities={}
 var reserve_grenades=false
 func construct(p,s,i):
- if not passable(p) or abs(p.x)>227 or abs(p.y)>255:return "Outside build area"
+ if not passable(p) or not in_bounds(p,1):return "Outside build area"
  var cost=supply.split(COST[i])
  if not supply.afford(s,cost):return supply.shortage(s,cost)
  for a in points+supply.depots+posts:
@@ -1664,7 +1672,7 @@ func ability(u,action,p):
 
 # IDs 0..9 are field works. 10..14 are base buildings.
 func site_error(p,code):
- if abs(p.x)>224 or abs(p.y)>252 or not passable(p):return "Outside build area"
+ if not in_bounds(p,4) or not passable(p):return "Outside build area"
  if not ash and abs(p.x)<5:return "Keep river crossings clear"
  var radius=3.0 if code>=10 or code==7 else 1.6
  for a in points+supply.depots+bases+posts+walls+hospitals:

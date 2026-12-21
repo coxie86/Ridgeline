@@ -71,9 +71,9 @@ func landscape_detail(parent,sim):
  if ash:ashfall_town(parent,ash)
  var sites=sim.walls+sim.points+sim.supply.depots+sim.bases+sim.supply.yards[0]+sim.supply.yards[1]
  for i in 5350:
-  var xy=Vector2(rng.randf_range(-225,225),rng.randf_range(-253,253))
+  var xy=Vector2(rng.randf_range(-249,249),rng.randf_range(-249,249)) if ash else Vector2(rng.randf_range(-225,225),rng.randf_range(-253,253))
   var road=ash.roads.has(xy.round()) if ash else (abs(xy.y-sim.crossing(xy.y))<3 or abs(abs(xy.x)-180)<3)
-  if ash and (ash.paving.has(xy.round()) or ash.radius(xy)<122 or ash.field(xy) or abs(xy.x+194+xy.y*.081)<4):continue
+  if ash and (ash.SHEDS.any(func(h):return abs(xy.x-h[0])<h[2]*.5+1 and abs(xy.y-h[1])<h[3]*.5+1) or ash.paving.has(xy.round()) or ash.radius(xy)<122 or ash.field(xy) or abs(xy.x+194+xy.y*.081)<4):continue
   if road or (not ash and abs(xy.x)<5) or not sim.passable(xy):continue
   if sites.any(func(a):return a.p.distance_squared_to(xy)<24):continue
   var pos=parent.world(xy)
@@ -83,9 +83,9 @@ func landscape_detail(parent,sim):
     box(pos.x+1,pos.y+1.4,pos.z-1,1.91,2.8,.32,"73695e")
     for j in 3:box(pos.x+.25+j*.6,pos.y+3,pos.z-1,.08,.8,.08,INK)
    continue
-  var h=rng.randf_range(1.4,4.8)
-  var living=(ash.radius(xy)>156 and i%5!=0 if ash else i%4!=0)
-  if i%3:
+  var h=rng.randf_range(3.4,8.2) if ash else rng.randf_range(1.4,4.8)
+  var living=(ash.radius(xy)>144 and i%8!=0 if ash else i%4!=0)
+  if i%3 and not (ash and xy.x< -210):
    for j in 4:
     var v=pos+Vector3(.45*cos(j*2.4),0,.45*sin(j*2.4))
     part(v+Vector3.UP*.17,Vector3(.6,.48+(j%3)*.2,.64),("80814a" if ash else "466235") if living else "a38451",5,j)
@@ -97,7 +97,9 @@ func landscape_detail(parent,sim):
    var tip=pos+Vector3(cos(j*2.4)*h*.31,h*(.55+j*.135),sin(j*2.4)*h*.31)
    beam(pos.lerp(crown,.33+.12*j),tip,.115,trunk)
    if living:
-    part(tip,Vector3(h*.49,h*.46,h*.49),["52633b","667541","777d46"][j%3],4,j)
+    var shades=["394628","52612f","6e713b","44512d","786d3d"] if ash else ["52633b","667541","777d46"]
+    var canopy=h*(.75 if ash else .49)
+    part(tip,Vector3(canopy,h*.62 if ash else h*.46,canopy),shades[(i+j)%shades.size() if ash else j%3],4,j)
    else:beam(tip,tip+Vector3(.22,.52,.1),.075,trunk)
  # Worn centre lines and paired reflectors follow the actual road grades.
  if ash:
@@ -386,11 +388,19 @@ func ashfall_town(parent,ash):
     box(q.x,q.y+1.63,q.z,2.85,2.68,12,"8a503a" if j%3 else "62665d",-across.angle())
     for k in [-4,4]:
      box(q.x+axis.x*k,q.y+.56,q.z+axis.y*k,3,.65,2.5,"242528",-across.angle())
- for v in [Vector2(-214,-51),Vector2(-205,-51),Vector2(-214,-61),Vector2(-205,-61)]:
+ for v in [Vector2(-221,-39),Vector2(-212,-39),Vector2(-221,-49),Vector2(-212,-49),Vector2(-221,-59),Vector2(-212,-59)]:
   var p=parent.world(v)
   part(p+Vector3.UP*4,Vector3(7,8,7),"c1b6a4",2)
   part(p+Vector3.UP*8,Vector3(7,2,7),"aaa18f",3)
   for h in [2,6]:part(p+Vector3.UP*h,Vector3(7.2,.25,7.2),"705145",2)
+ # Concrete aprons and stacked freight at the western goods sidings.
+ for i in 15:
+  var p=parent.world(Vector2(-183+i%3*3,-96+floori(i/3.0)*9))
+  var col=["9b4f36","54656c","868471","574a43"][i%4]
+  box(p.x,p.y+1.3,p.z,2.46,2.58,7.8,col)
+  for j in 10:box(p.x,p.y+2.62,p.z-3.5+j*.77,2.36,.06,.12,"ada290")
+  box(p.x,p.y+1.34,p.z+3.94,.08,2.46,.1,INK)
+ # Broken and abandoned homes still have their old driveways.
  # Stagger the garden boundaries and weathered sheds behind each frontage.
  for xy in ash.lots:
   var inward=-ash.frontage[xy]
@@ -428,6 +438,11 @@ func ashfall_town(parent,ash):
  # Buildings nearest the impact are stripped to foundations, joists and brick.
  for xy in ash.ruins:
   var p=parent.world(xy)
+  for j in 26:
+   var v=xy+Vector2.from_angle(j*2.4)*rng.randf_range(1.6,8.1)
+   var q=parent.world(v)
+   var length=rng.randf_range(.35,2.45)
+   box(q.x,q.y+.16,q.z,length,rng.randf_range(.14,.82),rng.randf_range(.3,1.5),["8d8175","5f5047","383431","806451"][j%4],j*1.73)
   box(p.x,p.y-.19,p.z,9,.54,7,"57514b")
   for side in [-1,1]:
    collapse(p+Vector3(side*2.4,0,side*1.4))
@@ -447,3 +462,25 @@ func ashfall_town(parent,ash):
    var tip=p+Vector3(cos(angle)*2.4,2.7,sin(angle)*2.4)
    beam(p,tip,.26,"39332f")
    beam(tip,tip+Vector3(1,.4,.8),.15,"3c332c")
+
+func warehouse(node,h,index):
+ var length=maxf(h[2],h[3])
+ var width=minf(h[2],h[3])
+ if h[3]>h[2]:node.rotation.y=PI/2
+ var roof=["b9b4a6","aaaeb0","8f9089"][index%3]
+ box(0,2.12,0,length,5.13,width,"867d70")
+ for d in [-1,1]:
+  for i in int(length/4):
+   var x=2-length*.5+i*4
+   box(x,3.6,d*width*.5,3.4,.87,.16,"364043")
+   box(x-1.87,2.35,d*width*.5,.22,4.7,.24,"c5bdb2")
+  box(d*length*.5,1.95,0,.28,3.9,4.5,"393b38")
+  for i in 10:box(d*(length*.5+.16),.38+i*.31,0,.12,.21,4.4,"625d56")
+  # Corrugated half roofs, ridge cap and glazed skylights.
+  for i in 10:
+   var k=(i+.5)/10.0
+   box(0,5.7-k,d*width*.25*2*k,length+.65,.24,width*.055,roof)
+  for i in int(length/6):
+   box(i*6-length*.5+3,5.4,d*width*.22,2.3,.23,1.5,"728085")
+ box(0,5.76,0,length+.76,.21,.48,"cec7ba")
+ flush(node)

@@ -196,7 +196,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.42.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.43.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -253,7 +253,7 @@ func _draw():
  var cue="Left click or drag to select"
  if b.ash:
   var ground=game.ground(game.mouse)
-  if abs(ground.x)<228 and abs(ground.y)<256:
+  if b.in_bounds(ground):
    var kind="Ash"
    if b.ash.roads.has(ground.round()):kind="Road"
    if b.ash.shelter.has(ground.round()):kind="Terrain cover"
@@ -371,7 +371,7 @@ func unit_stats(u,b):
  text(Vector2(530,788),weapon,14,WHITE)
  text(Vector2(944,788),"Speed %.1f    Sight %.0f    Suppression %d%%"%[stats.speed,u.sight,u.sup],14,GREY)
 
-const MINI=Rect2(1172,501,171,192)
+var MINI=Rect2(1172,501,171,192)
 const MINI_SCALE=.375
 func mini_xy(p):
  return MINI.get_center()+p*MINI_SCALE
@@ -389,8 +389,8 @@ func draw_mini(b):
   draw_rect(Rect2(MINI.get_center().x-2,MINI.position.y,4,MINI.size.y),Color("47829c"))
   for y in b.CROSSINGS:draw_line(mini_xy(Vector2(-228,y)),mini_xy(Vector2(228,y)),Color("b0a481"),1.4)
   for d in [-1,1]:draw_line(mini_xy(Vector2(180*d,-200)),mini_xy(Vector2(180*d,200)),Color("998c68"),1)
- if game.fog:draw_texture_rect_region(game.mist,MINI,Rect2(24,24,456,512),Color(1,1,1,.67))
- if game.explore:draw_texture_rect_region(game.shroud,MINI,Rect2(24,24,456,512))
+ if game.fog:draw_texture_rect_region(game.mist,MINI,fog_region,Color(1,1,1,.67))
+ if game.explore:draw_texture_rect_region(game.shroud,MINI,fog_region)
  for site in b.supply.depots:
   draw_rect(Rect2(mini_xy(site.p)-Vector2.ONE*2,Vector2.ONE*4),TEAM[site.owner if site.owner>=0 else 2])
  for site in b.points:
@@ -712,9 +712,17 @@ func roster_panel(b):
  button(18,994,636,152,"Fog "+("ON" if game.fog else "OFF"),game.fog)
  button(19,1155,636,177,"Explored map "+("OFF" if game.explore else "ON"),not game.explore)
 
-const MAP_SCALE=Vector2(2,1.125)
-const MAP=Rect2(31,112,912,576)
+var MAP_SCALE=Vector2(2,1.125)
+var MAP=Rect2(31,112,912,576)
 const PRIORITY=["Low","Normal","High","Critical","Absolute"]
+var fog_region=Rect2(24,24,456,512)
+func set_extent(extent):
+ if game.sim.ash:
+  MAP=Rect2(199,112,576,576)
+  MINI=Rect2(1156,505,187.5,187.5)
+ MAP_SCALE=MAP.size/(extent*2)
+ fog_region=Rect2(Vector2(252,280)-extent,extent*2)
+
 func map_xy(p):
  return MAP.get_center()+p*MAP_SCALE
 func map_point(pos):
@@ -768,7 +776,21 @@ func strategic(b):
  draw_rect(MAP,Color("604a3e" if b.ash else "304a3e"))
  if b.ash:
   b.ash.chart(self,MAP.get_center(),MAP_SCALE)
-  for lot in b.ash.lots:draw_rect(Rect2(map_xy(lot)-Vector2(4,2),Vector2(8,4)),Color("b9a497"))
+  text(Vector2(35,150),"ASHFALL",22,GOLD)
+  text(Vector2(35,177),"500 × 500 m",16,WHITE)
+  text(Vector2(35,205),"Grid  /  50 m",14,GREY)
+  for i in 5:
+   var pt=b.points[i]
+   text(Vector2(35,264+i*38),"ABCDE"[i]+"   "+b.ash.NAMES[i],14,TEAM[pt.owner] if pt.owner>=0 else WHITE)
+  text(Vector2(35,479),"$   Materiel depot",14,GOLD)
+  text(Vector2(35,509),"F   Fuel or power",14,GOLD)
+  text(Vector2(35,632),"100 m",14,GREY)
+  draw_line(Vector2(35,647),Vector2(150.2,647),WHITE,3)
+  text(Vector2(801,150),"FACILITIES",16,GOLD)
+  for i in b.facilities.size():
+   var site=b.facilities[i]
+   text(Vector2(801,192+i*76),["W","NE","SW","SE"][i]+"   "+site.facility,14,TEAM[site.owner] if site.owner>=0 else WHITE)
+   text(Vector2(801,213+i*76),"Contested" if site.busy else e.yield_text(site),13,GREY)
 
  else:
   draw_rect(Rect2(479,112,16,576),Color("377895"))
@@ -776,15 +798,15 @@ func strategic(b):
    draw_line(map_xy(Vector2(-228,y)),map_xy(Vector2(228,y)),Color("ac9775"),7)
    draw_line(map_xy(Vector2(-5,y)),map_xy(Vector2(5,y)),WHITE,9)
   for d in [-1,1]:draw_line(map_xy(Vector2(d*180,-200)),map_xy(Vector2(d*180,200)),Color("ac9775"),4)
- for i in 19:
-  var x=31+48*i
-  draw_line(Vector2(x,112),Vector2(x,688),Color("dee8ef14"))
- for i in 12:
-  var y=112+48*i
-  draw_line(Vector2(31,y),Vector2(943,y),Color("dee8ef14"))
+ for i in (10 if b.ash else 19):
+  var x=MAP.position.x+i*(57.6 if b.ash else 48)
+  draw_line(Vector2(x,112),Vector2(x,688),Color("dee8ef18"))
+ for i in (10 if b.ash else 12):
+  var y=112+i*(57.6 if b.ash else 48)
+  draw_line(Vector2(MAP.position.x,y),Vector2(MAP.end.x,y),Color("dee8ef18"))
  if game.fog:
-  draw_texture_rect_region(game.mist,MAP,Rect2(24,24,456,512),Color(1,1,1,.72))
- if game.explore:draw_texture_rect_region(game.shroud,MAP,Rect2(24,24,456,512))
+  draw_texture_rect_region(game.mist,MAP,fog_region,Color(1,1,1,.72))
+ if game.explore:draw_texture_rect_region(game.shroud,MAP,fog_region)
  draw_territory(b)
  for a in b.bases:
   var p=map_xy(a.p)
@@ -796,7 +818,8 @@ func strategic(b):
   draw_circle(p,14,BG)
   draw_circle(p,14,col,false,2,true)
   text(p+Vector2(0,5),"F" if a.has("facility") else "$" if a.has("depot") else "ABCDE"[b.points.find(a)],14,col,true)
-  text(p+Vector2(0,30),(b.ash.NAMES[b.points.find(a)] if b.ash and not a.has("depot") else a.get("facility",""))+" "+e.yield_text(a) if not a.busy else "Contested",13,WHITE,true)
+  if not b.ash or a.busy or game.mouse.distance_to(p)<18:
+   text(p+Vector2(0,30),a.get("facility","")+" "+e.yield_text(a) if not a.busy else "Contested",13,WHITE,true)
   if a.busy:draw_arc(p,17,0,TAU,32,GOLD,2,true)
   var priority=b.priorities.get(a.p,1)
   if priority!=1:text(p+Vector2(0,-20),PRIORITY[priority],13,GOLD,true)
@@ -946,7 +969,7 @@ func environment_fx(b):
    var seed_angle=sin(x*73.1+y*27.81)*531.37
    var phase=fposmod(t*.128+seed_angle,1)
    var p=Vector2(x,y)*12+Vector2(phase*14,6+sin(seed_angle)*6+sin(t+seed_angle))
-   if abs(p.x)>228 or abs(p.y)>256:continue
+   if not b.in_bounds(p):continue
    var pos=game.screen(p,.3+phase*.62)
    if not Rect2(-70,-70,1500,940).has_point(pos):continue
    var fade=sin(phase*PI)
