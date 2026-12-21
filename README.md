@@ -10,7 +10,13 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.30.0
+## Field guide for v0.31.0
+
+### [Minigun conversion](screenshots/Minigun-0.31.png)
+
+Select one MG squad in uncontested friendly territory or within 38 map units of HQ. Choose Upgrade to minigun. The squad goes offline for 12 seconds and spends 120 materiel and 60 energy. Installation pauses if you lose the sector. Cancel to recover the unspent portion.
+
+The squad holds position when ready. Use Face sector for overwatch or F for automatic orders. After the standard MG setup, the six barrels take 0.6 seconds to spin up. At full speed the weapon fires 20 rounds per second for 26% more sustained damage before accuracy and armour. Firing stops immediately when the target is lost. The barrels coast for 0.45 seconds, so acquiring another target quickly shortens the next spin-up.
 
 ### [Air operations](screenshots/Aviation-0.30.png)
 

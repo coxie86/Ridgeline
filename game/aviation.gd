@@ -11,12 +11,13 @@ static func cargo_action(b,u):
   var nearest=null
   var reach=8.0
   for v in b.army:
-   if v.tank or v.side!=u.side or v.retreat or v.hp<=0 or v.wall>=0:continue
+   if v.module!="" or v.tank or v.side!=u.side or v.retreat or v.hp<=0 or v.wall>=0:continue
    var d=u.p.distance_to(v.p)
    if d<reach:
     reach=d
     nearest=v
   if nearest==null:return "Hover within 8 of friendly infantry in the open"
+  if nearest.minigun:nearest.spin=0.0
   b.order([nearest],null)
   b.disband(nearest)
   b.army.erase(nearest)

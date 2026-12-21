@@ -701,3 +701,19 @@ func helicopter(root,transport,suit,col):
    shaft(dir*.1,dir*radius,.09 if tail else .135,INK)
    shaft(dir*radius*.92,dir*radius,.1 if tail else .15,"e1b754")
   flush(rotor)
+
+func rotary(weapon):
+ # The original barrel becomes the central axle.
+ shaft(Vector3(.18,1.24,.14),Vector3(.73,1.24,.14),.4,INK)
+ box(.4,1.17,.4,.45,.39,.26,"786840")
+ flush(weapon)
+ var cluster=Node3D.new()
+ cluster.name="Barrels"
+ weapon.add_child(cluster)
+ cluster.position=Vector3(0,1.24,.14)
+ for j in 6:
+  var offset=Vector3.UP.rotated(Vector3.RIGHT,j*TAU/6)*.118
+  shaft(offset+Vector3.RIGHT*.64,offset+Vector3.RIGHT*1.67,.072,"a59662" if j==0 else "41494a")
+ for x in [.76,1.18,1.53]:
+  shaft(Vector3.RIGHT*x,Vector3.RIGHT*(x+.068),.34,INK)
+ flush(cluster)

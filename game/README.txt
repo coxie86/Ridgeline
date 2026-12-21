@@ -1,4 +1,10 @@
-RIDGELINE 3D     /     0.30.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.31.0     /     ASHFALL CRATER
+
+Minigun conversion
+
+Select one MG squad in uncontested friendly territory or within 38 map units of HQ. Choose Upgrade to minigun. The squad goes offline for 12 seconds and spends 120 materiel and 60 energy. Installation pauses if you lose the sector. Cancel to recover the unspent portion.
+
+The squad holds position when ready. Use Face sector for overwatch or F for automatic orders. After the standard MG setup, the six barrels take 0.6 seconds to spin up. At full speed the weapon fires 20 rounds per second for 26% more sustained damage before accuracy and armour. Firing stops immediately when the target is lost. The barrels coast for 0.45 seconds, so acquiring another target quickly shortens the next spin-up.
 
 Air operations
 

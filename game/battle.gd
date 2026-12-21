@@ -140,6 +140,7 @@ func spawn(s,i,k,slot):
  u.merge({"repair":0,"silent":false,"pursuit":0,"hold":false,"rescue":null,"path":[],"route_to":null,"mark":null,"casualties":0,"focus":null,"pack":0.0,"deployed":false})
  if not u.tank and k!="SNP" and supply.unlocked[s].has(1):u.sight+=4
  u.merge({"module":"","elapsed":0.0,"shield":false,"rail":false,"charge":0.0,"absorbed":-100.0})
+ u.minigun=false
  u.air=k in ["AH","TH"]
  if u.air:
   u.merge({"flares":Air.CAPACITY,"flare_ready":0.0,"flare_time":-10.0,"flare_pos":p,"cargo":null})
@@ -148,7 +149,10 @@ func spawn(s,i,k,slot):
  enlist(u)
  return u
 
+const SPIN_UP=.6
+const SPIN_DOWN=.45
 const MODULES={
+ "minigun":{"title":"Minigun","cost":Vector3(0,120,60),"seconds":12.0},
  "shield":{"title":"Energy shield","cost":Vector3(0,140,160),"seconds":16.0},
  "rail":{"title":"Railgun","cost":Vector3(0,260,180),"seconds":24.0}
 }
@@ -201,7 +205,13 @@ func call_reserves(index,lane):
 
 func equip(u,key):
  u[key]=true
- if key=="shield":u.charge=SHIELD_HP
+ if key=="minigun":
+  u.stats=u.stats.duplicate()
+  u.stats.damage=.72
+  u.stats.reload=.05
+  u.merge({"spin":0.0,"angle":0.0,"trigger":false})
+  u.cd=0
+ elif key=="shield":u.charge=SHIELD_HP
  else:
   u.stats=u.stats.duplicate()
   u.stats.merge({"range":30,"damage":68,"reload":5.5},true)
@@ -220,7 +230,10 @@ func workshop_zone(u):
  return nearest!=null and nearest.owner==u.side and not nearest.busy
 
 func install(u,key):
- if not MODULES.has(key) or u.air or not u.tank or u.hp<=0 or not army.has(u):return "Select a live vehicle"
+ if not MODULES.has(key) or u.hp<=0 or not army.has(u):return "Select an active unit"
+ if key=="minigun":
+  if u.k!="MG":return "MG squads only"
+ elif u.air or not u.tank:return "Select a live vehicle"
  if key=="rail" and u.k!="HT":return "Heavy tanks only"
  if u.module!="":return "Installation in progress"
  if u[key]:return "Already installed"
@@ -469,6 +482,7 @@ func crew_ready(u):
  return true
 
 func fire(u,t,secondary=false):
+ if u.get("minigun",false) and (u.spin<1 or not u.deployed or u.moving or u.pack>0):return
  if u.get("k","")=="MTR" and not crew_ready(u):return
  if u.get("module","")!="":return
  if not secondary and u.stats.has("minimum") and not in_range(u,t.p):return
@@ -531,17 +545,34 @@ func fire(u,t,secondary=false):
   if dmg<=0:return
  elif gun in ["LT","HT","RAIL"]:dmg*=0.53
  hit_unit(t,dmg,u.get("record"))
- t.morale-=dmg*(0.45 if t.tank else (1.65 if t.k=="ENG" else 1.12))+(1.1 if gun=="MG" and not t.tank else 0)
+ var burst_weight=.25 if u.get("minigun",false) else 1.0
+ t.morale-=dmg*(0.45 if t.tank else (1.65 if t.k=="ENG" else 1.12))+(1.1*burst_weight if gun=="MG" and not t.tank else 0)
  t.incoming=2.2
  if not t.tank:
-  t.sup=min(100,t.sup+(9 if gun=="MG" else 4)*(0.48 if t.covered else 1.0))
+  t.sup=min(100,t.sup+(9*burst_weight if gun=="MG" else 4)*(0.48 if t.covered else 1.0))
   t.morale=max(0,t.morale-dmg*.24*(0.5 if t.covered else 1.0))
 
 func think(u,dt):
+ if not u.minigun:
+  think_unit(u,dt)
+  return
+ # All early exits (pinning, withdrawal, packing) release the trigger.
+ u.trigger=false
+ think_unit(u,dt)
+ if not u.trigger:u.spin=move_toward(u.spin,0,dt/SPIN_DOWN)
+ u.angle=fmod(u.angle+dt*u.spin*41.0,TAU)
+
+func engage_minigun(u,enemy,dt):
+ if enemy==null or enemy.hp<=0 or not u.deployed or u.pack>0 or u.moving:return
+ u.trigger=true
+ u.spin=minf(1,u.spin+dt/SPIN_UP+.0000001)
+ if u.spin>=1 and u.cd<=0:fire(u,enemy)
+
+func think_unit(u,dt):
  if u.air:
   Air.update(self,u,dt)
   return
- if u.tank and service(u,dt):return
+ if (u.tank or u.module!="") and service(u,dt):return
  if not u.moving:u.pace=0.0
  u.pack=max(0,u.pack-dt)
  if u.wall>=0 and walls[u.wall].hp<=0:
@@ -728,7 +759,8 @@ func think(u,dt):
   u.task="Overwatch"
   if u.still>=2.2 and u.pack<=0:
    u.deployed=true
-   if u.cd<=0 and enemy!=null:fire(u,enemy)
+   if u.minigun:engage_minigun(u,enemy,dt)
+   elif u.cd<=0 and enemy!=null:fire(u,enemy)
   else:u.task="Set %.1f"%max(0,2.2-u.still)
   return
  if u.k=="ENG" and enemy==null and u.incoming<=0:
@@ -889,6 +921,7 @@ func think(u,dt):
    u.task="Pack %.1f"%u.pack
   elif u.k=="MG" and u.still<(0.8 if u.covered else 2.2):
    u.task="Set %.1f"%((.8 if u.covered else 2.2)-u.still)
+  elif u.minigun:engage_minigun(u,enemy,dt)
   elif aligned and u.cd<=0 and enemy.hp>0 and u.pack<=0:
    if u.k=="MG":u.deployed=true
    fire(u,enemy)

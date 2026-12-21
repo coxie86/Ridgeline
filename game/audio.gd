@@ -7,10 +7,10 @@ var thresholds={}
 func _ready():
  var noise=RandomNumberGenerator.new()
  noise.seed=830
- for gun in ["RIF","MG","LT","HT","wreck"]:
+ for gun in ["RIF","MG","MINI","LT","HT","wreck"]:
   var deep=gun in ["HT","LT","wreck"]
-  var length=0.84 if deep else 0.26
-  var hz={"RIF":162,"MG":217,"LT":93,"HT":64,"wreck":43}[gun]
+  var length=0.84 if deep else .092 if gun=="MINI" else 0.26
+  var hz={"RIF":162,"MG":217,"MINI":286,"LT":93,"HT":64,"wreck":43}[gun]
   var stream=AudioStreamWAV.new()
   stream.format=AudioStreamWAV.FORMAT_16_BITS
   stream.mix_rate=22050
@@ -36,7 +36,7 @@ func play(id,dist):
  var gun={"SMG":"MG","HVI":"RIF","RKT":"HT","IFV":"LT","ART":"HT","ENG":"RIF","SNP":"LT","AT":"HT","MTR":"LT"}.get(id,id)
  var now=Time.get_ticks_msec()
  if now<thresholds.get(gun,0):return
- thresholds[gun]=now+65
+ thresholds[gun]=now+(34 if gun=="MINI" else 65)
  for player in pool:
   if player.playing:continue
   player.stream=samples[gun]

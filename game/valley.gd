@@ -226,7 +226,7 @@ func aim_direct(u,gun,goal,index):
   return aim_bore(part,Vector3(length,h,0),Vector3(0,h,0),goal,actor.scale.x)
  var man=actor.get_child(index)
  if gun=="MG":
-  return aim_bore(man.get_node("Gun"),Vector3(1.41,1.24,.14),Vector3(0,1.24,0),goal)
+  return aim_bore(man.get_node("Gun"),Vector3(1.67 if u.minigun else 1.41,1.24,.14),Vector3(0,1.24,0),goal)
  var body=man.get_node("Body")
  var length=1.42 if gun=="SNP" else .78 if gun in ["SMG","MED"] else 1.07
  var tip=Vector3(.924,.55,.245) if gun=="AT" else Vector3(length,.453,.137)
@@ -268,11 +268,9 @@ func trace(a,b,gun,source=null):
   effects.append([a,sim.clock,source!=null and source.get("k","")=="ART",source.get("aerial",false) if source!=null else false])
   audio.play("wreck",focus.distance_to(world(a)))
   return
- audio.play("HT" if gun=="RAIL" else gun,focus.distance_to(world(a)))
+ var rotary=source!=null and source.get("minigun",false) and gun=="MG"
+ audio.play("MINI" if rotary else "HT" if gun=="RAIL" else gun,focus.distance_to(world(a)))
  if gun in ["AT","MTR"]:return
- var n=MeshInstance3D.new()
- var shape=BoxMesh.new()
- var thick=.11 if gun=="RAIL" else .053 if gun in ["HT","LT","SNP"] else .021
  var start=world(a,(1.48 if gun in ["LT","HT","IFV","RAIL"] else .85)+(.26 if not sim.ash and sim.surface(a)>0 else 0))
  var finish=world(b,1.0+(.26 if not sim.ash and sim.surface(b)>0 else 0))
  if source!=null and actors.has(source.get("id",-1)):
@@ -283,7 +281,13 @@ func trace(a,b,gun,source=null):
  elif source!=null and source.get("i",-1)==1:
   source.heading=-a.angle_to_point(b)
   start=world(a+Vector2.from_angle(-source.heading)*2.5,1.72)
+ if rotary:
+  motion.flash(start,finish,"MINI",sim.clock)
+  return
  motion.flash(start,finish,gun,sim.clock)
+ var n=MeshInstance3D.new()
+ var shape=BoxMesh.new()
+ var thick=.11 if gun=="RAIL" else .053 if gun in ["HT","LT","SNP"] else .021
  shape.size=Vector3(thick,thick,max(.01,start.distance_to(finish)))
  n.mesh=shape
  var mat=StandardMaterial3D.new()
@@ -456,6 +460,10 @@ func sync():
   if u.rail and not a.has_meta("rail"):
    kit.rail_turret(a.get_node("Turret"))
    a.set_meta("rail",true)
+  if u.minigun:
+   var weapon=a.get_child(0).get_node("Gun")
+   if not weapon.has_node("Barrels"):kit.rotary(weapon)
+   weapon.get_node("Barrels").rotation.x=u.angle
   motion.pose(self,u,a)
   for key in ["main_shot","roof_shot"]:
    if not a.has_meta(key):continue
@@ -517,6 +525,9 @@ func command(i):
    selected=result
    sync()
    message("Reinforcements selected   /   "+["North","Centre","South"][selected[0].lane])
+  return
+ if i==37:
+  if selected.size()==1:message(sim.install(selected[0],"minigun"))
   return
  if i==95:
   if selected.size()==1 and selected[0].side==0:message(sim.cancel_install(selected[0]))

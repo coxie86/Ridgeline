@@ -159,7 +159,7 @@ func _draw():
   var col=TEAM[u.side]
   var r=Rect2(p-Vector2(15,10),Vector2(30,20))
   draw_rect(r,col if selected else BG)
-  text(p+Vector2(0,3),u.k,11,BG if selected else col,true)
+  text(p+Vector2(0,3),"MINI" if u.minigun else u.k,11,BG if selected else col,true)
   bar(p+Vector2(-15,7),30,u.hp/100,col)
   if u.module!="":
    bar(p+Vector2(-25,-16),50,u.elapsed/b.MODULES[u.module].seconds,GOLD,5)
@@ -193,7 +193,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.30.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.31.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -217,12 +217,13 @@ func _draw():
   label="%s %02d   /   %s"%[u.k,u.id,"Silent" if u.silent else u.task]
   if b.position_bonus(u)==2:label=u.k+"   Garrisoned"
   elif u.dig>=0:label=u.k+("   Deployed" if u.dig>=4 else "   Deploy %.1fs"%(4-u.dig))
+  if u.minigun:label=label.replace("MG","MINI")
   bar(Vector2(21,765),103,u.hp/100,TEAM[0])
   bar(Vector2(132,765),90,u.morale/100,GOLD)
  text(Vector2(21,759),label,18)
  var single=game.selected[0] if game.selected.size()==1 else null
  var vehicle=single!=null and single.tank
- if vehicle and single.module!="":
+ if single!=null and single.module!="":
   var spec=b.MODULES[single.module]
   var fraction=single.elapsed/spec.seconds
   text(Vector2(263,741),"%s   /   %d%%   /   %.1fs remaining"%[spec.title,int(fraction*100),spec.seconds-single.elapsed],16,GOLD)
@@ -261,7 +262,17 @@ func _draw():
    if b.ash.rubble.has(ground.round()):kind="Rubble • vehicles only"
    elif not b.passable(ground):kind="Blocked"
    cue="%s   /   Elevation %+.1f"%[kind,b.ash.height(ground)]
- if vehicle:
+ if single!=null and single.module!="":pass
+ elif single!=null and single.k=="MG":
+  if single.minigun:
+   var state="Firing" if single.trigger and single.spin>=1 else "Spin up" if single.trigger else "Spin down" if single.spin>0 else "Standby"
+   text(Vector2(1090,742),"Minigun   /   %s   %d%%"%[state,roundi(single.spin*100)],15,GOLD)
+   bar(Vector2(1090,752),230,single.spin,GOLD,5)
+  else:
+   var spec=b.MODULES.minigun
+   button(37,1080,715,250,"Upgrade to minigun   •   %ds"%spec.seconds)
+   text(Vector2(1205,765),"%d MAT   %d EN"%[spec.cost.y,spec.cost.z] if b.workshop_zone(single) else "Needs friendly sector / HQ",12,GREY,true)
+ elif vehicle:
   if single.air:
    if single.k=="TH":
     button(36,720,723,220,"Load nearest squad" if single.cargo==null else "Unload "+single.cargo.k)
@@ -349,6 +360,7 @@ func unit_stats(u,b):
  var reach="%d–%d"%[stats.get("minimum",0),stats.range]
  var reload=stats.reload*(.85 if u.tank and b.supply.unlocked[u.side].has(3) else 1.0)
  var weapon="Damage %.1f    Range %s    Reload %.2fs"%[stats.damage,reach,reload]
+ if u.minigun:weapon="Damage %.2f    Range %s    20 rounds/s"%[stats.damage,reach]
  if u.k=="TH":weapon="Hover within 8 to load one squad"
  if u.k=="MED":weapon="Stabilise %ds    •    Treat on site 3s"%(2 if b.supply.unlocked[u.side].has(2) else 3)
  text(Vector2(21,788),people,14,WHITE)
@@ -963,7 +975,14 @@ func weapon_effects():
     var radial=Vector2.from_angle(j*2.4)
     var loc=game.screen(center+radial*sqrt(age)*2.9,.16+age*.39)
     game.damage.cloud(self,loc,scale_px*(.46+age),Color(.76,.63,.47,.48*(1-age/.68)),j)
-  if age<.13:
+  if f.gun=="MINI" and age<.15:
+   var t=clampf((age+game.accumulator)/.15,0,1)
+   var end=game.cam.unproject_position(f.end+Vector3(0,.22*sin(f.time*113),.26*cos(f.time*137)))
+   var head=pos.lerp(end,minf(1,t+.12))
+   var tail=pos.lerp(end,maxf(0,t-.065))
+   draw_line(tail,head,Color(1,.43,.08,.58),3,true)
+   draw_line(tail,head,Color("fff6ac"),1.4,true)
+  if age<(.047 if f.gun=="MINI" else .13):
    var tip=game.cam.unproject_position(f.p+f.dir*(1.4 if heavy else .52))
    game.damage.puff(self,pos,size*3,Color(1,.43,.08,.81))
    for j in 6:
