@@ -16,7 +16,17 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.41.0
+## Field guide for v0.42.0
+
+### Ashfall Crater
+
+[Overview](screenshots/Ashfall-town-0.42.jpg) · [Strategy](screenshots/Ashfall-strategy-0.42.jpg) · [Crater](screenshots/Ashfall-impact-0.42.jpg) · [Town](screenshots/Ashfall-street-0.42.jpg) · [Rail yard](screenshots/Ashfall-yard-0.42.jpg) · [Sports oval](screenshots/Ashfall-oval-0.42.jpg)
+
+
+Ashfall now depicts a town around one 184 m impact crater. Its floor sits about 27 m below street level. Broken sections of the rim offer lower approaches. The raised sections provide cover and block sight lines.
+A North Junction and C South Market control the flanking routes. B Ground Zero sits on the crater floor. D Rail Exchange and E East Clinic guard the western and eastern approaches.
+Ten depots supply materiel. Capture fuel terminals by the western rail line and in the southeast for materiel and energy. The substations beside the northeastern sports oval and the southwestern residential blocks provide energy. Contested sites stop production.
+Intact houses can be garrisoned. Broken shells, railway wagons, the sports ground and garden details are scenery. Press B to set priorities and coordinate attacks.
 
 ### [Infantry retreat and cover](screenshots/Retreat-0.41.png)
 

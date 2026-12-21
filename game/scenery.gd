@@ -68,21 +68,23 @@ func collapse(p):
 func landscape_detail(parent,sim):
  rng.seed=816
  var ash=sim.ash
+ if ash:ashfall_town(parent,ash)
  var sites=sim.walls+sim.points+sim.supply.depots+sim.bases+sim.supply.yards[0]+sim.supply.yards[1]
  for i in 5350:
   var xy=Vector2(rng.randf_range(-225,225),rng.randf_range(-253,253))
   var road=ash.roads.has(xy.round()) if ash else (abs(xy.y-sim.crossing(xy.y))<3 or abs(abs(xy.x)-180)<3)
+  if ash and (ash.paving.has(xy.round()) or ash.radius(xy)<122 or ash.field(xy) or abs(xy.x+194+xy.y*.081)<4):continue
   if road or (not ash and abs(xy.x)<5) or not sim.passable(xy):continue
   if sites.any(func(a):return a.p.distance_squared_to(xy)<24):continue
   var pos=parent.world(xy)
-  if i%23==0:
+  if i%23==0 and not ash:
    collapse(pos)
    if i%2==0:
     box(pos.x+1,pos.y+1.4,pos.z-1,1.91,2.8,.32,"73695e")
     for j in 3:box(pos.x+.25+j*.6,pos.y+3,pos.z-1,.08,.8,.08,INK)
    continue
   var h=rng.randf_range(1.4,4.8)
-  var living=(i%7==0 if ash else i%4!=0)
+  var living=(ash.radius(xy)>156 and i%5!=0 if ash else i%4!=0)
   if i%3:
    for j in 4:
     var v=pos+Vector3(.45*cos(j*2.4),0,.45*sin(j*2.4))
@@ -130,7 +132,7 @@ func landscape_detail(parent,sim):
      beam(Vector3(x,.54 if j%2 else 1.33,z),Vector3(x+.92,1.33 if j%2 else .54,z),.11,"785445")
     for x in [-4.6,4.6]:box(x,1.28,z,.38,.19,.38,"ffca65")
  # Burnt residential blocks framing each industrial site.
- for site in sim.facilities:
+ for site in ([] if ash else sim.facilities):
   for d in [-1,1]:
    for j in 3:
     var xy=site.p+Vector2((j-1)*9+3*d,d*(15+4*(j%2)))
@@ -170,7 +172,7 @@ func landscape_detail(parent,sim):
  if ash:
   for pit in ash.PITS:
    for j in 22:
-    var p=ash.pos(pit)+Vector2.from_angle(2.4*j)*pit[2]/13.5*(1.03+.17*sin(j))
+    var p=ash.pos(pit)+Vector2.from_angle(2.4*j)*pit[2]*(1.03+.17*sin(j))
     if ash.roads.has(p.round()):continue
     var o=parent.world(p)
     for k in 4:
@@ -347,3 +349,101 @@ func sandbags(game,node,u):
     var color=["a69268","c0ac80","b09a6e"][(i+layer)%3]
     part(Vector3(offset.x,y,offset.y),Vector3(.57,.36,.84),color,3,-angle)
  flush(node)
+
+func ashfall_town(parent,ash):
+ # Ball ground with a white boundary, wicket, pavilion and light towers.
+ var pitch=ash.FIELD
+ for j in 128:
+  var a=pitch+Vector2.from_angle(j*TAU/128)*Vector2(39,49)
+  var b=pitch+Vector2.from_angle((j+1)*TAU/128)*Vector2(39,49)
+  beam(parent.world(a,.08),parent.world(b,.08),.24,"e3dcb7")
+ box(pitch.x,.03,pitch.y,7,.05,22,"ad935d")
+ for d in [-1,1]:
+  box(pitch.x,.08,pitch.y+9*d,8,.045,.18,"e9e3c2")
+  for j in [-1,0,1]:box(pitch.x+j*.19,.48,pitch.y+10*d,.09,.85,.09,"e4d4aa")
+  for signum in [-1,1]:
+   var p=pitch+Vector2(32*d,33*signum)
+   box(p.x,6,p.y,.24,12,.24,"505556")
+   box(p.x,12,p.y,3.4,1,.34,"343937")
+   for k in 5:box(p.x-1.28+k*.64,12,p.y-.22,.5,.65,.17,"e9e5c8")
+ for j in 6:
+  box(100+j*.9,.38+(5-j)*.53,-190,.98,.74+(5-j)*1.06,21,"938d7a")
+  box(100+j*.9,.83+(5-j)*.53,-190,.48,.2,20,"3e5455")
+ # Western rail corridor with sleepers, freight wagons and industrial sidings.
+ for i in range(1,ash.RAIL.size()):
+  var a=ash.pos(ash.RAIL[i-1])
+  var b=ash.pos(ash.RAIL[i])
+  var axis=a.direction_to(b)
+  var across=axis.orthogonal()
+  for j in ceili(a.distance_to(b)):
+   var p=a+axis*j
+   var q=parent.world(p)
+   box(q.x,q.y+.04,q.z,4,.13,1.12,"594d43",across.angle()*-1)
+   box(q.x,q.y+.14,q.z,2.6,.14,.24,"423831",-across.angle())
+   for d in [-.77,.77]:
+    beam(parent.world(p+across*d,.26),parent.world(p+axis+across*d,.26),.12,"a9a596")
+   if i==2 and j in [16,30,44,178,192]:
+    box(q.x,q.y+1.63,q.z,2.85,2.68,12,"8a503a" if j%3 else "62665d",-across.angle())
+    for k in [-4,4]:
+     box(q.x+axis.x*k,q.y+.56,q.z+axis.y*k,3,.65,2.5,"242528",-across.angle())
+ for v in [Vector2(-214,-51),Vector2(-205,-51),Vector2(-214,-61),Vector2(-205,-61)]:
+  var p=parent.world(v)
+  part(p+Vector3.UP*4,Vector3(7,8,7),"c1b6a4",2)
+  part(p+Vector3.UP*8,Vector3(7,2,7),"aaa18f",3)
+  for h in [2,6]:part(p+Vector3.UP*h,Vector3(7.2,.25,7.2),"705145",2)
+ # Stagger the garden boundaries and weathered sheds behind each frontage.
+ for xy in ash.lots:
+  var inward=-ash.frontage[xy]
+  var side=inward.orthogonal()
+  var seed_value=absi(int(xy.x*7+xy.y*11))
+  var base=xy+inward*7
+  if ash.field(base) or ash.roads.has(base.round()):continue
+  for j in range(-4,5):
+   var p=base+side*j*2
+   if ash.roads.has(p.round()):continue
+   var foot=parent.world(p)
+   box(p.x,foot.y+.59,p.y,.13,1.22,.13,"71634f")
+   if j<4:
+    for h in [.41,.91]:beam(parent.world(p,h),parent.world(p+side*2,h),.115,"8d795d")
+  var yard=xy+side*6+inward*3
+  if ash.roads.has(yard.round()) or ash.field(yard):continue
+  var q=parent.world(yard)
+  if seed_value%3:
+   box(q.x,q.y+.82,q.z,3.8,2.15,3,"716755",-side.angle())
+   box(q.x,q.y+1.98,q.z,4.1,.19,3.4,"9f9a8e",-side.angle())
+  else:
+   for j in 4:
+    var t=parent.world(yard+side*j*.9)
+    part(t+Vector3.UP*.69,Vector3(1.62,1.7,1.4),"505927",3)
+  var car=parent.world(xy-inward*6+side*2)
+  if seed_value%5<2 and not ash.roads.has(Vector2(car.x,car.z).round()):
+   var yaw=-inward.angle()
+   box(car.x,car.y+.53,car.z,3.75,.64,1.73,"776353" if seed_value%2 else "9a9b96",yaw)
+   box(car.x,car.y+1.04,car.z,2.06,.54,1.56,"383f3d",yaw)
+   box(car.x,car.y+1.34,car.z,1.86,.08,1.48,"aaa899",yaw)
+   for k in [-1,1]:
+    for d in [-1,1]:
+     var wheel=car+Vector3(inward.x,0,inward.y)*1.2*k+Vector3(side.x,0,side.y)*.8*d
+     part(wheel+Vector3.UP*.33,Vector3(.65,.65,.28),"242425",3,yaw)
+ # Buildings nearest the impact are stripped to foundations, joists and brick.
+ for xy in ash.ruins:
+  var p=parent.world(xy)
+  box(p.x,p.y-.19,p.z,9,.54,7,"57514b")
+  for side in [-1,1]:
+   collapse(p+Vector3(side*2.4,0,side*1.4))
+   var h=1.3+fmod(absf(xy.x+xy.y*side),3.0)
+   box(p.x+side*4,p.y+h*.42,p.z,.35,h,5.7,"896653")
+   for j in 6:
+    box(p.x+j*side*.69,p.y+.5,p.z+side*2.85,.58,1.1,.4,"7b6251")
+   beam(p+Vector3(side*4,h,-2),p+Vector3(-side,.22,2),.24,"352f2c")
+ for i in 260:
+  var angle=i*2.4
+  var xy=ash.CENTER+Vector2.from_angle(angle)*(100+float((i*37)%290)*.13)
+  if ash.roads.has(xy.round()) or ash.field(xy):continue
+  var p=parent.world(xy)
+  for j in 5:
+   box(p.x+j*.42,p.y+.23,p.z+sin(j*angle),.85,.28+(j%3)*.25,.7,"88644e" if j%2 else "514740",angle)
+  if i%3==0:
+   var tip=p+Vector3(cos(angle)*2.4,2.7,sin(angle)*2.4)
+   beam(p,tip,.26,"39332f")
+   beam(tip,tip+Vector3(1,.4,.8),.15,"3c332c")

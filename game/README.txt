@@ -1,4 +1,11 @@
-RIDGELINE 3D     /     0.41.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.42.0     /     ASHFALL CRATER
+
+Ashfall Crater
+
+Ashfall now depicts a town around one 184 m impact crater. Its floor sits about 27 m below street level. Broken sections of the rim offer lower approaches. The raised sections provide cover and block sight lines.
+A North Junction and C South Market control the flanking routes. B Ground Zero sits on the crater floor. D Rail Exchange and E East Clinic guard the western and eastern approaches.
+Ten depots supply materiel. Capture fuel terminals by the western rail line and in the southeast for materiel and energy. The substations beside the northeastern sports oval and the southwestern residential blocks provide energy. Contested sites stop production.
+Intact houses can be garrisoned. Broken shells, railway wagons, the sports ground and garden details are scenery. Press B to set priorities and coordinate attacks.
 
 Infantry retreat and cover
 
@@ -400,7 +407,7 @@ Nearby intact buildings can be garrisoned. The ruined blocks are scenery.
 When an outer lane has at least two automatic rifle squads, one can raid
 the nearby plant and then cross to the enemy side. Higher objective
 priorities and direct orders take precedence. Kestrel has two additional
-bridges. Ashfall has new roads, craters and rock formations on both flanks.
+bridges. Ashfall has a central crater and a bypass to the southeast.
 
 UNIT MOVEMENT AND FIRE
 Tank and IFV hulls follow movement while their turrets track targets.

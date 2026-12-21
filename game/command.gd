@@ -196,7 +196,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.41.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.42.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -383,13 +383,8 @@ func draw_mini(b):
  draw_rect(MINI.grow(5),BG)
  draw_rect(MINI,Color("654e41" if b.ash else "364c3d"))
  if b.ash:
-  for pit in b.ash.PITS:
-   draw_circle(mini_xy(b.ash.pos(pit)),pit[2]*MINI_SCALE/13.5,Color("40302a"))
-  for road in b.ash.ROADS:
-   for i in range(1,road.size()):
-    var a=mini_xy(b.ash.pos(road[i-1])).clamp(MINI.position,MINI.end)
-    var z=mini_xy(b.ash.pos(road[i])).clamp(MINI.position,MINI.end)
-    draw_line(a,z,Color("ae9377"),1,true)
+  b.ash.chart(self,MINI.get_center(),Vector2.ONE*MINI_SCALE)
+
  else:
   draw_rect(Rect2(MINI.get_center().x-2,MINI.position.y,4,MINI.size.y),Color("47829c"))
   for y in b.CROSSINGS:draw_line(mini_xy(Vector2(-228,y)),mini_xy(Vector2(228,y)),Color("b0a481"),1.4)
@@ -772,14 +767,9 @@ func strategic(b):
  button(58,1198,16,132,"B   Battle")
  draw_rect(MAP,Color("604a3e" if b.ash else "304a3e"))
  if b.ash:
-  for pit in b.ash.PITS:
-   draw_circle(map_xy(b.ash.pos(pit)),pit[2]/7.0,Color("392f2d"))
-  for line in b.ash.ROADS:
-   for i in range(1,line.size()):
-    var start=map_xy(b.ash.pos(line[i-1])).clamp(MAP.position,MAP.end)
-    var end=map_xy(b.ash.pos(line[i])).clamp(MAP.position,MAP.end)
-    draw_line(start,end,Color("ae927a"),4,true)
-  for rock in b.ash.rocks:draw_circle(map_xy(rock),6,Color("312d29"))
+  b.ash.chart(self,MAP.get_center(),MAP_SCALE)
+  for lot in b.ash.lots:draw_rect(Rect2(map_xy(lot)-Vector2(4,2),Vector2(8,4)),Color("b9a497"))
+
  else:
   draw_rect(Rect2(479,112,16,576),Color("377895"))
   for y in b.CROSSINGS:
@@ -806,7 +796,7 @@ func strategic(b):
   draw_circle(p,14,BG)
   draw_circle(p,14,col,false,2,true)
   text(p+Vector2(0,5),"F" if a.has("facility") else "$" if a.has("depot") else "ABCDE"[b.points.find(a)],14,col,true)
-  text(p+Vector2(0,30),a.get("facility","")+" "+e.yield_text(a) if not a.busy else "Contested",13,WHITE,true)
+  text(p+Vector2(0,30),(b.ash.NAMES[b.points.find(a)] if b.ash and not a.has("depot") else a.get("facility",""))+" "+e.yield_text(a) if not a.busy else "Contested",13,WHITE,true)
   if a.busy:draw_arc(p,17,0,TAU,32,GOLD,2,true)
   var priority=b.priorities.get(a.p,1)
   if priority!=1:text(p+Vector2(0,-20),PRIORITY[priority],13,GOLD,true)

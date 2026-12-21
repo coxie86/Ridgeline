@@ -96,7 +96,7 @@ func run():
   field.move(runner,rock+Vector2(4,0),.05)
   if not field.passable(runner.p):check(false,"rock clipping")
  check(runner.p.distance_to(rock+Vector2(4,0))<1,"path around rock")
- runner.p=land.pos(land.PITS[6])
+ runner.p=land.CENTER+Vector2(65,65)
  check(field.protection(runner.p,runner)<1,"crater protection")
  var doctor=field.army.filter(func(z):return z.k=="MED")[0]
  doctor.p=Vector2(-201,0)

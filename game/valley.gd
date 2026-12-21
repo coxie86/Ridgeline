@@ -104,7 +104,20 @@ func ground(p):
  var start=cam.project_ray_origin(p)
  var hit=start-ray*start.y/ray.y
  if sim.ash:
-  for i in 5:hit=start+ray*(sim.ash.height(Vector2(hit.x,hit.z))-start.y)/ray.y
+  # Walk from above the rim to the first visible triangle, including
+  # steep crater walls where fixed-point projection can oscillate.
+  var top=15.0
+  var bottom=-32.0
+  var flat=Vector2(hit.x,hit.z)
+  var axis=Vector2(ray.x,ray.z)/ray.y
+  var level=top
+  while level>bottom:
+   level-=1.0
+   if sim.ash.height(flat+axis*level)>=level:break
+  for i in 10:
+   var step_size=pow(.5,i+1)
+   if sim.ash.height(flat+axis*(level+step_size))>=level+step_size:level+=step_size
+  return flat+axis*level
  return Vector2(hit.x,hit.z)
 func at(p):
  var n=Node3D.new()
@@ -131,9 +144,10 @@ func wall(p,_s):
    for j in 4:kit.box(d*1.54,1.38,j*.5-.75,.085,.38,.053,"757567")
   kit.box(0,2,0,3.3,.2,2.9,"302d30")
   for z in [-1.31,1.31]:kit.box(0,1.35,z,2.75,.46,.12,"221d1d")
-  if not sim.ash and style==0:
+  if style==0 or (sim.ash and style==1):
+   var roof=["754534","657174","9c8974","5b5655","9e563b","817663"][absi(int(p.x*13+p.y*3+p.y/7))%6] if sim.ash else "884a37"
    for side in [-1,1]:
-    for j in 6:kit.box(0,2.19+j*.125,side*(1.38-j*.25),3.45,.17,.3,"884a37")
+    for j in 6:kit.box(0,2.19+j*.125,side*(1.38-j*.25),3.45,.17,.3,roof)
   elif style==2:
    kit.box(-.82,2.42,0,.78,.78,1.24,"848076")
    kit.box(-.82,2.86,0,.92,.16,1.36,kit.INK)
@@ -144,6 +158,9 @@ func wall(p,_s):
   for j in 3:kit.box(-.82+j*.36,2.28,.33,.25,.3,1.2,"3d3936")
   kit.box(.9,2.5,.7,.45,1,.45,"944e36")
   kit.flush(post)
+  if sim.ash:
+   post.scale=Vector3(2.25+style*.14,1.5+.14*style,2.13)
+   if sim.ash.frontage.has(p):post.rotation.y=PI/2-sim.ash.frontage[p].angle()
  elif sim.posts.any(func(a):return a.i==7 and a.p==p):kit.defence(post,7,_s)
  elif sim.posts.any(func(a):return a.i==5 and a.p==p):kit.defence(post,5,_s)
  else:kit.wall(post)

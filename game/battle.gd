@@ -59,7 +59,7 @@ func _init(crater=false,size=2,quick=false,hq_only=false):
   for a in ash.NODES:
    var p=ash.pos(a)
    points.append({"p":p,"owner":-1,"cap":0.0,"busy":false})
-   for signum in [-1,1]:fort(p+Vector2(5,2 if points.size()%2 else -2)*signum,-1)
+
  for s in 2:
   var d=1-2*s
   bases.append({"p":Vector2(-210*d,0),"hp":float(cfg.hq_health),"side":s})
@@ -91,9 +91,9 @@ func _init(crater=false,size=2,quick=false,hq_only=false):
     addition.p=Vector2(-204*d,lanes[i]+4)
  # Settlements beside the main routes are usable from either side.
  if ash:
-  for a in [[420,900],[998,645],[1410,1120],[1580,930],[2410,1600],[3000,2020],[3350,2530],[3780,720],[1800,2720],[830,2350],[2850,880],[1150,1990]]:
-   var at=ash.pos(a)
-   if passable(at) and not ash.roads.has(at.round()):fort(at,-1)
+  for at in ash.lots:fort(at,-1)
+  for at in [Vector2(-28,-142),Vector2(12,-139),Vector2(-26,124),Vector2(12,128),Vector2(-134,-32),Vector2(148,-34)]:
+   fort(at,-1)
  else:
   for d in [-1,1]:
    for y in lanes:fort(Vector2(21*d,y+6*d),-1)
@@ -102,10 +102,11 @@ func _init(crater=false,size=2,quick=false,hq_only=false):
  # Two industrial corridors. Keep the main objective and depot indices stable.
  for z in [-200,200]:
   for x in [-63,63]:
-   var site={"p":Vector2(x,z),"owner":-1,"cap":0.0,"busy":false,"depot":true,
+   var site={"p":ash.pos(ash.FACILITIES[facilities.size()]) if ash else Vector2(x,z),"owner":-1,"cap":0.0,"busy":false,"depot":true,
     "facility":["Fuel terminal","Power station","Power station","Fuel terminal"][facilities.size()]}
    facilities.append(site)
    supply.depots.append(site)
+   if ash:continue
    for offset in [Vector2(-9,7),Vector2(8,-8)]:
     var pos=site.p+offset
     if passable(pos):fort(pos,-1)
@@ -613,8 +614,9 @@ func think_unit(u,dt):
   else:u.target=designated.p
  var p=points[u.lane]
  if ash and u.target==null:
-  var alt=points[3 if u.lane==1 else 4]
-  if (u.lane==1 or u.lane==2) and (u.slot==1 or (p.owner==s and alt.owner!=s)):p=alt
+  var alt=points[3+s]
+  if alt.owner==s:alt=points[4-s]
+  if u.lane==1 and (u.slot==1 or p.owner==s) and alt.owner!=s:p=alt
  if s==0 and u.target==null:
   var value=1
   for obj in points+supply.depots:
