@@ -10,7 +10,14 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.29.0
+## Field guide for v0.30.0
+
+### [Air operations](screenshots/Aviation-0.30.png)
+
+* Build a power plant and vehicle depot. Recruit a Gunship (AH) for automatic ground attacks or a Transport (TH) to move one infantry squad. Gunships join automated recruitment. Transports are ordered manually.
+* Select a hovering TH within 8 map units of friendly infantry in the open. Choose Load nearest squad, right-click a destination, then Unload over clear ground after the helicopter stops. The squad keeps its health and population cost. Losing the transport also costs the squad aboard.
+* Build a SAM battery from the engineer Build menu or Strategy > Defences. Its radar detects aircraft within 46 map units. It engages aircraft only. AT squads now fire heat-seeking missiles at both ground vehicles and aircraft.
+* Each helicopter starts with two automatic flare bursts. Each burst diverts one missile. The six-second cooldown leaves a window for a second shot. Press R to return to HQ for repairs and fresh flares.
 
 [Vehicle comparison](screenshots/Vehicles-0.29.png) · [Battlefield view](screenshots/Formation-0.29.png)
 

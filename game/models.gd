@@ -206,6 +206,10 @@ func unit(u):
  var col="4184a5" if not u.side else "bd5541"
  var suit="68745d" if not u.side else "866c53"
  painting_armour=u.tank
+ if u.get("air",false):
+  helicopter(root,u.k=="TH",suit,col)
+  painting_armour=false
+  return root
  if u.k=="RKT":
   box(0,.72,0,4.9,.53,1.85,suit)
   box(1.7,1.3,0,1.35,1.34,1.94,suit)
@@ -658,3 +662,42 @@ func launcher(parent,kind):
   if kind=="MTR":
    for d in [-1,1]:shaft(Vector3(.75,0,0),Vector3(.16,-.59,d*.4),.05,INK)
  flush(pivot)
+
+func helicopter(root,transport,suit,col):
+ var width=1.12 if transport else .74
+ var length=4.1 if transport else 3.1
+ part(Vector3.ZERO,Vector3(length,1.58,width*2),suit,3)
+ box(-.32,0,0,length-.72,1.24,width*1.74,suit)
+ part(Vector3(length*.35,.04,0),Vector3(2.1,1.39,1.68*width),"203949",3)
+ box(length*.35,.68,0,.88,.11,width,suit)
+ shaft(Vector3(-1,0,0),Vector3(-5,.54,0),.41,suit)
+ shaft(Vector3(-4.7,.51,0),Vector3(-5,1.52,0),.33,suit)
+ box(-4.45,.58,0,.59,.12,2,col)
+ box(-5,1.4,0,.38,.22,.37,col)
+ for d in [-1,1]:
+  shaft(Vector3(-1.42,.65,d*.44),Vector3(.32,.65,d*.44),.54,"474c45")
+  box(-.6,.02,width*d,.45,1.13,.08,col)
+  if transport:
+   for j in 4:box(-1.48+j*.61,.24,width*d,.44,.37,.1,"192f3b")
+   box(-.62,-.52,width*d,1.81,.09,.19,INK)
+  else:
+   box(.1,0,d*1.34,1.06,.16,1.62,suit)
+   for z in [1.23,1.88]:
+    shaft(Vector3(-.78,-.22,d*z),Vector3(.88,-.22,d*z),.38,INK)
+    shaft(Vector3(.88,-.22,d*z),Vector3(.95,-.22,d*z),.34,col)
+  for x in [-1.18,1.14]:
+   shaft(Vector3(x,-.42,width*d*.55),Vector3(x,-1,width*d),.11,INK)
+   shaft(Vector3(x,-1,width*d*.85),Vector3(x,-1,width*d*1.14),.42,INK)
+ shaft(Vector3(0,.66,0),Vector3(0,1.42,0),.2,INK)
+ flush(root)
+ for tail in [false,true]:
+  var rotor=Node3D.new()
+  rotor.name="Tail" if tail else "Rotor"
+  root.add_child(rotor)
+  rotor.position=Vector3(-4.94,1,.28) if tail else Vector3(0,1.39,0)
+  var radius=.76 if tail else 4.78
+  for j in 4:
+   var dir=Vector3.RIGHT.rotated(Vector3.UP,j*PI/2)
+   shaft(dir*.1,dir*radius,.09 if tail else .135,INK)
+   shaft(dir*radius*.92,dir*radius,.1 if tail else .15,"e1b754")
+  flush(rotor)

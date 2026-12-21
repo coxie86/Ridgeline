@@ -148,6 +148,28 @@
       "cost": 610,
       "seconds": 48,
       "pop": 50
+    },
+    "AH": {
+      "troops": 0,
+      "speed": 12,
+      "range": 22,
+      "damage": 32,
+      "reload": 2.5,
+      "armor": 1,
+      "cost": 650,
+      "seconds": 38,
+      "pop": 40
+    },
+    "TH": {
+      "troops": 0,
+      "speed": 15,
+      "range": 0,
+      "damage": 0,
+      "reload": 1,
+      "armor": 1,
+      "cost": 340,
+      "seconds": 24,
+      "pop": 22
     }
   },
   "population": 1000,

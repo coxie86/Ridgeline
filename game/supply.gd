@@ -1,6 +1,6 @@
 extends RefCounted
 
-const TYPES=["RIF","MG","ENG","LT","HT","SNP","MTR","AT","MED","IFV","ART","HVI","RKT"]
+const TYPES=["RIF","MG","ENG","LT","HT","SNP","MTR","AT","MED","IFV","ART","HVI","RKT","AH","TH"]
 const POSTS=["Power plant","Barracks","Barracks","Vehicle depot","Armory"]
 const TECH=["Ceramic plates","Thermal sights","Trauma kits","Loader assist","Composite armour"]
 const BENEFIT=["Infantry take 15% less damage","Infantry sight +4, excluding snipers","Medics stabilise in 2 seconds instead of 3","Vehicle primary reload time −15%","Vehicles take 15% less damage"]
@@ -81,7 +81,9 @@ func income(s):
 func pop(s):
  var count=0
  for u in army:
-  if u.side==s:count+=cfg.units[u.k].pop
+  if u.side==s:
+   count+=cfg.units[u.k].pop
+   if u.get("cargo")!=null:count+=cfg.units[u.cargo.k].pop
  for q in queues[s]:count+=cfg.units[q.k].pop
  return int(count)
 
@@ -266,7 +268,7 @@ func plan(s):
   if vehicle(q.k):armour+=1
   else:pending+=1
  while armour<online(s,3) and count.ENG>0 and count.RIF>=2:
-  var types=["LT","IFV","ART","HT","RKT"]
+  var types=["LT","AH","IFV","ART","HT","RKT"]
   var k=types[vehicle_turn[s]%types.size()]
   if afford(s,unit_cost(k)+split(100)) and pop(s)+cfg.units[k].pop<=cfg.population:
    recruit(s,k,-1,true)
@@ -305,7 +307,7 @@ func update(battle,dt):
    q.left-=dt
    if q.left>0:continue
    queue.remove_at(i)
-   var slot={"RIF":produced[s]%2,"MG":2,"ENG":3,"LT":4,"HT":4,"SNP":1,"MTR":2,"AT":3,"ART":2,"HVI":0,"RKT":2,"MED":3,"IFV":4}[q.k]
+   var slot={"RIF":produced[s]%2,"MG":2,"ENG":3,"LT":4,"HT":4,"SNP":1,"MTR":2,"AT":3,"ART":2,"HVI":0,"RKT":2,"MED":3,"IFV":4,"AH":4,"TH":4}[q.k]
    var u=battle.spawn(s,q.lane,q.k,slot)
    u.p=battle.exit_position(u,yards[s][active[i]].p+Vector2((1-2*s)*(4 if vehicle(q.k) else 2),0))
    produced[s]+=1

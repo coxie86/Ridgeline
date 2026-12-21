@@ -227,6 +227,16 @@ func defence(node,i,side):
   box(0,4.15,0,2.5,.86,.3,steel)
   box(0,4.16,.17,2.22,.59,.08,paint)
   part(Vector3(0,4.82,0),Vector3(.44,.44,.44),"ffc564",3)
+ elif i==10:
+  part(Vector3(0,.52,0),Vector3(3.4,1.1,3.4),steel,2)
+  box(0,1.39,0,1.55,1.21,1.56,paint)
+  for d in [-1,1]:
+   for j in 2:
+    var z=d*(.76+j*.55)
+    shaft(Vector3(-1,1.34,z),Vector3(1.15,3.21,z),.55,INK)
+    shaft(Vector3(.89,2.98,z),Vector3(1.17,3.23,z),.56,paint)
+  box(-.6,2.6,0,.16,2,.16,steel)
+  box(-.6,3.59,0,.24,.82,2.25,"c4ccc0")
  elif i==9:
   part(Vector3(0,.6,0),Vector3(2.6,1.4,2.6),steel,2)
   part(Vector3(0,1.29,0),Vector3(2.48,.25,2.48),paint,2)

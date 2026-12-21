@@ -1,4 +1,11 @@
-RIDGELINE 3D     /     0.29.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.30.0     /     ASHFALL CRATER
+
+Air operations
+
+* Build a power plant and vehicle depot. Recruit a Gunship (AH) for automatic ground attacks or a Transport (TH) to move one infantry squad. Gunships join automated recruitment. Transports are ordered manually.
+* Select a hovering TH within 8 map units of friendly infantry in the open. Choose Load nearest squad, right-click a destination, then Unload over clear ground after the helicopter stops. The squad keeps its health and population cost. Losing the transport also costs the squad aboard.
+* Build a SAM battery from the engineer Build menu or Strategy > Defences. Its radar detects aircraft within 46 map units. It engages aircraft only. AT squads now fire heat-seeking missiles at both ground vehicles and aircraft.
+* Each helicopter starts with two automatic flare bursts. Each burst diverts one missile. The six-second cooldown leaves a window for a second shot. Press R to return to HQ for repairs and fresh flares.
 
 Heavy tanks are roughly 57% larger in linear scale than light tanks. Look for eight wheels and a rear ramp on the IFV, and a truck cab and long tracked bed on mobile artillery.
 

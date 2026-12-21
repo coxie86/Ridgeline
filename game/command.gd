@@ -119,7 +119,7 @@ func _draw():
   var point=game.ground(game.mouse)
   if game.action==66:
    for ally in b.army:
-    if not ally.side and ally.tank and ally.hp<100:ring(ally.p,2.2,TEAM[0])
+    if not ally.side and not ally.air and ally.tank and ally.hp<100:ring(ally.p,2.2,TEAM[0])
   if game.action in [61,62]:
    ring(a.p,10,GOLD)
    ring(point,3.5 if game.action==61 else 3.2,TEAM[0] if a.p.distance_to(point)<=10 else TEAM[1])
@@ -143,7 +143,15 @@ func _draw():
    ring(u.target,.6,GOLD)
  for u in b.army:
   if game.fog and u.side and not u.seen:continue
-  var pos=game.screen(u.p,1)
+  var pos=game.screen(u.p,b.Air.HEIGHT if u.air else 1)
+  if u.air:
+   var age=b.clock-u.flare_time
+   if age<1.15:
+    for j in 7:
+     var delta=Vector2.from_angle(j*.91)*(age*4)
+     var pt=game.screen(u.flare_pos+delta,b.Air.HEIGHT-age*3)
+     draw_line(pos,pt,Color(1,.66,.33,.35*(1-age/1.15)),2)
+     draw_circle(pt,4,Color(1,.79,.37,1-age/1.15))
   var p=pos-Vector2(0,15)
   if b.inside(u) and b.walls[u.wall].get("contested",false):p.x+=19*(2*u.side-1)
   var selected=game.selected.has(u)
@@ -185,7 +193,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.29.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.30.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -222,7 +230,7 @@ func _draw():
   button(95,1182,723,151,"Cancel install")
   text(Vector2(824,746),"Offline until installation completes" if b.workshop_zone(single) else "Paused until friendly control returns",16,GREY)
  elif not game.selected.is_empty():
-  if game.selected.any(func(v):return v.k!="MED"):button(60,263,723,112,"Target",game.action==60)
+  if game.selected.any(func(v):return v.k not in ["MED","TH"]):button(60,263,723,112,"Target",game.action==60)
   button(4,384,723,102,"F  Auto")
   button(5,495,723,105,"R  Refit")
   if game.selected.all(func(v):return v.k!="MED"):button(65,609,723,100,"Hold",game.selected.all(func(v):return v.hold))
@@ -254,7 +262,13 @@ func _draw():
    elif not b.passable(ground):kind="Blocked"
    cue="%s   /   Elevation %+.1f"%[kind,b.ash.height(ground)]
  if vehicle:
-  if single.module=="":vehicle_modules(single,b)
+  if single.air:
+   if single.k=="TH":
+    button(36,720,723,220,"Load nearest squad" if single.cargo==null else "Unload "+single.cargo.k)
+    ring(single.p,8,GOLD)
+   var wait=maxi(0,ceili(single.flare_ready-b.clock))
+   text(Vector2(959,746),"Flares %d/2    "%single.flares+("Refit at HQ" if not single.flares else "%ds"%wait if wait else "Auto ready"),15,GOLD)
+  elif single.module=="":vehicle_modules(single,b)
  elif game.selected.size()==1 and game.selected[0].k=="RIF":
   button(68,1080,723,190,"Manual grenades" if b.reserve_grenades else "Auto grenades",b.reserve_grenades)
   text(Vector2(1276,746),"All rifles",14,GREY)
@@ -278,6 +292,7 @@ func _draw():
   var point=game.ground(game.mouse)
   var tint=GOLD if b.site_error(point,game.placing)=="" else TEAM[1]
   ring(point,3,tint)
+  if game.placing==15:ring(point,b.Air.RANGE,GOLD)
   if game.placing<10:
    if b.REACH[game.placing]:ring(point,b.REACH[game.placing],GOLD)
    if b.MIN_REACH[game.placing]:ring(point,b.MIN_REACH[game.placing],TEAM[1])
@@ -285,13 +300,13 @@ func _draw():
   section(panel_transform())
   draw_rect(Rect2(980,76,368,622),BG)
   text(Vector2(998,106),"ENGINEER   /   MP • MAT • EN",16,GOLD)
-  for i in 15:
+  for i in 16:
    if i==12:continue
-   var title=b.WORKS[i] if i<10 else b.supply.POSTS[i-10]
-   var cost=b.COST[i] if i<10 else b.supply.price(i-10)
+   var title=b.WORKS[10 if i==15 else i] if i<10 or i==15 else b.supply.POSTS[i-10]
+   var cost=b.COST[10 if i==15 else i] if i<10 or i==15 else b.supply.price(i-10)
    var price=b.supply.label(b.supply.split(cost))
    if i in [10,14] and b.supply.yards[0][i-10].paid:price="Ordered"
-   button(i+70 if i<10 else i+30,997,117+(i-1 if i>12 else i)*40,334,title+"    "+price)
+   button(35 if i==15 else i+70 if i<10 else i+30,997,117+(i-1 if i>12 else i)*38,334,title+"    "+price)
  elif game.facility>=0:
   ring(b.supply.yards[0][game.facility].p,4,GOLD)
   section(panel_transform())
@@ -334,6 +349,7 @@ func unit_stats(u,b):
  var reach="%d–%d"%[stats.get("minimum",0),stats.range]
  var reload=stats.reload*(.85 if u.tank and b.supply.unlocked[u.side].has(3) else 1.0)
  var weapon="Damage %.1f    Range %s    Reload %.2fs"%[stats.damage,reach,reload]
+ if u.k=="TH":weapon="Hover within 8 to load one squad"
  if u.k=="MED":weapon="Stabilise %ds    •    Treat on site 3s"%(2 if b.supply.unlocked[u.side].has(2) else 3)
  text(Vector2(21,788),people,14,WHITE)
  text(Vector2(145,788),"Kills  %d"%u.record.kills,14,GOLD)
@@ -441,7 +457,7 @@ func panel(e):
   for i in e.TYPES.size():
    var k=e.TYPES[i]
    if e.vehicle(k)!=vehicles:continue
-   var title=["Rifle","MG","Engineer","Light tank","Heavy tank","Sniper","Mortar","AT","Medic","IFV","Artillery","Heavy inf","Rocket truck"][i]
+   var title=["Rifle","MG","Engineer","Light tank","Heavy tank","Sniper","Mortar","AT","Medic","IFV","Artillery","Heavy inf","Rocket truck","Gunship","Transport"][i]
    var spec=e.cfg.units[k]
    button(20+i,995+(row%2)*171,294+floor(row/2.0)*60,165,"%s   %ds"%[title,spec.seconds])
    text(Vector2(1000+(row%2)*171,346+floor(row/2.0)*60),e.label(e.unit_cost(k))+"   •   %d pop"%spec.pop,13,GREY)
@@ -479,7 +495,7 @@ func tactical(b):
   if b.priorities.get(a.p,1)!=1:text(game.screen(a.p,3)+Vector2(28,-15),["LOW","","HIGH","CRIT","MAX"][b.priorities[a.p]],12,GOLD,true)
  for a in b.posts:
   if a.hp<=0 or (game.fog and a.side and (a.i==0 or not b.visible_at(a.p))):continue
-  var pt=game.screen(a.p,[.5,2.6,7,3.6,4.5,2.4,3,1,5,3][a.i])-Vector2(0,9)
+  var pt=game.screen(a.p,[.5,2.6,7,3.6,4.5,2.4,3,1,5,3,4][a.i])-Vector2(0,9)
   var hover=game.mouse.distance_to(pt)<25 or game.mouse.distance_to(game.screen(a.p))<24
   if hover and b.REACH[a.i]>0:
    ring(a.p,b.REACH[a.i],GOLD)
@@ -520,7 +536,7 @@ func tactical(b):
   var pos=b.flight_position(r,elapsed)
   var p=Vector2(pos.x,pos.z)
   var col=TEAM[r.side]
-  if not game.fog or b.visible_at(p):
+  if not game.fog or b.visible_at(p) or (r.get("aerial",false) and r.side==0):
    var xy=game.cam.unproject_position(pos)
    if r.k in ["AT","ART","MTR"]:
     var rad=game.cam_scale()
@@ -529,7 +545,7 @@ func tactical(b):
      var age=i*.020
      if age>elapsed:break
      var trail=b.flight_position(r,elapsed-age)
-     if game.fog and not b.visible_at(Vector2(trail.x,trail.z)):break
+     if game.fog and not (r.get("aerial",false) and r.side==0) and not b.visible_at(Vector2(trail.x,trail.z)):break
      var center=game.cam.unproject_position(trail)
      game.damage.cloud(self,center+Vector2(age*rad*.56,age*rad*.17*sin(i)),max(1.4,rad*(.16+age*.83)),Color(.92,.91,.89,(1-age*1.46)*(.83 if rocket else .34)),i)
     var tail=game.cam.unproject_position(b.flight_position(r,elapsed-.035))
@@ -545,7 +561,10 @@ func tactical(b):
    draw_rect(Rect2(pt-Vector2(42,14),Vector2(84,20)),BG)
    text(pt,("RKT" if r.rocket else r.k)+" %.1fs"%(r.end-b.clock),13,col,true)
  for hit in game.effects:
-  if hit.size()>2 and hit[2]:artillery_blast(hit[0],b.clock-hit[1])
+  if hit.size()>3 and hit[3]:
+   var age=b.clock-hit[1]
+   if age<.6:game.damage.puff(self,game.screen(hit[0],b.Air.HEIGHT),maxf(6,game.cam_scale())*(1+age*3),Color(1,.55,.16,1-age/.6))
+  elif hit.size()>2 and hit[2]:artillery_blast(hit[0],b.clock-hit[1])
   else:burst(hit[0],b.clock-hit[1])
 
 # Ballistic soil jets and chips use simulation time, including during pause.
@@ -790,7 +809,8 @@ func strategic(b):
   var problem=b.site_error(map_point(game.mouse),game.placing)
   var color=TEAM[1] if problem!="" else GOLD
   draw_circle(game.mouse,10,color,false,2,true)
-  if game.placing<b.WORKS.size() and b.REACH[game.placing]>0:map_ring(game.mouse,b.REACH[game.placing],Color(color,.65))
+  if game.placing==15:map_ring(game.mouse,b.Air.RANGE,Color(color,.65))
+  if game.placing<10 and b.REACH[game.placing]>0:map_ring(game.mouse,b.REACH[game.placing],Color(color,.65))
   if game.placing<10 and b.MIN_REACH[game.placing]:map_ring(game.mouse,b.MIN_REACH[game.placing],TEAM[1])
   if problem!="":text(game.mouse+Vector2(14,-10),problem,13,TEAM[1])
  if game.strategy==10:panel(e)
@@ -801,7 +821,7 @@ func strategic(b):
   text(Vector2(1000,111),"FIELD CONSTRUCTION",19)
   text(Vector2(1000,143),"Costs in manpower / materiel / energy",15,GREY)
   for i in b.WORKS.size():
-   button(70+i,1000,163+i*44,328,b.WORKS[i]+"     •     "+e.label(e.split(b.COST[i])),game.placing==i)
+   button(35 if i==10 else 70+i,1000,163+i*40,328,b.WORKS[i]+"     •     "+e.label(e.split(b.COST[i])),game.placing==(15 if i==10 else i))
   text(Vector2(1000,627),"Engineers on Auto handle construction.",15,GREY)
   text(Vector2(1000,655),"Right click cancels placement.",15,GOLD)
  section(strip(true))
@@ -878,7 +898,7 @@ func draw_territory(b):
  draw_rect(Rect2(943-912*totals[1],87,912*totals[1],12),TEAM[1])
 
 func badge(p,a,hover,b):
- var title=["MIN","HMG","OBS","POD","BAT","BNK","MED","TRN","RAD","PDS"][a.i]
+ var title=["MIN","HMG","OBS","POD","BAT","BNK","MED","TRN","RAD","PDS","SAM"][a.i]
  if hover:
   title=b.WORKS[a.i]
   if a.i==2:title="Sniper tower"

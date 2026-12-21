@@ -1,0 +1,103 @@
+extends SceneTree
+func _initialize():
+ run.call_deferred()
+func run():
+ var scene=load("res://valley.gd")
+ scene.crater=false
+ scene.size_choice=0
+ var g=scene.new()
+ root.add_child(g)
+ g.set_process(false)
+ g.fog=false
+ g.explore=false
+ g.paused=false
+ var b=g.sim
+ g.audio.silent=true
+ var e=b.supply
+ e.stock[0]=Vector3.ONE*5000
+ e.auto_train=[false,false]
+ e.auto_build=[false,false]
+ for i in [0,3,4]:
+  e.build(0,i)
+  e.yards[0][i].progress=1
+ g.strategy=10
+ g.command(85)
+ assert(e.unlocked[0].has(0))
+ g.command(33)
+ g.command(34)
+ assert(e.queues[0][0].k=="AH" and e.queues[0][1].k=="TH")
+ g.command(50)
+ g.command(35)
+ assert(g.placing==15)
+ g.strategy=0
+ var engineer=b.spawn(0,1,"ENG",0)
+ g.selected=[engineer]
+ g.command(90)
+ g.command(35)
+ assert(g.action==90 and g.placing==15)
+ var point=Vector2(-97,0)
+ assert(b.engineer_place(engineer,point,15).begins_with("Queued"))
+ var sam=b.posts.back()
+ assert(sam.i==10 and sam.worker==engineer.id)
+ engineer.p=point
+ b.work_post(engineer,7)
+ var transport=b.spawn(0,1,"TH",4)
+ var squad=b.spawn(0,1,"RIF",0)
+ transport.p=point+Vector2(0,12)
+ squad.p=transport.p
+ var used=e.pop(0)
+ g.selected=[transport]
+ g.sync()
+ g.command(36)
+ assert(transport.cargo==squad and not b.army.has(squad) and e.pop(0)==used)
+ g.sync()
+ b.order([transport],Vector2(70,40))
+ for i in 150:b.think(transport,.1)
+ g.command(36)
+ assert(transport.cargo==null and squad.p.distance_to(transport.p)<6 and e.pop(0)==used)
+ var gunship=b.spawn(1,1,"AH",4)
+ gunship.p=point+Vector2(36,0)
+ b.spot()
+ assert(gunship.seen)
+ b.fixed_step(.1)
+ assert(b.rounds.size()==1 and b.rounds.back().lock==gunship)
+ b.clock+=1
+ b.resolve()
+ assert(gunship.hp==100 and gunship.flares==1)
+ var at=b.spawn(0,1,"AT",3)
+ at.p=gunship.p-Vector2(13,0)
+ at.cd=0
+ g.sync()
+ b.think(at,.1)
+ assert(b.rounds.back().lock==gunship)
+ b.clock+=1
+ b.resolve()
+ assert(gunship.hp<100 and gunship.flares==1)
+ b.clock+=6
+ b.fire(at,gunship)
+ b.clock+=1
+ b.resolve()
+ assert(gunship.flares==0)
+ gunship.p=b.bases[1].p
+ b.think(gunship,.1)
+ assert(gunship.flares==2)
+ var tank=b.spawn(1,1,"LT",4)
+ tank.p=at.p+Vector2(19,0)
+ b.fire(at,tank)
+ tank.p.y+=5
+ b.clock+=1
+ b.resolve()
+ assert(tank.hp<100)
+ gunship.p=transport.p+Vector2(15,0)
+ gunship.cd=0
+ b.spot()
+ b.think(gunship,.1)
+ assert(b.rounds.size()==1 and b.rounds.back().p==squad.p)
+ b.clock+=1
+ b.resolve()
+ assert(squad.hp<100 and transport.hp==100)
+ g.sync()
+ for i in 90:b.step(.05)
+ g.sync()
+ print("PASS aviation and SAM controls, cargo, flares, targeting and ground tracking")
+ quit()

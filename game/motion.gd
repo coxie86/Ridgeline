@@ -89,7 +89,7 @@ func prepare_feet(game):
  cells.clear()
  chassis.clear()
  for u in game.sim.army:
-  if u.hp<=0 or (game.fog and u.side and not u.seen):continue
+  if u.air or u.hp<=0 or (game.fog and u.side and not u.seen):continue
   if u.tank:
    chassis.append([u.p,u.dir,2.05 if u.k=="HT" else 1.52])
    continue
@@ -169,6 +169,14 @@ func pose(game,u,a):
  var heading=u.dir.angle()
  a.set_meta("posed",true)
  a.position=Vector3(u.p.x,game.ground_level(u.p),u.p.y)
+ if u.air:
+  a.position.y+=game.sim.Air.HEIGHT+.12*sin(game.sim.clock*3+u.id)
+  a.rotation.y=-heading
+  a.rotation.z=-.09 if u.moving else 0.0
+  a.get_node("Rotor").rotation.y=game.sim.clock*24
+  a.get_node("Tail").rotation=Vector3(PI/2,0,game.sim.clock*38)
+  if a.visible:contact(game,u.p,u.dir,5.4,2.7)
+  return
  if u.tank:
   if fresh or u.k in ["LT","HT"]:a.rotation.y=-heading
   elif travel.length_squared()>.00001 or u.k=="RKT":

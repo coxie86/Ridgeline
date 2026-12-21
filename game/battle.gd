@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Air=preload("res://aviation.gd")
 signal shot(a,b,gun,source)
 signal bunker(pos,side)
 signal hospital(p)
@@ -139,6 +140,10 @@ func spawn(s,i,k,slot):
  u.merge({"repair":0,"silent":false,"pursuit":0,"hold":false,"rescue":null,"path":[],"route_to":null,"mark":null,"casualties":0,"focus":null,"pack":0.0,"deployed":false})
  if not u.tank and k!="SNP" and supply.unlocked[s].has(1):u.sight+=4
  u.merge({"module":"","elapsed":0.0,"shield":false,"rail":false,"charge":0.0,"absorbed":-100.0})
+ u.air=k in ["AH","TH"]
+ if u.air:
+  u.merge({"flares":Air.CAPACITY,"flare_ready":0.0,"flare_time":-10.0,"flare_pos":p,"cargo":null})
+  u.sight=27
  army.append(u)
  enlist(u)
  return u
@@ -215,7 +220,7 @@ func workshop_zone(u):
  return nearest!=null and nearest.owner==u.side and not nearest.busy
 
 func install(u,key):
- if not MODULES.has(key) or not u.tank or u.hp<=0 or not army.has(u):return "Select a live vehicle"
+ if not MODULES.has(key) or u.air or not u.tank or u.hp<=0 or not army.has(u):return "Select a live vehicle"
  if key=="rail" and u.k!="HT":return "Heavy tanks only"
  if u.module!="":return "Installation in progress"
  if u[key]:return "Already installed"
@@ -492,6 +497,9 @@ func fire(u,t,secondary=false):
   return
  if gun in ["MTR","AT","ART"]:
   var scatter=Vector2.ZERO
+  if gun=="AT" and t.get("tank",false):
+   launch(u,t.p,gun,power,0,t)
+   return
   if gun=="AT":scatter=Vector2.from_angle(clock*13)*pow(u.p.distance_to(t.p)/19,2)*2.8
   if gun=="MTR" and bonus==0 and u.has("id"):scatter=Vector2.from_angle(clock*7)*.75
   launch(u,t.p+scatter*[1.0,.55,.22][bonus],gun,power)
@@ -530,6 +538,9 @@ func fire(u,t,secondary=false):
   t.morale=max(0,t.morale-dmg*.24*(0.5 if t.covered else 1.0))
 
 func think(u,dt):
+ if u.air:
+  Air.update(self,u,dt)
+  return
  if u.tank and service(u,dt):return
  if not u.moving:u.pace=0.0
  u.pack=max(0,u.pack-dt)
@@ -633,12 +644,12 @@ func think(u,dt):
  var grenade=null
  var closest=INF
  for v in army:
-  if v.side==s or v.hp<=0:continue
+  if v.side==s or v.hp<=0 or (v.air and u.k!="AT"):continue
   var r=u.p.distance_to(v.p)
   if not v.seen:continue
   closest=min(closest,r)
   if r>u.stats.range:continue
-  if u.k not in ["MTR","ART","RKT"] and blocked(u.p,v.p):continue
+  if not v.air and u.k not in ["MTR","ART","RKT"] and blocked(u.p,v.p):continue
   if u.k=="MG" and u.mark!=null and u.dir.dot(u.p.direction_to(v.p))<cos(.65):continue
   if u.k=="SNP" and (v.tank or u.silent):continue
   if u.k=="AT" and not v.tank and r<=9 and (soft==null or r<u.p.distance_to(soft.p)):soft=v
@@ -659,7 +670,7 @@ func think(u,dt):
    enemy=v
  if u.k not in ["MED","SNP"]:
   for a in posts:
-   if a.side==s or a.hp<=0 or not a.seen or a.progress<1 or a.i not in [1,2,3,4]:continue
+   if a.side==s or a.hp<=0 or not a.seen or a.progress<1 or a.i not in [1,2,3,4,10]:continue
    if not in_range(u,a.p):continue
    if u.k not in ["MTR","ART","RKT"] and blocked(u.p,a.p):continue
    if u.k=="MG" and u.mark!=null and u.dir.dot(u.p.direction_to(a.p))<cos(.65):continue
@@ -889,7 +900,7 @@ func exit_position(u,exit):
  for i in 48:
   var p=exit+Vector2.from_angle(i*2.4)*sqrt(i)*2.1
   if abs(p.x)>226 or abs(p.y)>254 or not passable(p):continue
-  if not army.any(func(v):return v.id!=u.id and v.hp>0 and p.distance_to(v.p)<clearance(u,v)):return p
+  if not army.any(func(v):return not v.air and v.id!=u.id and v.hp>0 and p.distance_to(v.p)<clearance(u,v)):return p
  return exit
 
 func yield_space(u,v,step_vec):
@@ -904,7 +915,7 @@ func yield_space(u,v,step_vec):
   if not passable(p) or abs(p.x)>228 or abs(p.y)>256:continue
   var ok=true
   for other in army:
-   if other.id==v.id or other.id==u.id or other.hp<=0:continue
+   if other.air or other.id==v.id or other.id==u.id or other.hp<=0:continue
    if p.distance_to(other.p)<minf(clearance(v,other),v.p.distance_to(other.p)):
     ok=false
     break
@@ -921,7 +932,7 @@ func resolve_motion(u,start):
  var step_vec=u.p-start
  var proposed=u.p
  for v in army:
-  if v.id==u.id or v.hp<=0:continue
+  if v.air or v.id==u.id or v.hp<=0:continue
   var radius=clearance(u,v)
   if start.distance_squared_to(v.p)>36:continue
   if u.wall>=0 and u.wall==v.wall and enterable(walls[u.wall]):continue
@@ -945,7 +956,7 @@ func resolve_motion(u,start):
    if not passable(slide,u.tank):continue
    var free=true
    for other in army:
-    if other.id==u.id or other.hp<=0:continue
+    if other.air or other.id==u.id or other.hp<=0:continue
     var limit=(2.35 if u.tank else 1.32)+(2.35 if other.tank else 1.32)
     if slide.distance_squared_to(other.p)<minf(limit*limit,start.distance_squared_to(other.p)):
      free=false
@@ -974,6 +985,7 @@ func step(dt):
    for site in points:
     if site.owner!=side or site.busy or posts.any(func(a):return a.side==side and a.hp>0 and a.p.distance_to(site.p)<11):continue
     var type=[1,2,3,0,4,7,8,9][(points.find(site)+side*3+int(clock/90))%8]
+    if army.any(func(v):return v.air and v.side!=side) and not posts.any(func(a):return a.i==10 and a.side==side and a.hp>0):type=10
     construct(site.p+Vector2((side*2-1)*8,4),side,type)
     break
   for a in army:
@@ -991,7 +1003,7 @@ func step(dt):
   var before=u.p
   var stationary=u.still
   think(u,dt)
-  if before!=u.p:
+  if before!=u.p and not u.air:
    resolve_motion(u,before)
    if not u.moving:u.still=stationary+dt
   if victor>=0:return
@@ -1024,7 +1036,8 @@ func has_armour(u):
 
 func enlist(u):
  var role="Assault"
- if u.k=="AT" and has_armour(u):role="Armour"
+ if u.air:role="Aviation"
+ elif u.k=="AT" and has_armour(u):role="Armour"
  elif u.k in ["MG","MTR","RKT","ART","AT"]:role="Heavy weapons"
  elif u.tank or u.k=="AT":role="Armour"
  elif u.k in ["ENG","MED"]:role="Support"
@@ -1078,11 +1091,11 @@ func visible_at(p,s=0,limit=100):
 func spot():
  visibility_due=clock+.15
  for a in posts:
-  if a.i in [1,2,3,4]:a.seen=a.hp>0 and visible_at(a.p,1-a.side)
+  if a.i in [1,2,3,4,10]:a.seen=a.hp>0 and visible_at(a.p,1-a.side)
  for u in army:
   var limit=100
   if u.k=="SNP":limit=14 if clock<u.reveal else 7
-  u.seen=visible_at(u.p,1-u.side,limit)
+  u.seen=visible_at(u.p,1-u.side,limit) or (u.air and posts.any(func(a):return a.i==10 and a.hp>0 and a.progress>=1 and a.side!=u.side and a.p.distance_to(u.p)<=Air.RANGE))
 
 # Flight is evaluated in world space. Only launch, landing and collision
 # sample the ground. Time is in simulation seconds, including at fast speed.
@@ -1098,12 +1111,19 @@ var muzzle_provider=Callable()
 
 # Pivot height and bore length are shared with the model builder.
 const BORES={"MTR":Vector2(.14,1.32),"ART":Vector2(1.88,4.86),"RKT":Vector2(2.18,1.8),"Battery":Vector2(2,4.8),"Pod":Vector2(2.22,1.12)}
-func launch(u,p,k,power,tube=0):
+func launch(u,p,k,power,tube=0,lock=null):
  var mine=k=="FRAG" and u.get("i",-1)==0
  var dist=u.p.distance_to(p)
  var muzzle={"AT":2.45 if u.has("i") else 1.02,"ART":2.78 if u.get("k","")=="RKT" else 4.15 if u.has("i") else 1.88,"MTR":1.0,"FRAG":0 if mine else 1.0,"SMOKE":1.0}[k]
  var origin=Vector3(u.p.x,surface(u.p)+muzzle,u.p.y)
  var impact=Vector3(p.x,surface(p)+(.65 if k=="AT" else .06),p.y)
+ if u.get("air",false):
+  var pod=u.p+u.dir*.9+u.dir.orthogonal()*1.23
+  origin=Vector3(pod.x,surface(u.p)+Air.HEIGHT-.22,pod.y)
+ if u.get("i",-1)==10:
+  var tube_end=u.p+u.p.direction_to(p)*1.17+u.p.direction_to(p).orthogonal()*.76
+  origin=Vector3(tube_end.x,surface(u.p)+3.23,tube_end.y)
+ if lock!=null and lock.air:impact.y=surface(p)+Air.HEIGHT
  # Scaled gravity. Mortars take a steeper arc than guns at equal range.
  var lift=max(1.0,dist*.23)
  if k=="ART":lift=max(3.0,dist*.22)
@@ -1135,7 +1155,10 @@ func launch(u,p,k,power,tube=0):
  var r={"source":u.get("record"),"rocket":k=="AT" or u.get("k","")=="RKT","start":u.p,"p":p,"k":k,"side":u.side,"power":power,"time":clock,
   "origin":origin,"impact":impact,"flight":duration,"lift":lift,
   "radius":{"ART":3.8 if u.get("k","")=="RKT" else 5.5,"AT":2.6,"MTR":4.2,"FRAG":3.5,"SMOKE":0}[k]}
- if ash and not mine:
+ if lock!=null:
+  r.lock=lock
+  r.aerial=lock.air
+ if ash and not mine and not r.get("aerial",false):
   # Truncate the same parabola at first terrain contact, preserving velocity.
   var steps=ceili(dist*4)
   for j in range(1,steps):
@@ -1151,6 +1174,7 @@ func launch(u,p,k,power,tube=0):
     else:t=mid
    r.impact=flight_position(r,duration*t)
    r.p=Vector2(r.impact.x,r.impact.z)
+   r.erase("lock")
    r.flight*=t
    r.lift*=t*t
    break
@@ -1174,8 +1198,16 @@ func evade(u,dt):
 func resolve():
  while smoke.size()>0 and smoke[0].until<=clock:smoke.pop_front()
  for r in rounds.duplicate():
+  if r.has("lock"):Air.guide(self,r)
   if clock<r.end:continue
   rounds.erase(r)
+  if r.get("aerial",false):
+   if r.has("lock"):
+    var victim=r.lock
+    hit_unit(victim,r.power*supply.damage_scale(victim),r.source)
+    victim.incoming=2
+   shot.emit(r.p,r.p,"wreck",r)
+   continue
   if r.k=="SMOKE":
    smoke.append({"p":r.p,"until":clock+7})
    visibility_due=0
@@ -1189,7 +1221,7 @@ func resolve():
    if w.p.distance_to(r.p)<r.radius:w.hp-=r.power*1.7
   shot.emit(r.p,r.p,"wreck",r)
   for v in army:
-   if v.side==r.side:continue
+   if v.air or v.side==r.side:continue
    var d=r.p.distance_to(v.p)
    if d>r.radius:continue
    var f=1.0-.65*d/r.radius
@@ -1340,10 +1372,10 @@ func medical_step(dt):
    continue
   if w.helper and not army.any(func(a):return a.id==w.helper and a.hp>0 and not a.hold and not a.retreat):w.helper=0
 
-const WORKS=["Mine","Heavy MG","Tower","Missile pod","Battery","Bunker","Field hospital","Trench","Sensor mast","Point defence"]
-const COST=[45,220,150,320,480,200,250,95,180,350]
-const MIN_REACH=[0,0,0,6,20,0,0,0,0,0]
-const REACH=[3,24,42,48,112,0,0,0,35,14]
+const WORKS=["Mine","Heavy MG","Tower","Missile pod","Battery","Bunker","Field hospital","Trench","Sensor mast","Point defence","SAM battery"]
+const COST=[45,220,150,320,480,200,250,95,180,350,390]
+const MIN_REACH=[0,0,0,6,20,0,0,0,0,0,0]
+const REACH=[3,24,42,48,112,0,0,0,35,14,Air.RANGE]
 var posts=[]
 var scars=[]
 var priorities={}
@@ -1368,7 +1400,7 @@ func engineer_place(u,p,code):
   if site.worker==u.id:site.worker=-1
  for a in posts:
   if a.worker==u.id:a.worker=0
- if code<10:posts.back().worker=u.id
+ if code<10 or code==15:posts.back().worker=u.id
  else:
   for yard in supply.yards[0]:
    if yard.paid and yard.p==p:yard.worker=u.id
@@ -1406,6 +1438,20 @@ func fixed_step(dt):
   if a.i in [2,5,6,7,8]:continue
   a.cd-=dt
   if a.cd>0:continue
+  if a.i==10:
+   var nearest=null
+   var limit=Air.RANGE
+   for v in army:
+    if not v.air or v.hp<=0 or v.side==a.side:continue
+    var dist=a.p.distance_to(v.p)
+    if dist<=limit:
+     nearest=v
+     limit=dist
+   if nearest!=null:
+    a.heading=-a.p.angle_to_point(nearest.p)
+    launch(a,nearest.p,"AT",56,0,nearest)
+    a.cd=3.4
+   continue
   if a.i==9:
    for r in rounds:
     if r.side==a.side or clock<r.time or not r.rocket:continue
@@ -1421,7 +1467,7 @@ func fixed_step(dt):
   a.seen=visible_at(a.p,1-a.side)
   var targets=[]
   for v in army:
-   if v.side==a.side or v.hp<=0:continue
+   if v.air or v.side==a.side or v.hp<=0:continue
    var r=a.p.distance_to(v.p)
    if r<MIN_REACH[a.i] or r>REACH[a.i] or (a.i!=0 and not v.seen):continue
    if a.i in [1,3] and blocked(a.p,v.p):continue
@@ -1463,7 +1509,7 @@ func focus_fire(group,enemy):
  if enemy==null or not enemy.seen or enemy.hp<=0 or enemy.side!=1:return "Choose a spotted enemy"
  var count=0
  for u in group:
-  if u.module!="" or u.k=="MED" or (u.k=="SNP" and (enemy.tank or enemy.has("i"))):continue
+  if (enemy.get("air",false) and u.k!="AT") or u.module!="" or u.k in ["MED","TH"] or (u.k=="SNP" and (enemy.tank or enemy.has("i"))):continue
   order([u],enemy.p)
   u.silent=false
   u.pursuit=enemy.id
@@ -1512,7 +1558,7 @@ func ability(u,action,p):
  if action==66 and u.k=="ENG":
   var best=null
   for v in army:
-   if v.tank and v.hp>0 and v.hp<100 and v.side==u.side and v.p.distance_to(p)<3:
+   if v.tank and not v.air and v.hp>0 and v.hp<100 and v.side==u.side and v.p.distance_to(p)<3:
     if best==null or v.p.distance_to(p)<best.p.distance_to(p):best=v
   if best==null:return "Choose a damaged friendly vehicle"
   order([u],best.p)
@@ -1540,7 +1586,7 @@ func site_error(p,code):
   for yard in supply.yards[s]:
    if s==0 and yard.index==code-10 and code not in [11,13]:continue
    if yard.paid and yard.p.distance_to(p)<radius+3:return "Too close to another building"
- if code>=10:
+ if code>=10 and code!=15:
   var yard=supply.yards[0][code-10]
   if code not in [11,13] and yard.progress>0:return "Construction already started"
   if not passable(p+Vector2(4 if code==13 else 2,0)):return "Keep the deployment exit clear"
@@ -1549,6 +1595,7 @@ func site_error(p,code):
 func place(p,code):
  var error=site_error(p,code)
  if error!="":return error
+ if code==15:return construct(p,0,10)
  if code<10:return construct(p,0,code)
  var index=code-10
  if index in [1,3]:return supply.add_site(0,index,p)

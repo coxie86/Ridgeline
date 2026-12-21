@@ -265,7 +265,7 @@ func blast_visible(p,source):
 func trace(a,b,gun,source=null):
  if gun=="wreck":
   if not blast_visible(a,source):return
-  effects.append([a,sim.clock,source!=null and source.get("k","")=="ART"])
+  effects.append([a,sim.clock,source!=null and source.get("k","")=="ART",source.get("aerial",false) if source!=null else false])
   audio.play("wreck",focus.distance_to(world(a)))
   return
  audio.play("HT" if gun=="RAIL" else gun,focus.distance_to(world(a)))
@@ -548,16 +548,19 @@ func command(i):
     placing=-1
     message("Right-click the map to redirect this platoon")
   return
- if not strategy and construction and (i in [40,41,42,43,44] or (i>=70 and i<80)):
-  placing=i-30 if i<70 else i-70
+ if i==36 and selected.size()==1:
+  message(sim.Air.cargo_action(sim,selected[0]))
+  return
+ if not strategy and construction and (i in [40,41,42,43,44,35] or (i>=70 and i<80)):
+  placing=15 if i==35 else i-30 if i<70 else i-70
   caster=selected[0]
   construction=false
   action=90
   message("Click terrain to build   /   Right click cancels")
   return
- if i>=70 and i<70+sim.WORKS.size():
-  placing=i-70
-  message("Place "+sim.WORKS[placing]+" on the map")
+ if (i>=70 and i<80) or i==35:
+  placing=15 if i==35 else i-70
+  message("Place "+sim.WORKS[10 if placing==15 else placing]+" on the map")
   return
  if i==69:
   var release=sim.deployment_action(selected)=="Undeploy"
@@ -663,10 +666,10 @@ func enemy_at(pos):
  var radius=21
  for v in sim.army+sim.posts:
   if not v.side or not v.seen or v.hp<=0:continue
-  if v.has("i") and (v.i not in [1,2,3,4] or v.progress<1):continue
-  var at_pos=screen(v.p,1)
+  if v.has("i") and (v.i not in [1,2,3,4,10] or v.progress<1):continue
+  var at_pos=screen(v.p,sim.Air.HEIGHT if v.get("air",false) else 1)
   var distance=min(pos.distance_to(at_pos),pos.distance_to(at_pos-Vector2(0,15)))
-  if v.has("i"):distance=min(distance,pos.distance_to(screen(v.p,[.5,2.6,7,3.6,4.5][v.i])-Vector2(0,9)))
+  if v.has("i"):distance=min(distance,pos.distance_to(screen(v.p,[.5,2.6,7,3.6,4.5,0,0,0,0,0,4][v.i])-Vector2(0,9)))
   if distance<radius:
    radius=distance
    best=v
@@ -832,8 +835,8 @@ func _input(e):
     var point=ground(mouse)
     var near=22
     for v in sim.army:
-     if v.side or not v.tank or v.hp>=100:continue
-     var dist=(screen(v.p,1)-Vector2(0,15)).distance_to(mouse)
+     if v.side or v.air or not v.tank or v.hp>=100:continue
+     var dist=(screen(v.p,sim.Air.HEIGHT if v.get("air",false) else 1)-Vector2(0,15)).distance_to(mouse)
      if dist<near:
       point=v.p
       near=dist
@@ -850,7 +853,7 @@ func _input(e):
   var best=24.0
   for u in sim.army:
    if u.side:continue
-   var pp=screen(u.p,1)
+   var pp=screen(u.p,sim.Air.HEIGHT if u.air else 1)
    if rect.size.length()>6:
     if rect.has_point(pp):choice.append(u)
    else:
