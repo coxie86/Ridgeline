@@ -14,6 +14,8 @@ var hud=preload("res://command.gd").new()
 var focus=Vector3.ZERO
 var yaw=.33
 var pitch=.86
+const MAX_ZOOM=180.0
+var menu_open=false
 var paused=true
 var rate=1
 var selected=[]
@@ -175,6 +177,12 @@ func details():
    if prototypes.get(key)==node:prototypes.erase(key)
    visible_remains.remove_at(i)
    node.queue_free()
+ # Sink retiring models through the terrain without transparent materials.
+ if not sim.remains.is_empty() and sim.clock-sim.remains.front().time>sim.REMAINS_AGE-6:
+  for node in visible_remains:
+   var event=sim.remains[node.get_meta("serial")-cleaned]
+   var left=sim.REMAINS_AGE-(sim.clock-event.time)
+   if left<6:node.position.y=node.get_meta("surface")-smoothstep(0,6,6-left)*(3.5 if event.kind!="" else .65)
  record_count=maxi(record_count,cleaned)
  while record_count<sim.retired+sim.remains.size():
   var event=sim.remains[record_count-sim.retired]
@@ -202,6 +210,7 @@ func details():
   var direction=Vector2.from_angle(event.angle)
   n.position=Vector3(p.x,ground_level(p)+.035,p.y)
   n.rotation=Vector3(0,-event.angle,atan((ground_level(p+direction*.6)-ground_level(p-direction*.6))/1.2))
+  n.set_meta("surface",n.position.y)
   n.set_meta("serial",event.serial)
   n.set_meta("prototype",key)
   visible_remains.append(n)
@@ -367,13 +376,16 @@ func _ready():
  layer.add_child(hud)
  hud.game=self
  reset_camera()
+ focus=world(sim.bases[0].p)+Vector3(20,0,0)
+ cam.size=68
+ aim()
  sync()
 func reset_camera():
  stop_camera()
  focus=Vector3.ZERO
  pitch=.86
  yaw=.33
- cam.size=552
+ cam.size=MAX_ZOOM
  aim()
 # Camera deltas are horizontal vectors, never terrain sample positions.
 func pan(delta):
@@ -533,7 +545,24 @@ func message(t):
  expiry=age+3
 func choose(i):
  selected=sim.army.filter(func(u):return u.side==0 and (i==3 or u.lane==i))
+func toggle_menu():
+ menu_open=not menu_open
+ stop_camera()
+ dragging=false
+ hud.buttons.clear()
+ hud.queue_redraw()
+
 func command(i):
+ if menu_open:
+  match i:
+   -1:toggle_menu()
+   -2:get_tree().change_scene_to_file("res://Valley.tscn")
+   -3:get_tree().change_scene_to_file("res://Setup.tscn")
+   -4:get_tree().quit()
+  return
+ if i==-1:
+  toggle_menu()
+  return
  var econ=sim.supply
  if i>=10 and sim.victor>=0:return
  action=-1
@@ -821,6 +850,15 @@ func _exit_tree():
  pointers.show("")
 
 func _input(e):
+ if menu_open:
+  if e is InputEventMouse:mouse=e.position
+  if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_ESCAPE:toggle_menu()
+  if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
+   for id in hud.buttons:
+    if hud.buttons[id].has_point(mouse):
+     command(id)
+     return
+  return
  if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_F11,KEY_M]:
   var index=0 if e.keycode==KEY_F11 else 5
   var result=Pref.toggle(get_window(),index)
@@ -967,11 +1005,15 @@ func _input(e):
   message("Attack move  /  %d squads"%selected.size())
  elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP]:
   var point=plane_point(mouse)
-  cam.size=clampf(cam.size*(.84 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.19),13,660)
+  cam.size=clampf(cam.size*(.84 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.19),13,MAX_ZOOM)
   pan(point-plane_point(mouse))
 func axis(a,b):
  return float(camera_keys.has(a))-float(camera_keys.has(b))
 func _process(dt):
+ if menu_open:
+  pointers.show("")
+  hud.queue_redraw()
+  return
  age+=dt
  if action>=0 and not selected.has(caster):action=-1
  if not strategy:

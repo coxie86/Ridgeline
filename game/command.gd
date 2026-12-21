@@ -192,7 +192,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.38.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.39.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -201,9 +201,8 @@ func _draw():
   bar(Vector2(x,42),180,fraction,TEAM[s],5)
  text(Vector2(680,27),"%02d : %02d"%[int(b.clock/60),int(b.clock)%60],18,WHITE,true)
  text(Vector2(680,49),"ANNIHILATION   /   DESTROY HQ" if b.annihilation else "%d VP  /  DESTROY HQ"%int(b.cfg.victory_points),12,GREY,true)
- button(8,1080,17,84,"Overview")
- button(7,1172,17,53,"%d×"%game.rate)
- button(6,1233,17,107,"Start" if b.clock==0 else ("Resume" if game.paused else "Pause"),game.paused)
+ button(-1,1233,17,107,"Menu")
+ if game.rate!=1:text(Vector2(1172,40),"%d×"%game.rate,15,GOLD)
  if Pref.values[4]:text(Vector2(986,40),"%d FPS"%Engine.get_frames_per_second(),14,GOLD)
  section(strip(true))
  draw_rect(Rect2(0,706,1360,94),BG)
@@ -336,6 +335,20 @@ func _draw():
   var msg=game.notice if game.age<game.expiry or game.action>=0 else ("SPACE   /   Start match    •    Squads advance automatically" if b.clock==0 else "PAUSED   /   Give orders, then press Space")
   draw_rect(Rect2(450,652,460,35),BG)
   text(Vector2(680,675),msg,14,GOLD,true)
+
+ if game.menu_open:
+  buttons.clear()
+  draw_rect(Rect2(0,0,1360,800),Color(0.02,.05,.07,.64))
+  section(anchored(Vector2(680,400),Pref.values[3]*.01))
+  draw_rect(Rect2(500,248,360,304),BG)
+  draw_rect(Rect2(500,248,360,3),GOLD)
+  text(Vector2(680,293),"MATCH MENU",22,WHITE,true)
+  button(-1,530,316,300,"Back to battle",true)
+  button(-2,530,366,300,"Restart game")
+  button(-3,530,411,300,"End game")
+  button(-4,530,456,300,"Exit game")
+  text(Vector2(680,528),"Esc   /   Close menu",13,GREY,true)
+  section()
 
 func unit_stats(u,b):
  var stats=u.stats

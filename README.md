@@ -16,7 +16,16 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.38.0
+## Field guide for v0.39.0
+
+### Battle controls
+
+Menu pauses the match. Back to battle or Esc restores the previous pause state.
+Restart game resets the battle with the same setup. End game returns to match setup.
+Exit game closes Ridgeline. Space starts or pauses play. Tab changes speed.
+The camera opens over friendly HQ. Home centres the battlefield. Press B to see the full strategy map.
+
+The tactical zoom limit is now 180, down from 660. Bodies and wrecks retire after five match minutes or when the combined count exceeds 160. Wounded troops are unaffected.
 
 ### Strike support
 
@@ -105,7 +114,7 @@ Press **B** and choose [Reinforcements](screenshots/Reserves-0.28.png). Choose a
 
 Choose **New match** to open setup or **Options** to save display mode, FPS limit, VSync, UI scale, FPS counter and sound. Right-click with a green arrow to move, a yellow building to garrison or a red crosshair to attack.
 
-Retreating squads replenish within 13 units of HQ. New recruits look for an open exit. Bodies and wrecks last up to 15 match minutes with a combined limit of 320. [View an artillery impact and railgun trail](screenshots/Impact-0.26.png)
+Retreating squads replenish within 13 units of HQ. New recruits look for an open exit. Bodies and wrecks last up to 5 match minutes with a combined limit of 160. [View an artillery impact and railgun trail](screenshots/Impact-0.26.png)
 
 Build multiple barracks and vehicle depots with the same buttons. Each has its own queue. Select a friendly medic to reveal casualty icons. Mortars must finish setup before firing. [View the firing line](screenshots/Battery-0.25.png)
 

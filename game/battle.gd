@@ -4,8 +4,8 @@ const Air=preload("res://aviation.gd")
 signal shot(a,b,gun,source)
 signal bunker(pos,side)
 signal hospital(p)
-const REMAINS_LIMIT=320
-const REMAINS_AGE=900.0
+const REMAINS_LIMIT=160
+const REMAINS_AGE=300.0
 var retired=0
 var remains=[]
 func trim_remains():

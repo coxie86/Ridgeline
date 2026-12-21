@@ -39,12 +39,12 @@ func run():
  g.sync()
  assert(g.undiscovered.size()==1)
  a.p=Vector2(105,21)
- b.clock+=600
+ b.clock+=240
  b.spot()
  g.sync()
  assert(g.undiscovered.is_empty() and g.visible_remains.size()==4)
  print("PASS persistent fatalities, bleed-out, wreck and later discovery")
- b.clock+=301
+ b.clock+=61
  g.sync()
  assert(b.remains.is_empty() and g.visible_remains.is_empty() and g.prototypes.is_empty())
  g.fog=false

@@ -1,4 +1,13 @@
-RIDGELINE 3D     /     0.38.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.39.0     /     ASHFALL CRATER
+
+Battle controls
+
+Menu pauses the match. Back to battle or Esc restores the previous pause state.
+Restart game resets the battle with the same setup. End game returns to match setup.
+Exit game closes Ridgeline. Space starts or pauses play. Tab changes speed.
+The camera opens over friendly HQ. Home centres the battlefield. Press B to see the full strategy map.
+
+The tactical zoom limit is now 180, down from 660. Bodies and wrecks retire after five match minutes or when the combined count exceeds 160. Wounded troops are unaffected.
 
 Strike support
 
@@ -319,7 +328,7 @@ Trenches and bunkers change hands when only the other side remains.
 Occupied buildings marked AID heal the resident squad by 1.25 health per
 second, subject to missing casualties. Contested buildings suspend healing
 and cannot accept patients.
-Bodies and wrecks last 15 match minutes. When more than 320 accumulate,
+Bodies and wrecks last 5 match minutes. When more than 160 accumulate,
 the oldest are removed first. This limit excludes living wounded. Wounded
 troops become permanent casualties only if their treatment timer expires.
 Remains and vegetation are visual scenery and do not block movement.
