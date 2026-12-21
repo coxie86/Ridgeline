@@ -178,7 +178,7 @@ func details():
   record_count+=1
   undiscovered.append(event)
   damage.record(self,event)
-  if event.kind!="" and (not fog or event.side==0 or sim.visible_at(event.p)):
+  if event.kind!="" and blast_visible(event.p,event):
    effects.append([event.p,sim.clock])
    audio.play("wreck",focus.distance_to(world(event.p)))
  if last_spot==sim.visibility_due and fog and not undiscovered.any(func(e):return e.side==0):return
@@ -221,8 +221,8 @@ func aim_direct(u,gun,goal,index):
  if u.tank:
   var roof=gun=="MG"
   var part=actor.get_node("RoofMG" if roof else "Turret")
-  var length=1.05 if roof else 4.25 if gun=="RAIL" else 2.184 if gun=="IFV" else 3.234
-  var h=2.05 if roof else 1.48
+  var length=1.05 if roof else 4.25 if gun=="RAIL" else kit.IFV_MUZZLE.x if gun=="IFV" else 3.234
+  var h=2.05 if roof else kit.IFV_MUZZLE.y if gun=="IFV" else 1.48
   return aim_bore(part,Vector3(length,h,0),Vector3(0,h,0),goal,actor.scale.x)
  var man=actor.get_child(index)
  if gun=="MG":
@@ -252,8 +252,19 @@ func launch_anchor(u,kind):
   return world(u.p,1.35)
  return Vector3(u.p.x,ground_level(u.p),u.p.y)
 
+# A blast can be seen over cover. This never updates unit spotting or exploration.
+func blast_visible(p,source):
+ if not fog or sim.visible_at(p):return true
+ if source!=null and source.side==0:return true
+ var radius=52.0 if source!=null and source.get("k","")=="ART" else 32.0
+ if sim.bases[0].p.distance_to(p)<=radius:return true
+ for observer in sim.army:
+  if not observer.side and observer.hp>0 and observer.module=="" and observer.p.distance_to(p)<=radius:return true
+ return false
+
 func trace(a,b,gun,source=null):
  if gun=="wreck":
+  if not blast_visible(a,source):return
   effects.append([a,sim.clock,source!=null and source.get("k","")=="ART"])
   audio.play("wreck",focus.distance_to(world(a)))
   return

@@ -42,7 +42,7 @@ func hull(node,kind):
  for j in 9:
   var a=j*2.4
   box(2.26*cos(a),.13,1.92*sin(a),.24,.19,.36,INK,a)
- if kind=="HT":node.scale=Vector3.ONE*1.23
+ if TANK_SCALE.has(kind):node.scale=Vector3.ONE*TANK_SCALE[kind]
  box(0,.24,0,3.2,.53,1.93,"282628")
  box(-.14,.73,0,2.93,.52,1.64,"453c32")
  for d in [-1,1]:

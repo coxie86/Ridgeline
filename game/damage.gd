@@ -118,7 +118,7 @@ func screen_smoke(hud,cl):
 
 func burn(hud,p,height,amount,flame,seed):
  var g=hud.game
- var scale_px=g.cam_scale()
+ var scale_px=maxf(3.2,g.cam_scale())
  var now=g.sim.clock
  var origin=g.world(p,height)
  var screen=g.cam.unproject_position(origin)
@@ -164,7 +164,7 @@ func draw(hud):
  for wall in b.walls:
   if wall.side!=-1 or wall.hp<=0 or wall.hp>110 or (g.fog and not b.visible_at(wall.p)):continue
   burn(hud,wall.p,2.2,.77,wall.hp<50,wall.p.x)
- if g.cam.size>125:return
+ if g.cam.size>280:return
  for hit in hits:
   var t=b.clock-hit.time
   for i in 7:

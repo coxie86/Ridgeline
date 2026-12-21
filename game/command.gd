@@ -185,7 +185,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.28.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.29.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -550,7 +550,7 @@ func tactical(b):
 
 # Ballistic soil jets and chips use simulation time, including during pause.
 func artillery_blast(p,t):
- var scale_px=game.cam_scale()
+ var scale_px=maxf(3.2,game.cam_scale())
  var center=game.screen(p,.18)
  var margin=scale_px*16
  if not Rect2(-margin,-margin,1360+margin*2,800+margin*2).has_point(center):return
@@ -619,8 +619,9 @@ func shell_wake(f,age,scale_px):
    draw_line(game.cam.unproject_position(spot-v*.03),game.cam.unproject_position(spot),Color(1,.76,.36,1-age/.38),1.7,true)
 
 func burst(p,t):
- var size=game.cam_scale()
+ var size=maxf(3.1,game.cam_scale())
  var origin=game.screen(p,.25)
+ if not Rect2(0,0,1360,800).grow(size*12).has_point(origin):return
  var seed_angle=p.x+p.y*3
  if t<.48:
   var fade=1-t/.48
@@ -935,7 +936,7 @@ func weapon_effects():
   if f.gun in ["HT","LT","RAIL","IFV"]:shell_wake(f,age,scale_px)
   var heavy=f.gun in ["HT","LT","ART","MTR","AT","RAIL"]
   var pos=game.cam.unproject_position(f.p)
-  var size=clampf(scale_px*(.38 if heavy else .14),2.2,19)
+  var size=clampf(scale_px*(.38 if heavy else .14),3.6 if heavy else 2.2,19)
   if heavy and age<.68 and scale_px>6:
    var center=Vector2(f.p.x,f.p.z)
    for j in 10:
@@ -951,7 +952,7 @@ func weapon_effects():
     game.damage.cloud(self,spark,size*(1.58-t),Color(1,.49,.09,.91-t*.52),j)
     game.damage.puff(self,spark,size*(.65-t*.64),Color(1,.95,.71,.97))
    game.damage.puff(self,pos,size*1.42,Color("fff7bb"))
-  if scale_px<4:continue
+  if scale_px<4 and not heavy:continue
   var life=1.05 if heavy or f.gun=="SNP" else .43
   if age>=life:continue
   var alpha=(1-age/life)*.28

@@ -1,4 +1,8 @@
-RIDGELINE 3D     /     0.28.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.29.0     /     ASHFALL CRATER
+
+Heavy tanks are roughly 57% larger in linear scale than light tanks. Look for eight wheels and a rear ramp on the IFV, and a truck cab and long tracked bed on mobile artillery.
+
+Explosions stay visible at wider zoom levels. With fog enabled, you can see your own impacts and nearby blasts beyond normal sight (52 map units for artillery, 32 for other blasts, measured from friendly units or HQ). These effects do not reveal hidden units or explore the map. With fog disabled, all impacts are visible.
 
 MAIN MENU AND OPTIONS
 Choose New match or press Enter to open match setup. Press Esc in setup to

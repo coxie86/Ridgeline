@@ -1187,7 +1187,7 @@ func resolve():
    if a.i!=6 and a.p.distance_to(r.p)<r.radius:a.hp-=r.power
   for w in walls:
    if w.p.distance_to(r.p)<r.radius:w.hp-=r.power*1.7
-  if visible_at(r.p):shot.emit(r.p,r.p,"wreck",r)
+  shot.emit(r.p,r.p,"wreck",r)
   for v in army:
    if v.side==r.side:continue
    var d=r.p.distance_to(v.p)

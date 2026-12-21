@@ -101,6 +101,106 @@ func headquarters(parent,s):
  box(-.58,5.6,2,2,1,.08,col)
  box(2.08,.7,0,.2,1.4,2,INK)
  flush(parent)
+const TANK_SCALE={"LT":.92,"HT":1.44}
+const IFV_MUZZLE=Vector3(2.28,2.12,0)
+
+func gun_truck(root,suit,col):
+ # Low loading deck, exposed tracked bogies and a separate cab.
+ box(0,.72,0,5.92,.36,1.82,INK)
+ box(-.12,1.02,0,5.96,.2,2.46,suit)
+ for d in [-1,1]:
+  for x in [-1.54,1.47]:
+   box(x,.48,d*.98,2.37,.65,.46,"242722")
+   for j in 5:
+    var hub=x-1.06+j*.53
+    shaft(Vector3(hub,.43,d*.73),Vector3(hub,.43,d*1.23),.63,"262724")
+    shaft(Vector3(hub,.43,d*1.23),Vector3(hub,.43,d*1.26),.46,suit)
+    shaft(Vector3(hub,.43,d*1.26),Vector3(hub,.43,d*1.3),.19,INK)
+   for j in 15:
+    box(x-1.26+j*.18,.088,d*.99,.168,.14,.55,"393831")
+   for signum in [-1,1]:
+    slope(Vector3(x+signum*1.27,.46,d*.99),Vector3(.69,.14,.53),signum*1.27,"393831")
+   box(x,.89,d*.98,2.89,.13,.59,suit)
+  # Rear stabilisers, lockers, ammunition canisters and hazard strips.
+  box(-2.04,1.36,d*.76,1.73,.52,.68,suit)
+  for j in 3:
+   box(-2.57+j*.53,1.64,d*.76,.49,.05,.57,"8a896d")
+   box(-2.57+j*.53,1.43,d*1.11,.21,.055,.04,INK)
+  box(-2.96,.8,d*.98,.2,.93,.29,INK)
+  box(-2.96,.36,d*.98,.52,.13,.52,suit)
+  for j in 4:box(-3.068,.58+j*.14,d*.98,.03,.067,.28,"efac42")
+  box(-1.25,1.02,d*1.25,.83,.17,.06,col)
+  box(1.94,1.56,d*1.06,1.17,.99,.09,suit)
+  box(2.03,1.79,d*1.117,.79,.42,.035,"263c46")
+  box(1.78,1.46,d*1.122,.24,.046,.031,INK)
+  box(2.67,1.7,d*1.23,.1,.33,.18,INK)
+  box(2.95,1.19,d*.83,.14,.16,.29,"ffe7af")
+  box(2.23,1.04,d*1.27,.57,.12,.07,col)
+  shaft(Vector3(1.19,1.01,d*.93),Vector3(1.19,2.36,d*.93),.16,INK)
+ box(2.14,1.56,0,1.57,1.07,2.06,suit)
+ box(2.91,1.8,0,.07,.48,1.98,"2e4854")
+ box(2.95,1.81,0,.05,.5,.09,suit)
+ box(2.1,2.11,0,1.72,.14,2.26,"828366")
+ box(2.1,2.2,0,.85,.05,.86,suit)
+ box(3,.98,0,.2,.22,2.34,"393e36")
+ for j in 4:box(2.94,1.14+j*.09,0,.055,.05,1.12,INK)
+ part(Vector3(0,1.25,0),Vector3(2.05,.31,2.05),"393e36",2)
+ flush(root)
+ launcher(root,"ART")
+ var mount=Node3D.new()
+ mount.name="Turret"
+ root.add_child(mount)
+ box(-.32,1.63,0,1.48,.59,1.36,INK)
+ for d in [-1,1]:
+  box(-.19,1.77,d*.59,1.52,.83,.24,suit)
+  shaft(Vector3(0,1.88,d*.71),Vector3(0,1.88,d*.81),.49,"90917a")
+  box(-.53,2.21,d*.59,.47,.08,.26,col)
+ flush(mount)
+
+func carrier(root,suit,col):
+ # Eight tyres, sloping bow, high troop bay and rear ramp.
+ box(0,.82,0,4.73,.59,1.9,INK)
+ box(-.31,1.24,0,4.19,.77,2.15,suit)
+ box(-.42,1.59,0,3.93,.34,1.94,"797d68")
+ slope(Vector3(1.92,1.28,0),Vector3(1.44,.27,2.02),-.58,suit)
+ slope(Vector3(2.26,.73,0),Vector3(.71,.22,2.01),.59,"4e5345")
+ box(-2.43,1.1,0,.08,1.16,1.66,INK)
+ box(-2.49,1.1,0,.06,1.04,1.51,suit)
+ for j in 6:box(-2.54,.74+j*.12,0,.04,.046,1.26,"525b4e")
+ for d in [-1,1]:
+  for x in [-1.82,-.68,.66,1.8]:
+   shaft(Vector3(x,.5,d*.81),Vector3(x,.5,d*1.26),.99,"212121")
+   shaft(Vector3(x,.5,d*1.26),Vector3(x,.5,d*1.31),.58,"676c5d")
+   shaft(Vector3(x,.5,d*1.31),Vector3(x,.5,d*1.34),.26,INK)
+  box(-.12,1.04,d*1.115,4.65,.15,.3,"525a49")
+  for j in 4:
+   var x=-1.96+j*.67
+   box(x,1.32,d*1.1,.615,.35,.12,"72765f")
+   box(x,1.568,d*1.077,.43,.14,.08,"243b43")
+   box(x,1.63,d*1.11,.45,.043,.1,INK)
+  box(.92,1.56,d*1.08,.59,.22,.06,"28444c")
+  box(-2.44,1.22,d*.97,.1,.19,.11,"e34b2c")
+  box(2.31,1.14,d*.86,.16,.11,.24,"ffdf98")
+  box(-1.53,1.805,d*.42,1.21,.088,.75,INK)
+  box(-1.53,1.864,d*.42,1.12,.05,.67,"8d907b")
+  box(-1.54,1.897,d*.42,.13,.03,.67,col)
+  box(1.18,1.78,d*.48,.46,.1,.66,INK)
+  box(1.38,1.83,d*.48,.09,.08,.61,"638793")
+  box(.66,1.34,d*1.121,.29,.36,.065,col)
+  beam(Vector3(-2.23,1.7,d*.87),Vector3(-2.41,2.62,d*.87),.026,INK)
+ part(Vector3(0,1.82,0),Vector3(1.15,.18,1.15),INK,2)
+ flush(root)
+ var turret=Node3D.new()
+ turret.name="Turret"
+ root.add_child(turret)
+ box(-.12,2.08,0,1.1,.42,.87,suit)
+ box(-.26,2.39,-.2,.42,.25,.3,INK)
+ box(-.04,2.39,-.2,.035,.13,.23,"83c2d6")
+ shaft(Vector3(.31,2.12,0),Vector3(.92,2.12,0),.22,INK)
+ shaft(Vector3(.92,2.12,0),IFV_MUZZLE,.108,"393b37")
+ shaft(Vector3(2.07,2.12,0),IFV_MUZZLE,.16,INK)
+ flush(turret)
+
 func unit(u):
  var root=Node3D.new()
  var col="4184a5" if not u.side else "bd5541"
@@ -121,8 +221,13 @@ func unit(u):
   launcher(root,"RKT")
   painting_armour=false
   return root
+ if u.k in ["ART","IFV"]:
+  if u.k=="ART":gun_truck(root,suit,col)
+  else:carrier(root,suit,col)
+  painting_armour=false
+  return root
  if u.tank:
-  if u.k=="HT":root.scale=Vector3.ONE*1.24
+  root.scale=Vector3.ONE*TANK_SCALE[u.k]
   box(0,.69,0,3.39,.69,1.76,suit)
   # Raked glacis, belly plate, forward tow lugs.
   slope(Vector3(1.61,.85,0),Vector3(1.15,.26,1.85),-.53,suit)
@@ -162,9 +267,6 @@ func unit(u):
   var turret=Node3D.new()
   turret.name="Turret"
   root.add_child(turret)
-  if u.k=="ART":
-   launcher(root,"ART")
-   box(-.7,1.57,0,1.74,.97,1.57,suit)
   for d in [-1,1]:
    for j in 3:
     box(-.76+j*.54,1.45,d*.69,.48,.46,.18,suit,d*.09)
@@ -173,7 +275,6 @@ func unit(u):
   for i in 4:box(-.83+i*.18,1.81,.46,.11,.14,.16,"202a2b")
   box(.36,1.9,-.36,.28,.26,.33,INK)
   box(.51,1.93,-.36,.04,.11,.23,"85bfc9")
-  if u.k=="IFV":box(-1.1,1.6,0,1,.5,1.7,col)
   box(-.25,1.42,0,1.76,.53,1.35,suit)
   for d in [-1,1]:
    slope(Vector3(.64,1.493,d*.378),Vector3(.86,.345,.64),-.37,suit)
@@ -183,13 +284,17 @@ func unit(u):
     shaft(start,start+Vector3(.08,.198,d*.121),.092,"2c332d")
    beam(Vector3(-1.2,1.74,.49*d),Vector3(-1.07,2.66,.515*d),.019,INK)
   box(-.25,1.72,0,1.53,.1,1.22,suit)
-  if u.k!="ART":
-   var length=1.65 if u.k=="IFV" else 2.7
-   var muzzle=.52+length
-   shaft(Vector3(.34,1.48,0),Vector3(muzzle,1.48,0),.141,"514e43")
-   for segment in [[.67,1.25,.285],[1.3,1.67,.22],[muzzle-.26,muzzle,.191]]:
-    shaft(Vector3(segment[0],1.48,0),Vector3(segment[1],1.48,0),segment[2],suit)
-   shaft(Vector3(muzzle,1.48,0),Vector3(muzzle+.014,1.48,0),.11,"141919")
+  if u.k=="HT":
+   for d in [-1,1]:
+    for j in 5:
+     box(-.96+j*.365,1.52,d*.892,.33,.38,.165,"686c57")
+    box(-1.28,1.57,d*.47,.32,.43,.77,suit)
+    box(-1.29,1.81,d*.47,.18,.045,.72,col)
+  var muzzle=3.22
+  shaft(Vector3(.34,1.48,0),Vector3(muzzle,1.48,0),.167 if u.k=="HT" else .118,"514e43")
+  for segment in [[.67,1.25,.285],[1.3,1.67,.22],[muzzle-.26,muzzle,.191]]:
+   shaft(Vector3(segment[0],1.48,0),Vector3(segment[1],1.48,0),segment[2],suit)
+  shaft(Vector3(muzzle,1.48,0),Vector3(muzzle+.014,1.48,0),.11,"141919")
   box(-.83,2.13,-.5,.038,1.16,.038,INK)
   part(Vector3(.12,1.81,-.21),Vector3(.65,.13,.65),"363e3c",2)
   for i in 4:box(-1.45+i*.12,1.2,0,.07,.07,1.1,INK)

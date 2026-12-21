@@ -91,7 +91,7 @@ func prepare_feet(game):
  for u in game.sim.army:
   if u.hp<=0 or (game.fog and u.side and not u.seen):continue
   if u.tank:
-   chassis.append([u.p,u.dir,1.86 if u.k=="HT" else 1.52])
+   chassis.append([u.p,u.dir,2.05 if u.k=="HT" else 1.52])
    continue
   var a=game.actors.get(u.id)
   if not a or not a.has_meta("posed"):continue
@@ -195,8 +195,8 @@ func pose(game,u,a):
     launcher.global_basis=u.aim_frame
     if u.k=="ART":a.get_node("Turret").rotation.y=-Vector2(u.aim_frame.x.x,u.aim_frame.x.z).angle()-a.rotation.y
    launcher.global_position=a.global_position+Vector3.UP*game.sim.BORES[u.k].x
-  if a.visible:contact(game,u.p,forward,5.3*a.scale.x,3.2*a.scale.x)
-  trail(game,a,u.p,u.k!="RKT",.88*a.scale.x)
+  if a.visible:contact(game,u.p,forward,(7.1 if u.k=="ART" else 6.0 if u.k=="IFV" else 5.3)*a.scale.x,3.2*a.scale.x)
+  trail(game,a,u.p,u.k not in ["RKT","IFV"],1.09 if u.k=="IFV" else .98 if u.k=="ART" else .88*a.scale.x)
   return
  var count=ceili(u.hp*u.stats.troops/100)
  var close=game.cam.size<115

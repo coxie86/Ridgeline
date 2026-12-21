@@ -10,7 +10,13 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.28.0
+## Field guide for v0.29.0
+
+[Vehicle comparison](screenshots/Vehicles-0.29.png) · [Battlefield view](screenshots/Formation-0.29.png)
+
+Heavy tanks are roughly 57% larger in linear scale than light tanks. Look for eight wheels and a rear ramp on the IFV, and a truck cab and long tracked bed on mobile artillery.
+
+Explosions stay visible at wider zoom levels. With fog enabled, you can see your own impacts and nearby blasts beyond normal sight (52 map units for artillery, 32 for other blasts, measured from friendly units or HQ). These effects do not reveal hidden units or explore the map. With fog disabled, all impacts are visible.
 
 Press **B** and choose [Reinforcements](screenshots/Reserves-0.28.png). Choose a lane or leave it on Auto. All four packages arrive immediately at HQ and share a 90-second cooldown. Normal prices and population limits apply. Vehicles can cross low rubble on Ashfall and drive over fallen infantry and wrecks.
 
