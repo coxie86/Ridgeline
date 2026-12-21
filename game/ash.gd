@@ -218,8 +218,9 @@ func render(parent,kit):
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
  var rng=RandomNumberGenerator.new()
  rng.seed=724
- for x in range(-266,266):
-  for y in range(-266,266):
+ # Share colour, normals and pavement masks along every triangle edge.
+ for x in range(-266,267):
+  for y in range(-266,267):
    var p=Vector2(x,y)
    var r=radius(p)
    var n=tone[p]
@@ -232,28 +233,28 @@ func render(parent,kit):
    c=c.lerp(green,smoothstep(106,175,band))
    if field(p):c=Color("738447").lightened(.05 if floori(y/6.0)%2 else .0)
    if debris.has(p):c=c.lerp(Color("544b42"),.72)
-   c=c.lightened(clampf(n.x*.23+rng.randf_range(-.075,.075),-.18,.18))
+   c=c.lightened(clampf(n.x*.095+rng.randf_range(-.014,.014),-.18,.18))
 
-   for v in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.DOWN]:
-    var a=p+v
-    var tint=c
-    if roads.has(a):tint=Color("686663").lightened(.038*sin(a.x*.87+a.y*.49))
-    elif verge.has(a):tint=Color("aa9c85")
-    elif paving.has(a):tint=Color("938978")
-    elif heights[a]>1.25:tint=tint.lerp(Color("c29d76"),.34)
-    elif heights[a]<-1.4:tint=tint.lerp(Color("3d3d40"),.16)
-    st.set_color(tint.srgb_to_linear())
-    st.set_uv(a*.085)
-    st.add_vertex(Vector3(a.x,heights[a],a.y))
- st.generate_normals()
+   var tint=c
+   if roads.has(p):tint=Color("686663").lightened(.038*sin(x*.87+y*.49))
+   elif verge.has(p):tint=Color("938978")
+   elif paving.has(p):tint=Color("938978")
+   elif heights[p]>1.25:tint=tint.lerp(Color("c29d76"),.34)
+   elif heights[p]<-1.4:tint=tint.lerp(Color("3d3d40"),.16)
+   st.set_color(tint.srgb_to_linear())
+   var paved=roads.has(p) or paving.has(p) or verge.has(p)
+   st.set_uv2(Vector2(float(paved),0.0 if paved else smoothstep(113,165,band)))
+   var dx=heights.get(p-Vector2.RIGHT,heights[p])-heights.get(p+Vector2.RIGHT,heights[p])
+   var dz=heights.get(p-Vector2.DOWN,heights[p])-heights.get(p+Vector2.DOWN,heights[p])
+   st.set_normal(Vector3(dx,2,dz).normalized())
+   st.add_vertex(Vector3(x,heights[p],y))
+ for x in 532:
+  for y in 532:
+   var i=x*533+y
+   for offset in [0,533,534,0,534,1]:st.add_index(i+offset)
  var node=MeshInstance3D.new()
  node.mesh=st.commit()
- var mat=StandardMaterial3D.new()
- mat.vertex_color_use_as_albedo=true
- mat.albedo_texture=kit.grit()
- mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
- mat.cull_mode=BaseMaterial3D.CULL_DISABLED
- node.material_override=mat
+ node.material_override=preload("res://ground_finish.gd").material(parent.weather,true)
  parent.add_child(node)
  for p in rocks:
   for i in 7:

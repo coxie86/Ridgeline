@@ -99,7 +99,14 @@ func landscape_detail(parent,sim):
    if living:
     var shades=["394628","52612f","6e713b","44512d","786d3d"] if ash else ["52633b","667541","777d46"]
     var canopy=h*(.75 if ash else .49)
-    part(tip,Vector3(canopy,h*.62 if ash else h*.46,canopy),shades[(i+j)%shades.size() if ash else j%3],4,j)
+    var shade=shades[(i+j)%shades.size()]
+    part(tip,Vector3(canopy*.82,h*.49 if ash else h*.39,canopy*.94),shade,4,j)
+    # Smaller sprays break up the crown and catch angled sunlight.
+    for k in 3:
+     var angle=j*2.4+k*2.09+i
+     var spray=tip+Vector3(cos(angle)*.38,.05+.105*k,sin(angle)*.38)*canopy
+     part(spray,Vector3(.51,.39,.45)*canopy,shades[(i+j+k+1)%shades.size()],4,angle)
+     if k==0:beam(tip,spray,.055,trunk)
    else:beam(tip,tip+Vector3(.22,.52,.1),.075,trunk)
  # Worn centre lines and paired reflectors follow the actual road grades.
  if ash:

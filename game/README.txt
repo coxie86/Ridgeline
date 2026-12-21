@@ -1,4 +1,10 @@
-RIDGELINE 3D     /     0.44.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.45.0     /     ASHFALL CRATER
+
+Terrain and lighting
+
+Both maps use layered ground textures. Rain darkens the terrain and snow leaves patches of frost. Ashfall has more varied tree crowns and Kestrel has reeds along the river.
+
+Ground vehicles switch on their headlights at dawn, dusk and night, and in daytime rain or mist. The five vehicles nearest the centre of the view project beams. Up to three explosions light the surrounding terrain at once, fading from bright yellow to orange. These visual effects leave spotting and combat rules unchanged.
 
 Field conditions and unit animation
 

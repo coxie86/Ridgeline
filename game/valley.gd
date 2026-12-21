@@ -7,6 +7,7 @@ static var size_choice=2
 static var weather=0
 static var time_of_day=1
 var conditions=preload("res://conditions.gd").new()
+var lighting=preload("res://lighting.gd").new()
 static var quick=false
 static var hq_only=false
 var sim=preload("res://battle.gd").new(crater,size_choice,quick,hq_only)
@@ -372,6 +373,7 @@ func _ready():
  add_child(sun)
  add_child(conditions)
  conditions.configure(cam,sun,weather,time_of_day)
+ lighting.setup(self)
  if sim.ash:sim.ash.render(self,kit)
  else:kit.landscape(self,sim.CROSSINGS)
  kit.landscape_detail(self,sim)
@@ -428,6 +430,7 @@ func aim():
  cam.position=focus+Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*clampf(cam.size*1.6,36,540)
  cam.look_at(focus)
  conditions.advance(0)
+ if paused:lighting.update(self)
 func survey(center,r):
  for y in range(max(0,int(center.y+280-r)),min(560,ceili(center.y+280+r))):
   var delta=y-279.5-center.y
@@ -548,6 +551,7 @@ func sync():
   if not sim.army.any(func(u):return u.id==id):
    actors[id].queue_free()
    actors.erase(id)
+ lighting.update(self)
  selected=selected.filter(func(u):return u.hp>0)
  if selected.size()!=1 or selected[0].k!="ENG":construction=false
  if action==90 and not selected.has(caster):action=-1

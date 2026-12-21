@@ -14,7 +14,7 @@ func part(p,size,col,kind=0,rot=0.0):
  batches[kind].append([Transform3D(Basis(Vector3.UP,rot)*Basis.from_scale(size),p),Color(col).srgb_to_linear()])
 func box(x,y,z,w,h,d,col,a=0.0):
  part(Vector3(x,y,z),Vector3(w,h,d),col,0,a)
-func flush(parent):
+func flush(parent,override=null):
  for k in batches:
   var geo
   if k==0:geo=BoxMesh.new()
@@ -38,7 +38,7 @@ func flush(parent):
   if k in [4,5]:
    mat.albedo_texture=foliage()
    mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-   mat.alpha_scissor_threshold=.4
+   mat.alpha_scissor_threshold=.48
    mat.cull_mode=BaseMaterial3D.CULL_DISABLED
    mat.uv1_triplanar=true
    mat.uv1_world_triplanar=true
@@ -48,12 +48,12 @@ func flush(parent):
    mat.uv1_triplanar=true
    mat.uv1_scale=Vector3.ONE*.46
    mat.roughness=.78
-  elif batches[k].size()>500:
+  elif not override and batches[k].size()>500:
    mat.albedo_texture=grit()
    mat.uv1_triplanar=true
    mat.uv1_world_triplanar=true
    mat.uv1_scale=Vector3.ONE*.13
-  geo.material=mat
+  geo.material=override if override else mat
   var mesh=MultiMesh.new()
   mesh.transform_format=MultiMesh.TRANSFORM_3D
   mesh.use_colors=true
@@ -393,18 +393,35 @@ func landscape(parent,lanes):
  box(0,-2,0,512,3,556,"61684e")
  for side in [-1,1]:
   box(side*130,-1,0,252,2,556,"909b60")
+ flush(parent,preload("res://ground_finish.gd").material(parent.weather,false))
+ for side in [-1,1]:
   box(side*4.16,-.18,0,.68,.27,556,"b4aa78")
  box(0,-.31,0,8,.18,556,"387f91")
  for i in 240:
   box(rng.randf_range(-3.7,3.7),-.212,rng.randf_range(-260,260),.06,.01,rng.randf_range(.25,2),"68abb1")
- for i in 12000:
-  var x=rng.randf_range(7,234)*(-1 if i%2 else 1)
-  var z=rng.randf_range(-264,264)
-  part(Vector3(x,.002,z),Vector3(rng.randf_range(2,6),.005,rng.randf_range(1,4)),["899957","96a266","94a262","8b995e"][i%4],2,rng.randf()*3)
- for i in 23000:
-  var x=rng.randf_range(5,234)*(-1 if i%2 else 1)
-  var z=rng.randf_range(-264,264)
-  box(x,.005,z,rng.randf_range(.3,2),.01,rng.randf_range(.15,.55),["849355","a4a86c","74864f"][i%3],rng.randf())
+ flush(parent)
+ # Short tufts follow patches of tall meadow grass, clear of the crossings.
+ var meadow=RandomNumberGenerator.new()
+ meadow.seed=1289
+ for j in 7200:
+  var x=meadow.randf_range(6,228)*(-1 if j%2 else 1)
+  var z=meadow.randf_range(-254,254)
+  if absf(absf(x)-180)<2 or lanes.any(func(y):return absf(y-z)<2.8):continue
+  var foot=Vector3(x,0,z)
+  for k in 4:
+   var h=meadow.randf_range(.12,.34)
+   var spread=Vector3(cos(j+k*2.4),0,sin(j+k*2.4))
+   beam(foot+spread*.08,foot+spread*.24+Vector3.UP*h,.049,["847344","817c42","63763f","9e914d"][(j+k)%4])
+ # Verge tufts and seed heads in scattered clumps on the river banks.
+ for j in 820:
+  var z=rng.randf_range(-255,255)
+  if lanes.any(func(y):return absf(y-z)<3.1):continue
+  var x=(1 if j%2 else -1)*rng.randf_range(4.57,5.85)
+  for k in 5:
+   var foot=Vector3(x+.11*cos(k*2.4),0,z+.24*sin(k*2.4))
+   var stem=foot+Vector3(.13*cos(k),rng.randf_range(.23,.76),.1*sin(j))
+   beam(foot,stem,.034,"85854a")
+   if k<2:beam(stem,stem+Vector3.UP*.13,.061,"967247")
  for y in lanes:
   box(0,.03,y,480,.065,4.3,"ac996f")
   box(0,.07,y,479,.03,3.4,"77796b")
@@ -704,8 +721,8 @@ func foliage():
  for y in 128:
   for x in 128:
    var v=tile.get_pixel(x,y).r
-   var tint=.46+v*.8
-   img.set_pixel(x,y,Color(tint,tint,tint,v))
+   var tint=.42+v*.83
+   img.set_pixel(x,y,Color(tint,tint,tint*.93,smoothstep(.31,.62,v)))
  img.generate_mipmaps()
  leaf_texture=ImageTexture.create_from_image(img)
  return leaf_texture

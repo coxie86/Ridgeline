@@ -16,7 +16,13 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.44.0
+## Field guide for v0.45.0
+
+Both maps use layered ground textures. Rain darkens the terrain and snow leaves patches of frost. Ashfall has more varied tree crowns and Kestrel has reeds along the river.
+
+Ground vehicles switch on their headlights at dawn, dusk and night, and in daytime rain or mist. The five vehicles nearest the centre of the view project beams. Up to three explosions light the surrounding terrain at once, fading from bright yellow to orange. These visual effects leave spotting and combat rules unchanged.
+
+[Daylight, headlights and artillery illumination on both maps](screenshots/Lighting-0.45.jpg)
 
 Choose Clear, Overcast, Rain, Snow or Mist and Dawn, Day, Dusk or Night below the map preview. Both maps start with clear daylight by default. The selected conditions last for the match. Sun direction, shadow length, haze and precipitation change visually. Spotting, weapon accuracy and movement rules stay the same.
 
