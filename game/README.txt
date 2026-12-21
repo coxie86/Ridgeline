@@ -1,4 +1,10 @@
-RIDGELINE 3D     /     0.45.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.46.0     /     ASHFALL CRATER
+
+Weapon lighting and shields
+
+Rifles, machine guns, cannons and launchers light nearby surfaces as they fire. Pulse rifles glow violet, Gauss rifles turquoise and railguns blue. Four short-lived lights are shared by weapon fire and shield hits.
+
+A shield stays invisible until it absorbs damage. A blue ripple spreads across the struck part of the dome and fades within half a second. Fully absorbed direct tracers stop at the shield. Partial hits can still damage armour. Shield capacity, recharge, splash damage and combat timing are unchanged.
 
 Terrain and lighting
 

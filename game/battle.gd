@@ -2,6 +2,7 @@ extends RefCounted
 
 const Air=preload("res://aviation.gd")
 signal shot(a,b,gun,source)
+signal intercept(unit,source,gun,full)
 signal bunker(pos,side)
 signal hospital(p)
 const REMAINS_LIMIT=160
@@ -221,10 +222,11 @@ func service(u,dt):
  if u.shield and clock-u.absorbed>=6:
   u.charge=minf(supply.SHIELD_HP,u.charge+dt*6)
 
-func absorb(u,damage):
+func absorb(u,damage,source=null,gun=""):
  if not u.get("shield",false) or u.charge<=0:return damage
  var blocked_damage=minf(damage,u.charge)
  u.charge-=blocked_damage
+ if blocked_damage>0 and source!=null:intercept.emit(u,source,gun,blocked_damage>=damage)
  u.absorbed=clock
  return damage-blocked_damage
 
@@ -516,7 +518,7 @@ func fire(u,t,secondary=false):
  if t.k=="HVI":dmg*=resistance(t,gun)
  if t.wall>=0 and t.covered:walls[t.wall].hp-=power*.28
  if t.tank:
-  dmg=absorb(t,dmg*resistance(t,gun))
+  dmg=absorb(t,dmg*resistance(t,gun),u,gun)
   if dmg<=0:return
  elif gun in ["LT","HT","RAIL"]:dmg*=0.53
  hit_unit(t,dmg,u.get("record"))
@@ -1323,7 +1325,7 @@ func ground_impact(r):
   dmg*=[1.0,.75,.52][position_bonus(v)]
   if entrenched(v):dmg*=.65
   if v.tank:
-   dmg=absorb(v,dmg*resistance(v,r.k))
+   dmg=absorb(v,dmg*resistance(v,r.k),r,r.k)
    if dmg<=0:continue
   hit_unit(v,dmg,r.get("source"))
   v.morale-=f*(7 if v.tank else 40)

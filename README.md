@@ -16,7 +16,13 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.45.0
+## Field guide for v0.46.0
+
+Rifles, machine guns, cannons and launchers light nearby surfaces as they fire. Pulse rifles glow violet, Gauss rifles turquoise and railguns blue. Four short-lived lights are shared by weapon fire and shield hits.
+
+A shield stays invisible until it absorbs damage. A blue ripple spreads across the struck part of the dome and fades within half a second. Fully absorbed direct tracers stop at the shield. Partial hits can still damage armour. Shield capacity, recharge, splash damage and combat timing are unchanged.
+
+[Shield interception](screenshots/Shield-0.46.jpg)
 
 Both maps use layered ground textures. Rain darkens the terrain and snow leaves patches of frost. Ashfall has more varied tree crowns and Kestrel has reeds along the river.
 

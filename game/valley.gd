@@ -7,6 +7,7 @@ static var size_choice=2
 static var weather=0
 static var time_of_day=1
 var conditions=preload("res://conditions.gd").new()
+var weapons=preload("res://weapon_light.gd").new()
 var lighting=preload("res://lighting.gd").new()
 static var quick=false
 static var hq_only=false
@@ -322,10 +323,9 @@ func trace(a,b,gun,source=null):
  elif source!=null and source.get("i",-1)==1:
   source.heading=-a.angle_to_point(b)
   start=world(a+Vector2.from_angle(-source.heading)*2.5,1.72)
- if rotary or gun=="PULSE":
-  motion.flash(start,finish,"MINI" if rotary else gun,sim.clock)
-  return
- motion.flash(start,finish,gun,sim.clock)
+ motion.flash(start,finish,"MINI" if rotary else gun,sim.clock)
+ weapons.last_ray={"source":source.get("id",-1) if source!=null else -1,"time":sim.clock,"target":b,"flash":motion.flashes.back(),"beam":null}
+ if rotary or gun=="PULSE":return
  var n=MeshInstance3D.new()
  var shape=BoxMesh.new()
  var thick=.11 if gun=="RAIL" else .045 if gun=="GAUSS" else .034 if gun=="HVI" else .053 if gun in ["HT","LT","SNP"] else .021
@@ -339,6 +339,7 @@ func trace(a,b,gun,source=null):
  add_child(n)
  n.position=start.lerp(finish,.5)
  if a.distance_to(b)>.01:n.look_at(finish)
+ weapons.last_ray.beam=n
  beams.append([n,sim.clock+(1.0 if gun=="SNP" else .105),gun])
 func _ready():
  sim.muzzle_provider=launch_anchor
@@ -374,6 +375,7 @@ func _ready():
  add_child(conditions)
  conditions.configure(cam,sun,weather,time_of_day)
  lighting.setup(self)
+ weapons.setup(self)
  if sim.ash:sim.ash.render(self,kit)
  else:kit.landscape(self,sim.CROSSINGS)
  kit.landscape_detail(self,sim)
@@ -552,6 +554,7 @@ func sync():
    actors[id].queue_free()
    actors.erase(id)
  lighting.update(self)
+ weapons.update(self)
  selected=selected.filter(func(u):return u.hp>0)
  if selected.size()!=1 or selected[0].k!="ENG":construction=false
  if action==90 and not selected.has(caster):action=-1

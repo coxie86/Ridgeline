@@ -168,8 +168,6 @@ func _draw():
   bar(p+Vector2(-15,7),30,u.hp/100,col)
   if u.shield:
    bar(p+Vector2(-15,-14),30,u.charge/b.supply.SHIELD_HP,Color("53effa"),3)
-   var age=b.clock-u.absorbed
-   if age<.35:draw_circle(pos,game.cam_scale()*(2.6+age),Color(.24,.9,1,.48-age),false,3,true)
   if u.dig>=0:
    var center=p+Vector2(26,0)
    draw_circle(center,11,BG)
@@ -196,7 +194,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.45.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.46.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -554,7 +552,7 @@ func tactical(b):
   game.damage.screen_smoke(self,cl)
  for r in b.rounds:
   if b.clock<r.time:continue
-  var elapsed=b.clock-r.time+game.accumulator
+  var elapsed=game.weapons.trail_time(game,r,b.clock-r.time+game.accumulator)
   var pos=b.flight_position(r,elapsed)
   var p=Vector2(pos.x,pos.z)
   var col=TEAM[r.side]
@@ -1008,6 +1006,17 @@ func weapon_effects():
     var radial=Vector2.from_angle(j*2.4)
     var loc=game.screen(center+radial*sqrt(age)*2.9,.16+age*.39)
     game.damage.cloud(self,loc,scale_px*(.46+age),Color(.76,.63,.47,.48*(1-age/.68)),j)
+  if game.weapons.ENERGY.has(f.gun) and age<.22:
+   var tint=game.weapons.ENERGY[f.gun]
+   var strength=1-age/.22
+   game.damage.puff(self,pos,size*6.0,Color(tint,.64*strength))
+   if f.gun!="PULSE":
+    var tip=game.cam.unproject_position(f.end)
+    for layer in [1,2,3]:
+     draw_line(pos,tip,Color(tint,.34*strength/layer),layer*size*.92,true)
+    game.damage.puff(self,tip,size*4,Color(tint,strength))
+    draw_line(pos,tip,Color(.87,1,1,strength),maxf(1.4,size*.2),true)
+    continue
   if f.gun=="PULSE":
    var elapsed=age+game.accumulator
    if elapsed>.23:continue
@@ -1022,15 +1031,9 @@ func weapon_effects():
     draw_line(tail,head,Color(.58,.12,1,.35),w*3.4,true)
     draw_line(tail,head,Color(.82,.46,1,.95),w*1.7,true)
     draw_line(tail,head,Color(.99,.91,1),w*.68,true)
+    game.damage.puff(self,head,w*5,Color(.64,.25,1,.55))
     game.damage.puff(self,head,w*2,Color(.89,.52,1,.75))
     if t<.38:game.damage.puff(self,pos,size*2.4,Color(.77,.44,1,.82))
-   continue
-  if f.gun=="GAUSS" and age<.18:
-   var end=game.cam.unproject_position(f.end)
-   var fade=1-age/.18
-   draw_line(pos,end,Color(.15,.76,1,.37*fade),5,true)
-   draw_line(pos,end,Color(.84,1,1,fade),1.6,true)
-   game.damage.puff(self,pos,size*3.6,Color(.23,.93,1,fade))
    continue
   if f.gun=="MINI" and age<.15:
    var t=clampf((age+game.accumulator)/.15,0,1)
