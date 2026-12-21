@@ -26,7 +26,7 @@ func TestUnsafe(t *testing.T) {
 }
 func TestPackages(t *testing.T) {
 	if os.Getenv("LIVE_TEST") == "" {
-		t.Skip("requires private release access")
+		t.Skip("requires internet access")
 	}
 	for _, p := range []string{"Windows", "Linux"} {
 		dir := t.TempDir()

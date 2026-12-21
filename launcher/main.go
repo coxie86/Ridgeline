@@ -3,10 +3,11 @@ package main
 import (
 	"archive/zip"
 	"bufio"
-	"context"
 	"crypto/sha1"
+	"encoding/json"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -17,7 +18,7 @@ import (
 	"time"
 )
 
-const repo = "repos/coxie86/Ridgeline/"
+const repo = "https://api.github.com/repos/coxie86/Ridgeline/"
 
 var version = regexp.MustCompile(`^v[0-9]{1,8}\.[0-9]{1,8}\.[0-9]{1,8}$`)
 
@@ -103,16 +104,37 @@ func extract(file, dir string) error {
 	return nil
 }
 
-func api(path, query string) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
-	out, e := exec.CommandContext(ctx, "gh", "api", "--hostname", "github.com", repo+path, "--jq", query).Output()
-	return strings.TrimSpace(string(out)), e
+func get(url string, timeout time.Duration) (io.ReadCloser, error) {
+	client := http.Client{Timeout: timeout}
+	response, e := client.Get(url)
+	if e != nil {
+		return nil, e
+	}
+	if response.StatusCode != http.StatusOK {
+		response.Body.Close()
+		return nil, fmt.Errorf("GitHub returned %s", response.Status)
+	}
+	return response.Body, nil
+}
+
+func api(path, key string) (string, error) {
+	body, e := get(repo+path, 15*time.Second)
+	if e != nil {
+		return "", e
+	}
+	defer body.Close()
+	var fields map[string]json.RawMessage
+	if e = json.NewDecoder(io.LimitReader(body, 2<<20)).Decode(&fields); e != nil {
+		return "", e
+	}
+	var value string
+	e = json.Unmarshal(fields[key], &value)
+	return value, e
 }
 
 func install(base, tag, platform string) error {
 	asset := "contents/" + tag + "/Ridgeline-3D-" + tag[1:] + "-" + platform + ".zip?ref=downloads"
-	sha, e := api(asset, ".sha")
+	sha, e := api(asset, "sha")
 	if e != nil {
 		return e
 	}
@@ -128,11 +150,13 @@ func install(base, tag, platform string) error {
 	}
 	defer f.Close()
 	fmt.Println("Downloading", tag, "for", platform, "...")
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, "gh", "api", "--hostname", "github.com", "-H", "Accept: application/vnd.github.raw", repo+asset)
-	cmd.Stdout = f
-	if e = cmd.Run(); e != nil {
+	url := "https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/" + strings.TrimSuffix(strings.TrimPrefix(asset, "contents/"), "?ref=downloads")
+	body, e := get(url, 15*time.Minute)
+	if e != nil {
+		return e
+	}
+	defer body.Close()
+	if _, e = io.Copy(f, io.LimitReader(body, 101<<20)); e != nil {
 		return e
 	}
 	size, e := f.Seek(0, io.SeekCurrent)
@@ -198,7 +222,7 @@ func run() error {
 		}
 	}
 	fmt.Println("RIDGELINE    /    Checking for updates...")
-	tag, e := api("releases/latest", ".tag_name")
+	tag, e := api("releases/latest", "tag_name")
 	if e == nil && !version.MatchString(tag) {
 		e = fmt.Errorf("invalid release tag")
 	}
@@ -211,7 +235,7 @@ func run() error {
 	if e != nil {
 		fmt.Println("Update unavailable.", e)
 		if current == "" {
-			return fmt.Errorf("First launch needs internet and GitHub CLI (https://cli.github.com). Run gh auth login with access to coxie86/Ridgeline, then retry.")
+			return fmt.Errorf("First launch needs internet access. Check your connection and available disk space, then retry.")
 		}
 		fmt.Println("Using installed copy.")
 	}
