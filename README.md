@@ -16,7 +16,12 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.39.0
+## Field guide for v0.40.0
+
+### Movement and HQ traffic
+
+Recruits spread across several exits in front of busy production buildings. Mobile infantry step aside for tanks near HQ. Deployed, entrenched and working squads keep their positions.
+On Ashfall, units head directly across clear ground and look ahead around rock formations. Tanks keep their turning and acceleration limits. The climb penalty uses local slope. Roads grant 14% extra speed on both maps. Rivers, rubble and crater terrain still slow movement.
 
 ### Battle controls
 

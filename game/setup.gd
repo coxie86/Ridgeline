@@ -30,7 +30,7 @@ func _draw():
  for i in 35:draw_line(Vector2(i*40,0),Vector2(i*40,800),Color("19272d"))
  label(65,67,"RIDGELINE    /    3D",23,GOLD)
  option(13,942,25,195,"‹   Main menu")
- label(1175,67,"V  0.39.0",16,DIM)
+ label(1175,67,"V  0.40.0",16,DIM)
  draw_line(Vector2(65,95),Vector2(1290,95),Color("42545d"))
  label(65,162,"Ashfall Crater" if Match.crater else "Kestrel Valley",42)
  label(66,197,"05   OBJECTIVES     /     10   DEPOTS    /    04   FACILITIES" if Match.crater else "03   OBJECTIVES     /     04   DEPOTS    /    04   FACILITIES",15,DIM)

@@ -1,4 +1,9 @@
-RIDGELINE 3D     /     0.39.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.40.0     /     ASHFALL CRATER
+
+Movement and HQ traffic
+
+Recruits spread across several exits in front of busy production buildings. Mobile infantry step aside for tanks near HQ. Deployed, entrenched and working squads keep their positions.
+On Ashfall, units head directly across clear ground and look ahead around rock formations. Tanks keep their turning and acceleration limits. The climb penalty uses local slope. Roads grant 14% extra speed on both maps. Rivers, rubble and crater terrain still slow movement.
 
 Battle controls
 

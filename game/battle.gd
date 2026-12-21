@@ -294,14 +294,18 @@ func move(u,g,dt):
  if ash:
   g=g.clamp(Vector2(-228,-256),Vector2(228,256))
   var next=ash.steer(u,g)
-  var climb=ash.height(next)-ash.height(u.p)
-  var pace=(1.34 if ash.roads.has(u.p.round()) else 1.0)/(1+max(0,climb)*1.7)
+  var climb=ash.height(u.p.move_toward(next,1.0))-ash.height(u.p)
+  var pace=(1.14 if ash.roads.has(u.p.round()) else 1.0)/(1+max(0,climb)*(.65 if u.tank else 1.05))
   if u.tank:
    if ash.rubble.has(u.p.round()):pace*=.85
   elif ash.shelter.has(u.p.round()):pace*=.73
   if u.k in ["LT","HT"]:return tracks(u,next-u.p,u.stats.speed*pace*(1-u.sup*.005),dt)
   u.dir=u.p.direction_to(next)
-  u.p=u.p.move_toward(next,dt*u.stats.speed*pace*(1-u.sup*.005))
+  var step_to=u.p.move_toward(next,dt*u.stats.speed*pace*(1-u.sup*.005))
+  if not passable(step_to,u.tank):
+   u.path.clear()
+   return
+  u.p=step_to
   u.moving=true
   u.still=0
   return
@@ -310,7 +314,7 @@ func move(u,g,dt):
  var wet=bank and abs(u.p.y-bridge)>2.4
  if u.p.x*g.x<0 and not bank and abs(u.p.y-bridge)>1.9:
   delta=Vector2(sign(u.p.x)*4.6,bridge)-u.p
- var speed=u.stats.speed*(1.0 if u.retreat or u.task=="Evade" else 1.0-u.sup*.006)*(0.29 if wet else (1.3 if abs(u.p.y-bridge)<1.9 else 1.0))
+ var speed=u.stats.speed*(1.0 if u.retreat or u.task=="Evade" else 1.0-u.sup*.006)*(0.29 if wet else (1.14 if abs(u.p.y-bridge)<1.9 else 1.0))
  if u.k in ["LT","HT"]:return tracks(u,delta,speed,dt)
  u.dir=delta.normalized()
  u.p+=u.dir*min(delta.length(),speed*dt)
@@ -880,10 +884,18 @@ func clearance(u,v):
  return (2.35 if u.tank else 1.32)+(2.35 if v.tank else 1.32)
 
 func exit_position(u,exit):
- for i in 48:
-  var p=exit+Vector2.from_angle(i*2.4)*sqrt(i)*2.1
+ # Spread departures across the front of crowded yards, leaving room for
+ # inbound refits. Mirror forward and lateral preferences for both teams.
+ var d=1-2*u.side
+ var spacing=5.2 if u.tank else 3.6
+ var flank=signi(u.lane-1) if u.lane!=1 else 1-2*(u.id%2)
+ for i in 144:
+  var p=exit+Vector2.from_angle(i*2.4)*sqrt(i)*2.55
+  if i<15:
+   var offset=[0,1,-1,2,-2][i%5]
+   p=exit+Vector2(d*floori(i/5.0),flank*offset)*spacing
   if abs(p.x)>226 or abs(p.y)>254 or not passable(p):continue
-  if not army.any(func(v):return not v.air and v.id!=u.id and v.hp>0 and p.distance_to(v.p)<clearance(u,v)):return p
+  if not army.any(func(v):return not v.air and v.id!=u.id and v.hp>0 and p.distance_to(v.p)<clearance(u,v)+(.65 if i<15 else 0)):return p
  return exit
 
 func yield_space(u,v,step_vec):
@@ -893,8 +905,8 @@ func yield_space(u,v,step_vec):
  var normal=u.p.direction_to(v.p)
  var side=step_vec.normalized().orthogonal()
  if normal.dot(side)<0:side=-side
- for direction in [normal+side*.8,normal-side*.8,normal]:
-  var p=v.p+direction.normalized()*minf(.12,step_vec.length()*.85)
+ for direction in [side,normal+side*.8,normal-side*.8,normal]:
+  var p=v.p+direction.normalized()*minf(.16,maxf(.075,step_vec.length()))
   if not passable(p) or abs(p.x)>228 or abs(p.y)>256:continue
   var ok=true
   for other in army:
@@ -932,10 +944,16 @@ func resolve_motion(u,start):
   var desired=start.direction_to(u.goal)
   if tangent.dot(desired)<-.24:tangent=-tangent
   var near_home=start.distance_to(bases[u.side].p)<35
+  if near_home and u.tank and yield_space(u,v,step_vec):
+   # Infantry can step aside while a tank keeps its heading and momentum.
+   var room=maxf(0,start.distance_to(v.p)-radius)
+   proposed=start+step_vec.limit_length(room)
+   if proposed==start:break
+   continue
   var options=[tangent,-tangent]
   if near_home:options.append_array([(normal+tangent).normalized(),(normal-tangent).normalized()])
   for direction in options:
-   var slide=start+direction*step_vec.length()*.85
+   var slide=start+direction*step_vec.length()*(1.0 if near_home else .85)
    if not passable(slide,u.tank):continue
    var free=true
    for other in army:
@@ -946,6 +964,7 @@ func resolve_motion(u,start):
      break
    if free:
     if u.k in ["LT","HT"]:
+     if clock<u.get("steer_until",0.0):break
      u.detour=(direction+normal*.12).normalized()
      u.steer_until=clock+(3.65 if u.k=="HT" else 2.5)
     else:proposed=slide

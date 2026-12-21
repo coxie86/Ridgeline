@@ -36,7 +36,7 @@ func _init():
     h+=max(0,1-abs(r-1)*2.45)*1.36-max(0,1-r*r)*2.2
     if r<.98:shelter[p]=true
    heights[p]=h
-   if grid.is_in_bounds(x,y):grid.set_point_weight_scale(Vector2i(p),1 if roads.has(p) else (2 if shelter.has(p) else 1.36))
+   if grid.is_in_bounds(x,y):grid.set_point_weight_scale(Vector2i(p),1 if roads.has(p) else (1.28 if shelter.has(p) else 1.08))
  for p in [Vector2(-26,-57),Vector2(22,-40),Vector2(6,-45),Vector2(-9,41),Vector2(28,56),Vector2(-31,42),Vector2(-32,-9),Vector2(-16,-15),Vector2(-5,6),Vector2(5,13),Vector2(18,-23),Vector2(15,4),Vector2(34,13),Vector2(-19,20),Vector2(6,-19),Vector2(-11,29),Vector2(31,-12),Vector2(-28,28)]:
   p=(p*Vector2(4.5,4.0)).round()
   rocks.append(p)
@@ -69,20 +69,41 @@ func vehicle_routes():
  vehicle_grid.diagonal_mode=grid.diagonal_mode
  vehicle_grid.update()
  for p in roads:
-  if vehicle_grid.is_in_boundsv(Vector2i(p)):vehicle_grid.set_point_weight_scale(Vector2i(p),.75)
+  if vehicle_grid.is_in_boundsv(Vector2i(p)):vehicle_grid.set_point_weight_scale(Vector2i(p),.96)
  for rock in rocks:
   if rubble.has(rock):continue
   for x in range(-1,2):
    for y in range(-1,2):vehicle_grid.set_point_solid(Vector2i(rock)+Vector2i(x,y))
  return vehicle_grid
 
+# Each hard rock occupies a 3x3 block. Test the entire segment before
+# skipping grid turns, including the inside corners of diagonal approaches.
+func clear_run(a,b,vehicle):
+ for rock in rocks:
+  if vehicle and rubble.has(rock):continue
+  if rock.distance_squared_to(Geometry2D.get_closest_point_to_segment(rock,a,b))>5:continue
+  if AABB(Vector3(rock.x-1.501,-1,rock.y-1.501),Vector3(3.002,2,3.002)).intersects_segment(Vector3(a.x,0,a.y),Vector3(b.x,0,b.y))!=null:return false
+ return true
+
 func steer(u,g):
  var routes=vehicle_routes() if u.tank else grid
  var dest=Vector2i(g.round().clamp(Vector2(-228,-256),Vector2(228,256)))
- if u.route_to!=dest or (u.path.is_empty() and u.p.distance_to(g)>2):
+ # A collision slide may invalidate the old approach to a waypoint.
+ if u.route_to!=dest or u.path.is_empty() or u.p.distance_squared_to(u.get("route_anchor",u.p))>16:
+  var replan=u.route_to!=dest or u.path.is_empty() or u.p.distance_to(Vector2(u.path.front()))>18
   u.route_to=dest
-  u.path=Array(routes.get_id_path(Vector2i(u.p.round()),dest,true))
-  if u.path.size()>1:u.path.pop_front()
+  u.route_anchor=u.p
+  if clear_run(u.p,g,u.tank):
+   u.path=[g]
+  else:
+   if replan or not clear_run(u.p,Vector2(u.path.front()),u.tank):
+    u.path=Array(routes.get_id_path(Vector2i(u.p.round()),dest,true))
+    if u.path.size()>1:u.path.pop_front()
+   for i in range(mini(14,u.path.size()-1),0,-1):
+    if clear_run(u.p,Vector2(u.path[i]),u.tank):
+     u.path=u.path.slice(i)
+     break
+ if u.path.size()==1 and not routes.is_point_solid(dest) and Vector2(u.path[0]).round()==Vector2(dest):return g
  while not u.path.is_empty() and u.p.distance_to(Vector2(u.path[0]))<.33:u.path.pop_front()
  if not u.path.is_empty():return Vector2(u.path[0])
  return u.p if routes.is_point_solid(dest) else g

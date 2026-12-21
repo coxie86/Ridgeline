@@ -13,6 +13,9 @@ func run():
  var b=g.sim
  check(b.army.size()==36 and g.actors.size()==36,"3D roster")
  var u=b.army[0]
+ # Frame both clicks explicitly at tactical zoom.
+ g.focus=g.world(u.p)
+ g.aim()
  var click=InputEventMouseButton.new()
  click.button_index=MOUSE_BUTTON_LEFT
  click.position=g.screen(u.p,1)
@@ -22,6 +25,8 @@ func run():
  g._input(click)
  check(g.selected.size()==1 and g.selected[0].id==u.id,"pick squad")
  g.choose(1)
+ g.focus=g.world(b.points[0].p)
+ g.aim()
  click.position=g.screen(b.points[0].p)
  click.button_index=MOUSE_BUTTON_RIGHT
  click.pressed=true
