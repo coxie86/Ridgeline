@@ -24,6 +24,9 @@ var actors={}
 var motion=preload("res://motion.gd").new()
 var damage=preload("res://damage.gd").new()
 var strategy=0
+var strike_choice=-1
+var strike_origin=null
+var strike_jet=null
 var production_tab=0
 var facility=-1
 var queue_page=0
@@ -410,6 +413,17 @@ func sync_deployment(u,actor):
 
 func sync():
  motion.tick(self)
+ var mission=sim.strikes.active
+ if mission!=null and mission.kind==sim.strikes.AIR:
+  if strike_jet==null:
+   strike_jet=kit.strike_aircraft()
+   add_child(strike_jet)
+  var p=sim.strikes.jet_position(mission,sim.clock)
+  strike_jet.position=world(p,10)
+  strike_jet.rotation.y=-mission.dir.angle()
+ elif strike_jet!=null:
+  strike_jet.queue_free()
+  strike_jet=null
  details()
  damage.tick(self)
  for i in clinics.size():
@@ -524,6 +538,15 @@ func command(i):
  if i>=10 and sim.victor>=0:return
  action=-1
  caster=null
+ if strategy==52 and i in [45,46,47]:
+  var issue=sim.strikes.problem(sim,i-45)
+  if issue!="":
+   message(issue)
+   return
+  strike_choice=i-45
+  strike_origin=null
+  message("Click the target on the strategy map")
+  return
  if strategy==51 and i in [54,55,56,57]:
   reserve_lane=i-55
   return
@@ -541,14 +564,16 @@ func command(i):
  if i in [91,92]:
   queue_page=max(0,queue_page+(1 if i==92 else -1))
   return
- if i in [10,15,50,51,58,0,1,2,3]:
+ if i in [10,15,50,51,52,58,0,1,2,3]:
   facility=-1
   construction=false
   queue_page=0
- if i in [10,15,50,51,58]:
+ if i in [10,15,50,51,52,58]:
   stop_camera()
   dragging=false
   placing=-1
+  strike_choice=-1
+  strike_origin=null
   strategy=0 if i==58 else i
   expiry=0
   return
@@ -686,8 +711,36 @@ func enemy_at(pos):
    best=v
  return best
 
+func cancel_strike():
+ strike_choice=-1
+ strike_origin=null
+ message("Strike targeting cancelled")
+
 func map_order(button):
  var p=hud.map_point(mouse)
+ if strategy==52 and strike_choice>=0:
+  if button==MOUSE_BUTTON_RIGHT:
+   cancel_strike()
+   return
+  if button!=MOUSE_BUTTON_LEFT or not hud.MAP.has_point(mouse):return
+  var target=p if strike_origin==null else strike_origin
+  var issue=sim.strikes.problem(sim,strike_choice,target,fog)
+  if issue!="":
+   message(issue)
+   return
+  if strike_choice==sim.strikes.AIR and strike_origin==null:
+   strike_origin=p
+   message("Click again to set the flight direction")
+   return
+  var axis=p-target if strike_origin!=null else Vector2.RIGHT
+  var result=sim.strikes.request(sim,strike_choice,target,axis,fog)
+  if result!="":
+   message(result)
+   return
+  message(sim.strikes.SPECS[strike_choice].title+" inbound")
+  strike_choice=-1
+  strike_origin=null
+  return
  if button==MOUSE_BUTTON_RIGHT and placing>=0:
   placing=-1
   message("Placement cancelled")
@@ -776,7 +829,9 @@ func _input(e):
   return
  if strategy:
   if e is InputEventKey and e.pressed and not e.echo:
-   if e.keycode==KEY_ESCAPE and placing>=0:
+   if e.keycode==KEY_ESCAPE and strike_choice>=0:
+    cancel_strike()
+   elif e.keycode==KEY_ESCAPE and placing>=0:
     placing=-1
     message("Placement cancelled")
    elif e.keycode in [KEY_ESCAPE,KEY_B]:command(58)

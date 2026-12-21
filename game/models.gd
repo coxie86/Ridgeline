@@ -779,3 +779,20 @@ func fit_pulse(actor):
  for man in actor.get_children():
   man.get_node("Body").add_child(receiver.duplicate())
  receiver.free()
+
+func strike_aircraft():
+ var jet=Node3D.new()
+ part(Vector3.ZERO,Vector3(8,.95,1.42),"606e75",3)
+ part(Vector3(1.55,.4,0),Vector3(2,.67,.92),"1c3447",3)
+ for d in [-1,1]:
+  box(-.42,0,d*2.03,1.85,.17,4.4,"59666b",-d*.49)
+  box(-1.72,.02,d*3.88,.61,.14,.46,"339adc")
+  box(-3,.23,d*.94,1.12,.17,1.74,"485a60",-d*.38)
+  box(-3.03,.64,d*.56,.96,1.21,.11,"46555a")
+  shaft(Vector3(-3.58,0,d*.48),Vector3(-.55,0,d*.48),.73,INK)
+  shaft(Vector3(-3.72,0,d*.48),Vector3(-3.57,0,d*.48),.53,"ff974b")
+  for j in 2:
+   var z=d*(1.2+j*.74)
+   shaft(Vector3(-1.23,-.25,z),Vector3(.22,-.25,z),.29,"353e3e")
+ flush(jet)
+ return jet

@@ -32,6 +32,7 @@ var supply=preload("res://supply.gd").new(cfg,army)
 var teams=[]
 var next_team=0
 var rounds=[]
+var strikes=preload("res://strikes.gd").new()
 var smoke=[]
 var events={"ART":0,"MTR":0,"FRAG":0,"AT":0,"SMOKE":0,"SNP":0}
 var visibility_due=0.0
@@ -976,6 +977,8 @@ func step(dt):
    if attached!=has_armour(a):
     disband(a)
     enlist(a)
+ strikes.update(self)
+ if victor>=0:return
  resolve()
  if victor>=0:return
  if clock>=visibility_due:spot()
@@ -1194,37 +1197,41 @@ func resolve():
    smoke.append({"p":r.p,"until":clock+7})
    visibility_due=0
    continue
-  if r.k!="AT":
-   scars.append(r.p)
-   if ash:ash.shelter[r.p.round()]=true
-  for a in posts:
-   if a.i!=6 and a.p.distance_to(r.p)<r.radius:a.hp-=r.power
-  for w in walls:
-   if w.p.distance_to(r.p)<r.radius:w.hp-=r.power*1.7
-  shot.emit(r.p,r.p,"wreck",r)
-  for v in army:
-   if v.air or v.side==r.side:continue
-   var d=r.p.distance_to(v.p)
-   if d>r.radius:continue
-   var f=1.0-.65*d/r.radius
-   var dmg=r.power*f*supply.damage_scale(v)*(.68 if v.covered else 1.0)
-   if v.k=="HVI":dmg*=resistance(v,r.k)
-   dmg*=[1.0,.75,.52][position_bonus(v)]
-   if entrenched(v):dmg*=.65
-   if v.tank:
-    dmg=absorb(v,dmg*resistance(v,r.k))
-    if dmg<=0:continue
-   hit_unit(v,dmg,r.get("source"))
-   v.morale-=f*(7 if v.tank else 40)
-   v.sup=min(100,v.sup+f*(0 if v.tank else 50))
-   v.incoming=2
-  var h=bases[1-r.side]
-  if r.k!="FRAG" and r.p.distance_to(h.p)<r.radius:
-   h.hp=max(0,h.hp-r.power)
-   if h.hp<=0:
-    victor=r.side
-    reason="Headquarters destroyed"
-    return
+  ground_impact(r)
+  if victor>=0:return
+
+func ground_impact(r):
+ if r.k not in ["AT","IFV"]:
+  scars.append(r.p)
+  if ash:ash.shelter[r.p.round()]=true
+ for a in posts:
+  if a.i!=6 and a.p.distance_to(r.p)<r.radius:a.hp-=r.power
+ for w in walls:
+  if w.p.distance_to(r.p)<r.radius:w.hp-=r.power*1.7
+ shot.emit(r.p,r.p,"wreck",r)
+ for v in army:
+  if v.air or v.side==r.side:continue
+  var d=r.p.distance_to(v.p)
+  if d>r.radius:continue
+  var f=1.0-.65*d/r.radius
+  var dmg=r.power*f*supply.damage_scale(v)*(.68 if v.covered else 1.0)
+  if v.k=="HVI":dmg*=resistance(v,r.k)
+  dmg*=[1.0,.75,.52][position_bonus(v)]
+  if entrenched(v):dmg*=.65
+  if v.tank:
+   dmg=absorb(v,dmg*resistance(v,r.k))
+   if dmg<=0:continue
+  hit_unit(v,dmg,r.get("source"))
+  v.morale-=f*(7 if v.tank else 40)
+  v.sup=min(100,v.sup+f*(0 if v.tank else 50))
+  v.incoming=2
+ var h=bases[1-r.side]
+ if r.k!="FRAG" and r.p.distance_to(h.p)<r.radius:
+  h.hp=max(0,h.hp-r.power)
+  if h.hp<=0:
+   victor=r.side
+   reason="Headquarters destroyed"
+   return
 
 func mortar(u,enemy,closest,dt):
  var d=1-2*u.side

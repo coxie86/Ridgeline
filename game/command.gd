@@ -78,6 +78,7 @@ func _draw():
   draw_set_transform_matrix(Transform2D.IDENTITY)
  game.damage.draw(self)
  weapon_effects()
+ strike_effects(b)
  tactical(b)
  for i in b.points.size():
   var site=b.points[i]
@@ -191,7 +192,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.37.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.38.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -745,11 +746,12 @@ func strategic(b):
  button(7,351,16,51,"%d×"%game.rate)
  text(Vector2(417,24),"MP / MAT / EN",12,GREY)
  text(Vector2(417,43),e.label(e.stock[0]),12,GOLD)
- button(15,551,16,132,"P   Platoons",game.strategy==15)
- button(10,691,16,138,"Production",game.strategy==10)
- button(50,837,16,122,"Defences",game.strategy==50)
- button(51,967,16,173,"Reinforcements",game.strategy==51)
- button(58,1148,16,182,"B   Back to battle")
+ button(15,551,16,124,"P   Platoons",game.strategy==15)
+ button(10,681,16,126,"Production",game.strategy==10)
+ button(50,813,16,112,"Defences",game.strategy==50)
+ button(51,931,16,155,"Reinforcements",game.strategy==51)
+ button(52,1092,16,100,"Strikes",game.strategy==52)
+ button(58,1198,16,132,"B   Battle")
  draw_rect(MAP,Color("604a3e" if b.ash else "304a3e"))
  if b.ash:
   for pit in b.ash.PITS:
@@ -821,9 +823,11 @@ func strategic(b):
   if game.placing<10 and b.REACH[game.placing]>0:map_ring(game.mouse,b.REACH[game.placing],Color(color,.65))
   if game.placing<10 and b.MIN_REACH[game.placing]:map_ring(game.mouse,b.MIN_REACH[game.placing],TEAM[1])
   if problem!="":text(game.mouse+Vector2(14,-10),problem,13,TEAM[1])
+ strike_map(b)
  if game.strategy==10:panel(e)
  elif game.strategy==15:roster_panel(b)
  elif game.strategy==51:reserve_panel(b)
+ elif game.strategy==52:strike_panel(b)
  else:
   draw_rect(Rect2(980,76,368,622),BG)
   text(Vector2(1000,111),"FIELD CONSTRUCTION",19)
@@ -838,7 +842,9 @@ func strategic(b):
  for i in 4:button(i,164+i*111,720,103,["1   North","2   Centre","3   South","4   All"][i])
  button(4,623,720,112,"F   Auto")
  button(5,745,720,112,"R   Refit")
- text(Vector2(28,783),"Click an objective to change priority    /    Right click to order selected forces    /    Click open ground to return there",15,GREY)
+ if game.strategy==52 and game.strike_choice>=0:
+  text(Vector2(28,783),"Click to set flight direction    /    Right click or Esc to cancel" if game.strike_origin!=null else "Click a target on the map    /    Right click or Esc to cancel",15,GOLD)
+ else:text(Vector2(28,783),"Click an objective to change priority    /    Right click to order selected forces    /    Click open ground to return there",15,GREY)
  if game.age<game.expiry:text(Vector2(884,743),game.notice,15,GOLD)
  elif game.placing>=0:text(Vector2(884,743),"Place on map    /    Esc cancels",15,GOLD)
  else:
@@ -1051,3 +1057,98 @@ func casualty_markers(b):
   text(pos+Vector2(0,4),label,12,tint,true)
   if w.stable:bar(rect.position+Vector2(0,19),rect.size.x,w.get("care",0.0),tint)
   elif w.helper:bar(rect.position+Vector2(0,19),rect.size.x,w.progress/(2.0 if b.supply.unlocked[0].has(2) else 3.0),tint)
+
+func strike_panel(b):
+ var ops=b.strikes
+ draw_rect(Rect2(980,76,368,622),BG)
+ text(Vector2(998,110),"STRIKE SUPPORT",20,WHITE)
+ text(Vector2(998,137),"Costs in manpower / materiel / energy",14,GREY)
+ var wait_left=ceili(ops.shared_ready-b.clock)
+ text(Vector2(998,165),"All strikes locked for %ds"%wait_left if wait_left>0 else "Shared cooldown   /   60s",15,GOLD)
+ for i in ops.SPECS.size():
+  var spec=ops.SPECS[i]
+  var y=188+i*128
+  var error=ops.problem(b,i)
+  var status=error if error!="" else "Targeting" if game.strike_choice==i else "Ready"
+  button(45+i,997,y,334,spec.title+"   /   "+status,game.strike_choice==i)
+  text(Vector2(1000,y+57),spec.detail,14,WHITE)
+  text(Vector2(1000,y+80),b.supply.label(spec.cost)+"    •    %ds cooldown"%spec.cool,14,GREY)
+  bar(Vector2(998,y+96),331,1.0-float(ops.wait_time(b,i))/spec.cool,TEAM[0],3)
+ text(Vector2(998,584),"Select a strike, then click its centre.",15,WHITE)
+ text(Vector2(998,610),"For aircraft, click again to set direction.",15,WHITE)
+ text(Vector2(998,636),"Target must be in sight." if game.fog else "Fog disabled • any map target",14,GOLD)
+ text(Vector2(998,663),"Right click or Esc cancels targeting.",14,GREY)
+
+func strike_outline(ops,i,p,axis,tint):
+ var center=map_xy(p)
+ var radius=ops.SPECS[i].radius
+ if i==ops.AIR:
+  var wing=axis.orthogonal()*radius
+  var half=axis*ops.REACH
+  for d in [-1,1]:
+   draw_line(map_xy(p-half+wing*d),map_xy(p+half+wing*d),tint,2)
+   map_ring(map_xy(p+half*d),radius,tint)
+   draw_line(map_xy(p+half),map_xy(p+half-axis*5+wing*d),tint,2)
+  draw_dashed_line(map_xy(p-half),map_xy(p+half),tint,1,4)
+ else:map_ring(center,radius,tint)
+ draw_circle(center,3,tint)
+
+func strike_map(b):
+ var ops=b.strikes
+ var m=ops.active
+ if m!=null:
+  strike_outline(ops,m.kind,m.p,m.dir,GOLD)
+  var left=m.first-b.clock
+  text(map_xy(m.p)+Vector2(0,-22),ops.SPECS[m.kind].title+("  %.1fs"%left if left>0 else "  •  Active"),14,GOLD,true)
+  if m.kind==ops.AIR:draw_circle(map_xy(ops.jet_position(m,b.clock)),4,WHITE)
+ if game.strategy!=52 or game.strike_choice<0 or not MAP.has_point(game.mouse):return
+ var cursor=map_point(game.mouse)
+ var p=game.strike_origin if game.strike_origin!=null else cursor
+ var axis=p.direction_to(cursor) if p.distance_to(cursor)>.001 else Vector2.RIGHT
+ var error=ops.problem(b,game.strike_choice,p,game.fog)
+ var tint=TEAM[1] if error!="" else GOLD
+ strike_outline(ops,game.strike_choice,p,axis,tint)
+ var hint=error if error!="" else "Confirm direction" if game.strike_origin!=null else "Set centre" if game.strike_choice==ops.AIR else "Confirm strike"
+ text(Vector2(clampf(game.mouse.x,138,820),game.mouse.y-23),hint,14,tint,true)
+
+func strike_effects(b):
+ var ops=b.strikes
+ var m=ops.active
+ if m==null:return
+ var now=b.clock
+ var elapsed=now-m.first
+ var center=game.screen(m.p,.1)
+ if elapsed<0:
+  ring(m.p,ops.SPECS[m.kind].radius,GOLD)
+  text(center+Vector2(0,-28),ops.SPECS[m.kind].title+"   %.1fs"%(-elapsed),15,GOLD,true)
+ if m.kind==ops.LASER:
+  var top=game.screen(m.p,1800)
+  var strength=clampf(1.0-maxf(0,elapsed)/1.1,0,1)
+  var w=clampf(game.cam_scale()*.6,5,32)*strength
+  if elapsed<0:
+   draw_line(top,center,Color(1,.25,.1,.7),2,true)
+   ring(m.p,-elapsed*1.25,Color("ff7452"))
+  elif strength>0:
+   draw_line(top,center,Color(1,.1,.03,.28*strength),w*4,true)
+   draw_line(top,center,Color(1,.4,.08,.9),w*1.7,true)
+   draw_line(top,center,Color(1,1,.91),w*.76,true)
+   game.damage.puff(self,center,w*4,Color(1,.78,.32,strength))
+  return
+ for hit in m.hits:
+  var remaining=hit.end-now
+  if remaining<=0:continue
+  var end=game.screen(hit.p,.1)
+  if m.kind==ops.BARRAGE:
+   if remaining>1.3:continue
+   var start=game.screen(hit.p+Vector2(-9,-5),26)
+   var t=remaining/1.3
+   var tip=end.lerp(start,t)
+   draw_line(tip,end.lerp(start,t+.15),Color(1,.81,.53,.75),2,true)
+   draw_circle(tip,3,GOLD)
+  elif hit.k=="IFV":
+   if remaining<.1:draw_line(game.screen(ops.jet_position(m,now),10),end,Color("ffdc83"),2,true)
+  elif remaining<.6:
+   var t=remaining/.6
+   var tip=game.screen(hit.p-m.dir*remaining*30,10*(2*t-t*t))
+   draw_circle(tip,4,BG)
+   draw_circle(tip,2,GOLD)

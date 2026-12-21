@@ -10,7 +10,21 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.37.0
+## Field guide for v0.38.0
+
+### Strike support
+
+[Targeting](screenshots/Strikes-0.38.png) · [Aircraft](screenshots/Airstrike-0.38.png) · [Laser](screenshots/Laser-0.38.png)
+
+Press B and choose Strikes. Pick a strike and click its centre on the strategy map. For the aircraft run, click a second time to choose the direction of flight. Right-click or press Esc before confirmation to cancel without spending resources. With fog enabled the centre must be in friendly sight at confirmation.
+
+Prices are in manpower / materiel / energy. All strikes share a 60-second lockout in addition to their individual cooldowns. Timers use match time.
+
+* Orbital laser — 0 / 200 / 600. Hits a small area after 4 seconds. Recharges in 240 seconds.
+* Strafe and bomb — 60 / 360 / 200. An aircraft sweeps a 36-unit line with cannon fire and seven bombs after 3 seconds. Recharges in 180 seconds.
+* Artillery barrage — 40 / 450 / 100. Twelve staggered impacts begin after 3.5 seconds. Recharges in 150 seconds.
+
+These player call-ins target ground positions. The flyover is off-map support and cannot be intercepted. Nearby cover and defences can be damaged.
 
 ### [Vehicle aiming](screenshots/Turrets-0.37.png)
 

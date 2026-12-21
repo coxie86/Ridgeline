@@ -1,4 +1,16 @@
-RIDGELINE 3D     /     0.37.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.38.0     /     ASHFALL CRATER
+
+Strike support
+
+Press B and choose Strikes. Pick a strike and click its centre on the strategy map. For the aircraft run, click a second time to choose the direction of flight. Right-click or press Esc before confirmation to cancel without spending resources. With fog enabled the centre must be in friendly sight at confirmation.
+
+Prices are in manpower / materiel / energy. All strikes share a 60-second lockout in addition to their individual cooldowns. Timers use match time.
+
+* Orbital laser — 0 / 200 / 600. Hits a small area after 4 seconds. Recharges in 240 seconds.
+* Strafe and bomb — 60 / 360 / 200. An aircraft sweeps a 36-unit line with cannon fire and seven bombs after 3 seconds. Recharges in 180 seconds.
+* Artillery barrage — 40 / 450 / 100. Twelve staggered impacts begin after 3.5 seconds. Recharges in 150 seconds.
+
+These player call-ins target ground positions. The flyover is off-map support and cannot be intercepted. Nearby cover and defences can be damaged.
 
 Vehicle aiming
 
