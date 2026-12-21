@@ -135,7 +135,7 @@ func spawn(s,i,k,slot):
  var p=home+Vector2((1-2*s)*(6-slot*1.9),[0,-4,4,7,-7][slot])
  var stats=cfg.units[k]
  serial+=1
- var u={"id":serial,"side":s,"lane":i,"k":k,"stats":stats,"tank":stats.troops==0,"slot":slot,"p":p,"home":home,"hp":100.0,"morale":100.0,"target":null,"cd":0.2*(serial%5),"mg":0.0,"still":0.0,"retreat":false,"wall":-1,"covered":false,"task":"Ready","dir":Vector2(1-2*s,0),"work":0.0,"moving":false,"incoming":0.0,"goal":p}
+ var u={"id":serial,"side":s,"lane":i,"k":k,"stats":stats,"tank":stats.troops==0,"slot":slot,"p":p,"home":home,"hp":100.0,"morale":100.0,"target":null,"cd":0.2*(serial%5),"mg":0.0,"still":0.0,"forced_return":false,"prone":false,"retreat":false,"wall":-1,"covered":false,"task":"Ready","dir":Vector2(1-2*s,0),"work":0.0,"moving":false,"incoming":0.0,"goal":p}
  u.merge({"record":{"kills":0,"dealt":0.0,"taken":0.0},"losses":{},"mg_angle":u.dir.angle(),"pace":0.0,"dig":-1.0,"miss":0.0,"bearing":u.dir.angle(),"fired":-5.0})
  u.merge({"sup":0.0,"frag":0.0,"smoke_at":0.0,"reveal":0.0,"seen":false,"team":0,"sight":28.0 if k=="SNP" else (21.0 if u.tank else 16.0)})
  u.merge({"repair":0,"silent":false,"pursuit":0,"hold":false,"rescue":null,"path":[],"route_to":null,"mark":null,"casualties":0,"focus":null,"pack":0.0,"deployed":false})
@@ -220,9 +220,28 @@ func absorb(u,damage):
  u.absorbed=clock
  return damage-blocked_damage
 
+func retreat_to_hq(u):
+ if u.tank:
+  u.retreat=true
+  return
+ if u.forced_return:return
+ order([u],null)
+ u.forced_return=true
+ u.retreat=true
+ u.prone=false
+ u.covered=false
+ u.focus=null
+ u.deployed=false
+ u.pack=0.0
+ u.still=0.0
+ u.path.clear()
+ u.task="Retreat"
+ u.goal=bases[u.side].p
+
 func order(group,dest):
  var i=0
  for u in group:
+  if u.forced_return:continue
   u.wall=-1
   u.work=0
   u.mark=null
@@ -500,7 +519,58 @@ func fire(u,t,secondary=false):
   t.sup=min(100,t.sup+(9*burst_weight if gun=="MG" else 4)*(0.48 if t.covered else 1.0))
   t.morale=max(0,t.morale-dmg*.24*(0.5 if t.covered else 1.0))
 
+# A short, local dash to unoccupied cover. Never abandon an explicit
+# hold, a crew emplacement or a rescue to chase a distant position.
+func seek_shelter(u,dt):
+ if u.tank or u.incoming<=0 or u.hold or u.dig>=0 or u.mark!=null or u.rescue!=null:return false
+ if u.deployed or u.sup>=75 or inside(u):return false
+ if u.wall>=0 and u.p.distance_to(walls[u.wall].p)<.6:
+  u.covered=true
+  return false
+ if ash and ash.shelter.has(u.p.round()):
+  u.covered=true
+  return false
+ var best=6.01
+ var goal=null
+ var index=-1
+ for i in walls.size():
+  var w=walls[i]
+  var dist=u.p.distance_to(w.p)
+  if w.hp<=0 or dist>=best or (w.side!=u.side and not enterable(w)):continue
+  if army.any(func(v):return v.id!=u.id and v.hp>0 and (v.wall==i or v.p.distance_to(w.p)<clearance(u,v))):continue
+  if ash and not ash.clear_run(u.p,w.p,false):continue
+  best=dist
+  goal=w.p
+  index=i
+ if ash and goal==null and clock>=u.get("scan_cover",0.0):
+  for radius in [1,2,3,4,5,6]:
+   for j in 16:
+    var q=(u.p+Vector2.from_angle(j*PI/8)*radius).round()
+    if ash.shelter.has(q) and passable(q) and ash.clear_run(u.p,q,false) and not army.any(func(v):return v.id!=u.id and not v.air and v.p.distance_to(q)<clearance(u,v)):
+     goal=q
+     break
+   if goal!=null:break
+  if goal==null:u.scan_cover=clock+.5
+ if goal==null:return false
+ u.wall=index
+ if u.p.distance_to(goal)<.6 and index>=0:
+  u.covered=true
+  return false
+ u.covered=false
+ u.task="Take cover"
+ move(u,goal,dt)
+ return true
+
 func think(u,dt):
+ u.prone=false
+ if not u.tank and u.morale<=0:retreat_to_hq(u)
+ think_combat(u,dt)
+ if u.tank:return
+ if u.morale<=0:retreat_to_hq(u)
+ if u.incoming>0 and not u.retreat and not u.moving and not u.covered and u.dig<0 and not inside(u):
+  u.prone=true
+
+func think_combat(u,dt):
  if not u.minigun:
   think_unit(u,dt)
   return
@@ -570,22 +640,25 @@ func think_unit(u,dt):
   u.wall=-1
   u.covered=false
   u.work=0
-  u.task="Rally"
+  u.task="Retreat" if u.forced_return else "Rally"
   var rally=bases[s].p+Vector2(3*d,(u.lane-1)*3+u.slot*0.6)
   # The full HQ apron can service a formation, even with its entrance occupied.
   if u.p.distance_to(bases[s].p)>13:
-   move(u,rally,dt)
+   move(u,bases[s].p if u.forced_return else rally,dt)
   else:
    u.goal=u.p
    u.pace=0.0
    u.task="Refit"
    u.hp=max(u.hp,min(aid_limit(u),u.hp+dt*9))
    u.morale=min(u.max_morale,u.morale+dt*12)
-   if u.hp>=aid_limit(u) and u.morale>=u.max_morale:u.retreat=false
+   if u.hp>=aid_limit(u) and u.morale>=u.max_morale:
+    u.retreat=false
+    u.forced_return=false
   return
  if evade(u,dt):return
  if fight_inside(u):return
  if u.dig>=0 and u.sup<75:u.dig=min(4.0,u.dig+dt)
+ if seek_shelter(u,dt):return
  if u.k=="MED" and not u.hold:
   medic(u,dt)
   return
@@ -835,7 +908,7 @@ func think_unit(u,dt):
   u.task="Garrison" if u.p.distance_to(g)<.6 else "Enter"
   if enemy!=null and not u.tank:u.dir=u.p.direction_to(enemy.p)
  elif enemy!=null:
-  if not u.tank and u.wall<0:
+  if not u.tank and u.wall<0 and u.incoming<=0:
    var reach=6.0
    for i in walls.size():
     var w=walls[i]
@@ -844,7 +917,7 @@ func think_unit(u,dt):
     if army.any(func(a):return a.wall==i and (a.side==s or not enterable(w))):continue
     reach=u.p.distance_to(w.p)
     u.wall=i
-  if ash and u.wall<0 and not u.tank and not ash.shelter.has(u.p.round()):
+  if ash and u.incoming<=0 and u.wall<0 and not u.tank and not ash.shelter.has(u.p.round()):
    for i in 12:
     var q=(u.p+Vector2.from_angle(i*2.4)*(2+i%3)).round()
     if ash.shelter.has(q) and q.distance_to(enemy.p)<u.stats.range and not blocked(q,enemy.p):
@@ -858,6 +931,9 @@ func think_unit(u,dt):
    elif not ash or not ash.shelter.has(g.round()) or u.p.distance_to(g)>5:g=u.p
   u.task="Cover" if u.wall>=0 else "Engage"
   if not u.tank:u.dir=u.p.direction_to(enemy.p)
+ elif u.incoming>0 and not u.tank:
+  g=u.p
+  u.task="Cover" if u.covered else "Prone"
  elif u.incoming>0:
   u.wall=-1
   g=u.p-Vector2(3*d,0)
@@ -1233,7 +1309,7 @@ func ground_impact(r):
   var d=r.p.distance_to(v.p)
   if d>r.radius:continue
   var f=1.0-.65*d/r.radius
-  var dmg=r.power*f*supply.damage_scale(v)*(.68 if v.covered else 1.0)
+  var dmg=r.power*f*supply.damage_scale(v)*(.68 if v.covered else .85 if v.prone else 1.0)
   if v.k=="HVI":dmg*=resistance(v,r.k)
   dmg*=[1.0,.75,.52][position_bonus(v)]
   if entrenched(v):dmg*=.65
@@ -1296,7 +1372,7 @@ func protection(a,t):
   var rise=ash.height(t.p)-ash.height(a)
   if ash.shelter.has(t.p.round()):return .58 if rise>-.9 else .8
   if rise>1:return .78
- return .45 if t.covered else 1.0
+ return .45 if t.covered else .85 if t.get("prone",false) else 1.0
 
 # Stabilisation stops bleeding. Treatment stays with the casualty so a
 # replacement medic can finish the work if the first has to retreat.
@@ -1517,6 +1593,7 @@ func focus_fire(group,enemy):
  if enemy==null or not enemy.seen or enemy.hp<=0 or enemy.side!=1:return "Choose a spotted enemy"
  var count=0
  for u in group:
+  if u.forced_return:continue
   if (enemy.get("air",false) and u.k!="AT") or u.k in ["MED","TH"] or (u.k=="SNP" and (enemy.tank or enemy.has("i"))):continue
   order([u],enemy.p)
   u.silent=false
@@ -1531,6 +1608,7 @@ func deployment_action(group):
  return "Deploy"
 
 func ability(u,action,p):
+ if u.forced_return:return "Retreating to HQ"
  if action==69 and u.dig>=0:
   order([u],null)
   u.task="Auto"

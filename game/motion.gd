@@ -191,6 +191,14 @@ func pose(game,u,a):
    var rear=float(rubble.has((u.p-forward*1.2).round()))
    a.position.y+=.12*(nose+rear)
    a.rotation.z+=(nose-rear)*.09
+  # Lift the low side of a rigid hull clear of ridges and cross slopes.
+  var half_length=1.95 if u.k=="ART" else 1.55
+  var lift=0.0
+  for x in [-half_length,0.0,half_length]:
+   for z in [-.83,.83,0.0]:
+    var sample=a.transform*Vector3(x,0,z)
+    lift=maxf(lift,game.ground_level(Vector2(sample.x,sample.z))-sample.y)
+  a.position.y+=lift
   if a.has_node("RoofMG"):
    track_gun(game,u,a,"RoofMG",u.mg_angle,"roof")
   if a.has_node("Turret/Barrel"):
@@ -217,7 +225,7 @@ func pose(game,u,a):
   var reset=fresh or not man.visible
   man.visible=i<count
   if not man.visible or not a.visible:continue
-  if dt==0 and not reset:
+  if dt==0 and not reset and travel.is_zero_approx():
    contact(game,u.p+Vector2(man.position.x,man.position.z),Vector2.RIGHT,1.18,1.07)
    continue
   var seed=u.id*1.19+i*2.39
@@ -247,19 +255,27 @@ func pose(game,u,a):
   man.set_meta("stance",stance)
   var recoil=maxf(0,1-(last-u.fired)/.16)
   var flinch=maxf(0,1-(last-man.get_meta("struck",-10.0))/.36)
-  var drop=stance*.33+.092*abs(swing)+.11*flinch
+  var prone=move_toward(man.get_meta("prone",0.0),1.0 if u.prone and not walking else 0.0,dt*5)
+  man.set_meta("prone",prone)
+  var drop=lerpf(stance*.33+.092*abs(swing)+.11*flinch,.57,prone)
   for j in 2:
    var leg=man.get_child(j)
    var step_angle=swing*(1 if j==0 else -1)
    var bend=stance*(1.27 if j==0 else -.14)
    leg.position.y=.8-drop
-   leg.rotation.z=step_angle+bend+.11
-   leg.get_node("Shin").rotation.z=-.18-maxf(0,step_angle)*1.36-stance*(1.67 if j==0 else 1.2)
+   leg.rotation.z=lerpf(step_angle+bend+.11,-1.46,prone)
+   leg.get_node("Shin").rotation.z=lerpf(-.18-maxf(0,step_angle)*1.36-stance*(1.67 if j==0 else 1.2),-.22,prone)
   var torso=man.get_node("Body")
   torso.position.y=.8-drop+.009*sin(last*3+seed)
   torso.rotation.z=(-.16 if walking else -.055)-.125*stance+.107*recoil-.31*flinch
   torso.rotation.x=.04*swing+.14*flinch
+  torso.rotation.z=lerpf(torso.rotation.z,-.32,prone)
+  torso.scale.y=torso.scale.x*(1-.32*prone)
   man.position=Vector3(point.x-u.p.x,game.ground_level(point)-a.position.y,point.y-u.p.y)
+  if prone>0:
+   var facing_dir=Vector2.from_angle(-man.rotation.y)
+   var support=maxf(game.ground_level(point-facing_dir*.75),game.ground_level(point+facing_dir*.75))
+   man.position.y+=maxf(0,support-game.ground_level(point))*prone
   if u.k=="MG" and i==0:
    var gun=man.get_node("Gun")
    gun.position.y=-drop

@@ -16,7 +16,13 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.40.0
+## Field guide for v0.41.0
+
+### [Infantry retreat and cover](screenshots/Retreat-0.41.png)
+
+Use the red Retreat button or R to send infantry to HQ. Retreat clears previous orders, including fire missions. Squads ignore commands and combat until they reach the HQ recovery area and recover their available strength and morale. At zero morale they automatically make the same retreat. Vehicles retain Refit.
+Under fire, mobile infantry look for nearby cover within six map units. Exposed troops that stop and go prone take 15% less damage from direct fire and blasts. Stronger cover takes precedence. Grenade evasion, assigned holds, active rescues and specialist duties can override the dash for cover.
+Ashfall placement now follows the rendered terrain triangles. Vehicles check clearance across the hull, and prone soldiers account for sloping ground.
 
 ### Movement and HQ traffic
 

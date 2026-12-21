@@ -50,7 +50,9 @@ func _init():
 func height(p):
  var q=p.floor()
  var f=p-q
- return lerpf(lerpf(heights.get(q,0),heights.get(q+Vector2.RIGHT,0),f.x),lerpf(heights.get(q+Vector2.DOWN,0),heights.get(q+Vector2.ONE,0),f.x),f.y)
+ # Use the same diagonal and barycentric weights as render().
+ var edge=Vector2.RIGHT if f.x>=f.y else Vector2.DOWN
+ return heights.get(q,0.0)*(1-maxf(f.x,f.y))+heights.get(q+edge,0.0)*absf(f.x-f.y)+heights.get(q+Vector2.ONE,0.0)*minf(f.x,f.y)
 func occluded(a,b):
  if a.distance_squared_to(b)<2:return false
  var n=ceili(a.distance_to(b))

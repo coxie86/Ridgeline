@@ -567,6 +567,9 @@ func command(i):
  if i>=10 and sim.victor>=0:return
  action=-1
  caster=null
+ if i in [4,60,61,62,63,64,65,66,67,69] and not selected.is_empty() and selected.all(func(v):return v.forced_return):
+  message("Retreating to HQ")
+  return
  if strategy==52 and i in [45,46,47]:
   var issue=sim.strikes.problem(sim,i-45)
   if issue!="":
@@ -652,6 +655,7 @@ func command(i):
   return
  if i==65:
   for u in selected:
+   if u.forced_return:continue
    sim.order([u],u.p)
    u.hold=true
   message("Hold position")
@@ -693,8 +697,8 @@ func command(i):
    message("Automatic assignments restored")
   5:
    for u in selected:
-    u.retreat=true
-   message("Returning to HQ for refit")
+    sim.retreat_to_hq(u)
+   message("Retreat to HQ" if selected.any(func(v):return not v.tank) else "Returning to HQ for refit")
   6:
    paused=not paused
   7:rate=1 if rate==4 else rate*2
@@ -816,6 +820,9 @@ func map_order(button):
   facility=-1
   for a in sim.points+sim.supply.depots:
    if mouse.distance_to(hud.map_xy(a.p))<14:p=a.p
+  if selected.all(func(v):return v.forced_return):
+   message("Retreating to HQ")
+   return
   sim.order(selected,p)
   message("Advance order issued to %d units"%selected.size())
 
@@ -982,6 +989,9 @@ func _input(e):
   if hud.over_ui(mouse):return
   if selected.is_empty():
    message("Select blue squads first")
+   return
+  if selected.all(func(v):return v.forced_return):
+   message("Retreating to HQ")
    return
   var context=order_at(mouse,e.shift_pressed)
   var p=context[1]

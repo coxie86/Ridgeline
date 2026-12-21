@@ -1,4 +1,10 @@
-RIDGELINE 3D     /     0.40.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.41.0     /     ASHFALL CRATER
+
+Infantry retreat and cover
+
+Use the red Retreat button or R to send infantry to HQ. Retreat clears previous orders, including fire missions. Squads ignore commands and combat until they reach the HQ recovery area and recover their available strength and morale. At zero morale they automatically make the same retreat. Vehicles retain Refit.
+Under fire, mobile infantry look for nearby cover within six map units. Exposed troops that stop and go prone take 15% less damage from direct fire and blasts. Stronger cover takes precedence. Grenade evasion, assigned holds, active rescues and specialist duties can override the dash for cover.
+Ashfall placement now follows the rendered terrain triangles. Vehicles check clearance across the hull, and prone soldiers account for sloping ground.
 
 Movement and HQ traffic
 
@@ -292,7 +298,7 @@ Left click or drag     Select blue squads
 Shift                  Add to selection
 Right click            Advance in formation and fight along the way
 1 / 2 / 3 / 4          North / centre / south / all
-F / R / Esc            Automatic command / refit / clear selection
+F / R / Esc            Auto / retreat (vehicles refit) / clear selection
 Space / Tab            Pause and issue orders / cycle 1x, 2x, 4x
 WASD or middle drag    Pan
 Q / E                  Rotate

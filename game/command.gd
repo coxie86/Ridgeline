@@ -53,6 +53,10 @@ func button(i,x,y,w,label,on=false):
  var r=Rect2(x,y,w,35)
  buttons[i]=ui_transform*r
  var hot=buttons[i].has_point(game.mouse)
+ if i==5 and game.selected.any(func(v):return not v.tank):
+  draw_rect(r,Color("d63f43") if hot else Color("a82530"))
+  text(Vector2(x+w*.5,y+23),"R  Retreat",14,WHITE,true)
+  return
  draw_rect(r,GOLD if on else (Color("42616c") if hot else PANEL))
  text(Vector2(x+w*.5,y+23),label,14,BG if on else WHITE,true)
 func ring(p,r,col):
@@ -192,7 +196,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.40.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.41.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -213,7 +217,8 @@ func _draw():
   text(Vector2(21,731),"HP %d / 100"%ceili(u.hp),14,TEAM[0])
   text(Vector2(132,731),"Morale %d"%clampi(ceili(u.morale),0,int(u.max_morale)),14,GOLD)
   label="%s %02d   /   %s"%[u.k,u.id,"Silent" if u.silent else u.task]
-  if b.position_bonus(u)==2:label=u.k+"   Garrisoned"
+  if u.prone:label=u.k+"   Prone"
+  elif b.position_bonus(u)==2:label=u.k+"   Garrisoned"
   elif u.dig>=0:label=u.k+("   Deployed" if u.dig>=4 else "   Deploy %.1fs"%(4-u.dig))
   if u.pulse:label=label.replace("RIF","Pulse")
   if u.gauss:label=label.replace("HVI","Gauss")
