@@ -316,6 +316,17 @@ func unit(u):
      box(-.96+j*.365,1.52,d*.892,.33,.38,.165,"686c57")
     box(-1.28,1.57,d*.47,.32,.43,.77,suit)
     box(-1.29,1.81,d*.47,.18,.045,.72,col)
+  # Rear basket, rolled tarp, tie downs and periscope ring.
+  for d in [-1,1]:
+   for y in [1.32,1.54]:
+    box(-1.59,y,d*.38,.036,.034,.76,INK)
+    box(-1.36,y,d*.76,.49,.034,.038,INK)
+   for x in [-1.59,-1.17]:box(x,1.46,d*.76,.04,.35,.04,INK)
+   for j in 4:
+    var theta=(j+.5)*PI/4
+    box(.12+.265*cos(theta),1.91,-.21+d*.265*sin(theta),.055,.083,.116,"1b333c",-d*theta)
+  shaft(Vector3(-1.43,1.52,-.63),Vector3(-1.43,1.52,.63),.255,"877c5b")
+  for z in [-.43,.43]:shaft(Vector3(-1.43,1.52,z),Vector3(-1.43,1.52,z+.054),.265,INK)
   flush(turret)
   var muzzle=3.22
   shaft(Vector3(.34,1.48,0),Vector3(muzzle,1.48,0),.167 if u.k=="HT" else .118,"514e43")
@@ -358,13 +369,20 @@ func unit(u):
     man.add_child(weapon)
     shaft(Vector3(.32,1.24,.14),Vector3(1.41,1.24,.14),.092,INK)
     box(.52,1.13,.15,.24,.28,.24,"1a2528")
+    for j in 7:box(.44+j*.044,1.245,.288,.031,.05,.13,"be9956")
+    box(.61,1.322,.14,.39,.067,.117,"465150")
+    shaft(Vector3(.85,1.24,.14),Vector3(1.19,1.24,.14),.118,"394344")
     flush(weapon)
     var stand=Node3D.new()
     stand.name="Stand"
     weapon.add_child(stand)
-    for d in [-1,1]:beam(Vector3(.95,1.21,.14),Vector3(1.07,.03,.14+d*.32),.052,INK)
+    stand.position=Vector3(.95,1.21,.14)
+    for d in [-1,1]:
+     beam(Vector3.ZERO,Vector3(.12,-1.18,d*.32),.052,INK)
+     box(.12,-1.18,d*.32,.134,.037,.084,"484d42")
     flush(stand)
    man.get_node("Body").scale=Vector3.ONE*(.97+.016*(i%4))
+   man.get_node("Spine").scale=man.get_node("Body").scale
    man.position=Vector3(-floor(i/3.0)*.94+.68,0,(i%3-1)*.96)
    root.add_child(man)
   if u.k=="MTR":launcher(root.get_child(0),"MTR")
@@ -547,6 +565,8 @@ func soldier(sample,u,col,suit):
   shaft(Vector3(-.06,-.222,0),Vector3(-.083,-.38,0),.15,"44382b")
   box(-.025,-.355,0,.263,.109,.155,"42392d")
   box(-.016,-.411,0,.29,.041,.163,"262622")
+  box(.041,-.114,0,.059,.17,.16,plate)
+  for j in 3:box(.019,-.246-j*.032,0,.025,.016,.116,"736756")
   flush(shin)
  var body=Node3D.new()
  body.name="Body"
@@ -569,6 +589,25 @@ func soldier(sample,u,col,suit):
  for j in 4:
   box(.196,.188,(j-1.5)*.087,.08,.165,.079,suit)
   box(.235,.248,(j-1.5)*.087,.018,.056,.08,web)
+ # Role equipment on the pack and utility belt.
+ for d in [-1,1]:
+  box(-.343,.417,d*.099,.026,.052,.054,"b4a583")
+  box(-.175,.304,d*.211,.119,.191,.081,"4b503c")
+  box(-.175,.379,d*.211,.132,.037,.089,web)
+ if u.k=="ENG":
+  beam(Vector3(-.36,.06,-.18),Vector3(-.36,.57,.16),.042,"9e8059")
+  box(-.368,.075,-.165,.043,.182,.151,INK)
+ elif u.k=="SNP":
+  for j in 9:box(-.33,.443-.047*(j%3),-.2+.05*j,.074,.179,.054,[cloth,plate,suit][j%3])
+ elif u.k in ["MTR","MG"]:
+  for j in 3:box(-.355,.287,(j-1)*.128,.105,.297,.109,"615a3c")
+ elif u.k!="MED":
+  shaft(Vector3(-.195,.528,-.22),Vector3(-.195,.528,.22),.132,"978463")
+  for z in [-.15,.11]:shaft(Vector3(-.195,.528,z),Vector3(-.195,.528,z+.04),.139,plate)
+ var spine=Node3D.new()
+ spine.name="Spine"
+ sample.add_child(spine)
+ flush(spine)
  # Supporting hand reaches across to the handguard.
  for d in [-1,1]:
   var shoulder=Vector3(.025,.409,d*.221)
@@ -580,6 +619,7 @@ func soldier(sample,u,col,suit):
   part(shoulder,Vector3(.241,.195,.194),plate if heavy else suit,3)
   box(.08,.36,d*.303,.135,.087,.021,col)
   if heavy:box(.065,.442,d*.287,.227,.155,.08,plate)
+ flush(body)
  # Helmet rim, comms, goggles and chin guard.
  shaft(Vector3(.04,.45,0),Vector3(.092,.6,0),.18,cloth)
  part(Vector3(.102,.642,0),Vector3(.27,.322,.241),"b88966",3)
@@ -598,6 +638,14 @@ func soldier(sample,u,col,suit):
   box(-.35,.32,0,.018,.05,.164,"a1372b")
   box(.07,.883,0,.192,.02,.192,"e4e5d9")
   for d in [Vector3(.15,.024,.046),Vector3(.046,.024,.15)]:part(Vector3(.07,.897,0),d,"b43323")
+ for d in [-1,1]:
+  box(.08,.763,d*.166,.147,.045,.026,INK)
+  box(.276,.799,d*.035,.042,.041,.043,"7199a9")
+ beam(Vector3(.095,.621,.154),Vector3(.232,.57,.092),.014,INK)
+ var head=Node3D.new()
+ head.name="Head"
+ spine.add_child(head)
+ flush(head)
  var length=.78 if u.k in ["MG","AT","MED"] else 1.42 if u.k=="SNP" else 1.07
  box(.23,.448,.137,.31,.083,.071,"3b3e35")
  box(.475,.444,.137,.373,.099,.077,INK)
@@ -606,6 +654,10 @@ func soldier(sample,u,col,suit):
  shaft(Vector3(length-.14,.453,.137),Vector3(length,.453,.137),.062,INK)
  box(.454,.52,.137,.276 if u.k=="SNP" else .119,.061,.055,"171f21")
  for j in 4:box(.55+j*.045,.463,.137,.026,.064,.087,"444838")
+ if u.k=="SNP":
+  shaft(Vector3(.291,.54,.137),Vector3(.625,.54,.137),.086,INK)
+  box(.63,.54,.137,.014,.061,.061,"699692")
+  for d in [-1,1]:beam(Vector3(.82,.45,.137),Vector3(1.1,.367,.137+d*.063),.026,plate)
  if heavy:
   box(.204,.321,0,.076,.163,.376,plate)
   for side in [-1,1]:
@@ -695,7 +747,15 @@ func launcher(parent,kind):
   shaft(Vector3.RIGHT*(length-.2),Vector3.RIGHT*length,width*1.29,"383c39")
   if kind=="MTR":
    for d in [-1,1]:shaft(Vector3(.75,0,0),Vector3(.16,-.59,d*.4),.05,INK)
+   shaft(Vector3(.69,0,0),Vector3(.81,0,0),.24,"776e53")
  flush(pivot)
+ if kind=="MTR":
+  var plate=Node3D.new()
+  plate.name="Baseplate"
+  parent.add_child(plate)
+  part(Vector3.ZERO,Vector3(.67,.085,.67),"474d40",2)
+  part(Vector3.ZERO,Vector3(.31,.19,.31),INK,2)
+  flush(plate)
 
 func helicopter(root,transport,suit,col):
  var width=1.12 if transport else .74

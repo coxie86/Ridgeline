@@ -1,4 +1,5 @@
 extends Node2D
+const Conditions=preload("res://conditions.gd")
 const Pref=preload("res://preferences.gd")
 const Match=preload("res://valley.gd")
 const Ash=preload("res://ash.gd")
@@ -16,7 +17,7 @@ func option(id,x,y,w,msg,active=false):
  var rect=Rect2(x,y,w,54)
  controls[id]=rect
  draw_rect(rect,GOLD if active else (Color("42585f") if id==hover else Color("23353e")))
- label(x+18,y+34,msg,18,INK if active else PAPER)
+ label(x+(11 if w<110 else 18),y+34,msg,16 if w<110 else 18,INK if active else PAPER)
  if id==hover:draw_rect(rect,PAPER,false,2)
 func loc(a):
  if Match.crater:return Vector2(398,430)+Ash.pos(a)*Vector2(.848,.848)
@@ -31,7 +32,7 @@ func _draw():
  for i in 35:draw_line(Vector2(i*40,0),Vector2(i*40,800),Color("19272d"))
  label(65,67,"RIDGELINE    /    3D",23,GOLD)
  option(13,942,25,195,"‹   Main menu")
- label(1175,67,"V  0.43.0",16,DIM)
+ label(1175,67,"V  0.44.0",16,DIM)
  draw_line(Vector2(65,95),Vector2(1290,95),Color("42545d"))
  label(65,162,"Ashfall Crater" if Match.crater else "Kestrel Valley",42)
  label(66,197,"500 × 500 m    /    05   OBJECTIVES    /    10   DEPOTS    /    04   FACILITIES" if Match.crater else "03   OBJECTIVES     /     04   DEPOTS    /    04   FACILITIES",15,DIM)
@@ -81,7 +82,10 @@ func _draw():
   var x=loc([-210+side*420,0]).x-21.5 if Match.crater else 103+side*546
   draw_rect(Rect2(x,411,43,36),BLUE if side==0 else Color("ff8767"))
   label(x+8,435,"HQ",16,INK)
- label(65,682,"Take the rim for cover or flank through the rail yards and sports oval." if Match.crater else "Five crossings. Raid the fuel and power sites on the flanks.",17,DIM)
+ label(65,677,"WEATHER",15,GOLD)
+ label(65,741,"TIME OF DAY",15,GOLD)
+ for i in Conditions.WEATHER.size():option(14+i,182+i*111,644,105,Conditions.WEATHER[i],Match.weather==i)
+ for i in Conditions.TIMES.size():option(19+i,182+i*139,708,133,Conditions.TIMES[i],Match.time_of_day==i)
  label(794,130,"01    BATTLEFIELD",16,GOLD)
  option(0,794,144,242,"Ashfall Crater",Match.crater)
  option(1,1047,144,242,"Kestrel Valley",not Match.crater)
@@ -95,13 +99,12 @@ func _draw():
  label(794,449,"04    VICTORY CONDITION",16,GOLD)
  option(9,794,464,242,"Victory Points",not Match.hq_only)
  option(10,1047,464,242,"Annihilation",Match.hq_only)
- label(794,542,"Sectors earn +2 manpower per second. No score limit." if Match.hq_only else "Held objectives score one point per second.",16,DIM)
+ label(794,542,"Destroy the enemy HQ. Sectors earn +2 manpower/s." if Match.hq_only else "Reach 500 points or destroy the enemy HQ.",16,DIM)
  label(794,575,"05    VISIBILITY",16,GOLD)
  option(11,794,589,242,"Fog of war    "+("ON" if Match.start_fog else "OFF"),Match.start_fog)
  option(12,1047,589,242,"Explored map    "+("ON" if Match.start_explored else "OFF"),Match.start_explored)
  label(794,666,("Enemies need spotting" if Match.start_fog else "All enemies visible")+"   /   "+("Terrain revealed" if Match.start_explored else "Scout to reveal terrain"),15,DIM)
  option(8,794,682,495,"Preparing terrain..." if busy else "Start match                                      ENTER",true)
- label(65,751,"ANNIHILATION     /     Destroy the enemy HQ to win." if Match.hq_only else "VICTORY     /     Reach 500 points or destroy the enemy HQ.",16,PAPER)
  label(794,766,"N    Return to setup during a match",16,DIM)
 func action(id):
  if busy:return
@@ -112,6 +115,8 @@ func action(id):
  elif id in [9,10]:Match.hq_only=id==10
  elif id==11:Match.start_fog=not Match.start_fog
  elif id==12:Match.start_explored=not Match.start_explored
+ elif id>=14 and id<19:Match.weather=id-14
+ elif id>=19 and id<23:Match.time_of_day=id-19
  elif id==8:
   busy=true
   queue_redraw()

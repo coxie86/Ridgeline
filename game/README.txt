@@ -1,4 +1,10 @@
-RIDGELINE 3D     /     0.43.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.44.0     /     ASHFALL CRATER
+
+Field conditions and unit animation
+
+Choose Clear, Overcast, Rain, Snow or Mist and Dawn, Day, Dusk or Night below the map preview. Both maps start with clear daylight by default. The selected conditions last for the match. Sun direction, shadow length, haze and precipitation change visually. Spotting, weapon accuracy and movement rules stay the same.
+
+Zoom in to see soldiers shift their weight, lower their rifles on the move and look up as they go prone. MG teams unfold their bipods, mortar crews plant their tubes and baseplates, and sandbags rise during deployment. The defensive bonus still starts when deployment finishes.
 
 Ashfall Crater
 

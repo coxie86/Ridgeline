@@ -4,6 +4,9 @@ var pointers=preload("res://pointers.gd").new()
 
 static var crater=true
 static var size_choice=2
+static var weather=0
+static var time_of_day=1
+var conditions=preload("res://conditions.gd").new()
 static var quick=false
 static var hq_only=false
 var sim=preload("res://battle.gd").new(crater,size_choice,quick,hq_only)
@@ -239,7 +242,7 @@ func details():
 
 # Aim a local +X bore through a world point, including an offset sight line.
 func aim_bore(node,tip,pivot,goal,scale_factor=1.0):
- var base=node.get_parent().to_global(pivot)
+ var base=node.to_global(pivot)
  var offset=(tip-pivot)*scale_factor
  var delta=goal-base
  var frame=Basis.IDENTITY
@@ -261,19 +264,14 @@ func aim_direct(u,gun,goal,index):
   return motion.aim_gun(mount,goal,true)
  var man=actor.get_child(index)
  if gun=="MG":
-  return aim_bore(man.get_node("Gun"),Vector3(1.67 if u.minigun else 1.41,1.24,.14),Vector3(0,1.24,0),goal)
+  return aim_bore(man.get_node("Gun"),Vector3(1.67 if u.minigun else 1.41,1.24,.14),Vector3(.32,1.24,.14),goal)
  var body=man.get_node("Body")
  var length=kit.PULSE_TIP if gun=="PULSE" else kit.GAUSS_TIP if gun=="GAUSS" else kit.HEAVY_TIP if gun=="HVI" else 1.42 if gun=="SNP" else .78 if gun in ["SMG","MED"] else 1.07
  var tip=Vector3(.924,.55,.245) if gun=="AT" else Vector3(length,.453,.137)
  var delta=goal-man.global_position
  man.rotation.y=-Vector2(delta.x,delta.z).angle()
- var height=body.position.y
- var scale_factor=.97+.016*(index%4)
- var base=man.global_position+Vector3.UP*height
- var local_goal=goal-Vector3.UP*height
- var start=aim_bore(body,tip,Vector3.ZERO,local_goal,scale_factor)
- body.global_position=base
- return start+Vector3.UP*height
+ # Aim around the animated shoulder, including the lowered prone position.
+ return aim_bore(body,tip,Vector3(.025,.409,0),goal,.97+.016*(index%4))
 
 func remember_shot(u,gun,goal,index):
  var key="roof_shot" if u.tank and gun=="MG" else "main_shot"
@@ -372,6 +370,8 @@ func _ready():
  sun.light_energy=1.07
  sun.light_color=Color("ffe6c2")
  add_child(sun)
+ add_child(conditions)
+ conditions.configure(cam,sun,weather,time_of_day)
  if sim.ash:sim.ash.render(self,kit)
  else:kit.landscape(self,sim.CROSSINGS)
  kit.landscape_detail(self,sim)
@@ -427,6 +427,7 @@ func aim():
  focus.z=clampf(focus.z,-sim.extent.y,sim.extent.y)
  cam.position=focus+Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*clampf(cam.size*1.6,36,540)
  cam.look_at(focus)
+ conditions.advance(0)
 func survey(center,r):
  for y in range(max(0,int(center.y+280-r)),min(560,ceili(center.y+280+r))):
   var delta=y-279.5-center.y
@@ -439,11 +440,12 @@ func survey(center,r):
 # Temporary breastworks belong to the squad and never create a capturable post.
 var breastworks={}
 func sync_deployment(u,actor):
- if u.dig<4:return
+ if u.dig<=0:return
  if not breastworks.has(u.id):
   var node=at(u.p)
   breastworks[u.id]=node
   kit.sandbags(self,node,u)
+ breastworks[u.id].scale.y=maxf(.01,smoothstep(0.0,4.0,u.dig))
  breastworks[u.id].visible=actor.visible
 
 func sync():
@@ -535,19 +537,10 @@ func sync():
     aim_direct(u,shot[0],shot[1],shot[2])
    else:
     a.remove_meta(key)
-    if not u.tank:
-     var man=a.get_child(shot[2])
-     if shot[0]=="MG":
-      man.get_node("Gun").rotation=Vector3.ZERO
-      man.get_node("Gun").position=Vector3.ZERO
-     else:
-      man.get_node("Body").rotation.y=0
-      man.get_node("Body").position.x=0
-      man.get_node("Body").position.z=0
   sync_deployment(u,a)
   if not a.visible:a.remove_meta("posed")
  for id in breastworks.keys():
-  if not sim.army.any(func(u):return u.id==id and u.hp>0 and u.dig>=4):
+  if not sim.army.any(func(u):return u.id==id and u.hp>0 and u.dig>0):
    breastworks[id].queue_free()
    breastworks.erase(id)
  motion.contacts.visible_instance_count=motion.contact_count
@@ -1048,6 +1041,8 @@ func _process(dt):
   hud.queue_redraw()
   return
  age+=dt
+ conditions.visible=not strategy
+ if not paused and sim.victor<0:conditions.advance(dt*rate)
  if action>=0 and not selected.has(caster):action=-1
  if not strategy:
   yaw+=dt*axis(KEY_E,KEY_Q)

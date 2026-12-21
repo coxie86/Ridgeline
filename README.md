@@ -16,7 +16,13 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.43.0
+## Field guide for v0.44.0
+
+Choose Clear, Overcast, Rain, Snow or Mist and Dawn, Day, Dusk or Night below the map preview. Both maps start with clear daylight by default. The selected conditions last for the match. Sun direction, shadow length, haze and precipitation change visually. Spotting, weapon accuracy and movement rules stay the same.
+
+Zoom in to see soldiers shift their weight, lower their rifles on the move and look up as they go prone. MG teams unfold their bipods, mortar crews plant their tubes and baseplates, and sandbags rise during deployment. The defensive bonus still starts when deployment finishes.
+
+[Infantry and armour](screenshots/Crew-0.44.jpg) · [Weather comparison](screenshots/Weather-0.44.jpg) · [Match setup](screenshots/Setup-0.44.jpg)
 
 ### Ashfall Crater
 

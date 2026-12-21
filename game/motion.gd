@@ -162,6 +162,12 @@ func footstep(sim,man,origin,goal,speed,reset):
  reserve(man,point)
  return point
 
+func setup_fraction(u):
+ if u.deployed:return 1.0
+ if u.pack>0:return clampf(u.pack/1.25,0,1)
+ if u.moving or (u.k=="MTR" and not u.task.begins_with("Set ")):return 0.0
+ return clampf(u.still/(.8 if u.covered else 2.2),0,1)
+
 func pose(game,u,a):
  var old=Vector2(a.position.x,a.position.z)
  var fresh=not a.has_meta("posed") or old.distance_to(u.p)>7
@@ -248,16 +254,19 @@ func pose(game,u,a):
   var swing=sin(phase)*.52 if walking and close else 0.0
   var ready=0.0
   if u.k in ["MG","MTR"]:
-   ready=1.0 if u.deployed else u.pack/1.25 if u.pack>0 else clampf(u.still/(.8 if u.covered else 2.2),0,1)
-  var crouch=1.0 if u.covered or u.dig>=4 or u.sup>=55 or u.task in ["Stabilise","Treat"] else ready
+   ready=setup_fraction(u)
+  var work=sin(PI*ready)
+  if u.dig>=0 and u.dig<4:work=maxf(work,absf(sin(u.dig*PI+seed*.2)))
+  var kneel=smoothstep(0.0,.85,u.dig)
+  var crouch=1.0 if u.covered or u.dig>=4 or u.sup>=55 or u.task in ["Stabilise","Treat"] else maxf(kneel,smoothstep(.0,.71,ready))
   if walking:crouch*=.26
   var stance=move_toward(man.get_meta("stance",crouch),crouch,dt*3)
   man.set_meta("stance",stance)
   var recoil=maxf(0,1-(last-u.fired)/.16)
   var flinch=maxf(0,1-(last-man.get_meta("struck",-10.0))/.36)
-  var prone=move_toward(man.get_meta("prone",0.0),1.0 if u.prone and not walking else 0.0,dt*5)
+  var prone=move_toward(man.get_meta("prone",0.0),1.0 if u.prone and not walking else 0.0,dt*2.45)
   man.set_meta("prone",prone)
-  var drop=lerpf(stance*.33+.092*abs(swing)+.11*flinch,.57,prone)
+  var drop=lerpf(stance*.33+.071*abs(swing)+.09*flinch+.055*work,.565,prone)
   for j in 2:
    var leg=man.get_child(j)
    var step_angle=swing*(1 if j==0 else -1)
@@ -265,12 +274,20 @@ func pose(game,u,a):
    leg.position.y=.8-drop
    leg.rotation.z=lerpf(step_angle+bend+.11,-1.46,prone)
    leg.get_node("Shin").rotation.z=lerpf(-.18-maxf(0,step_angle)*1.36-stance*(1.67 if j==0 else 1.2),-.22,prone)
-  var torso=man.get_node("Body")
-  torso.position.y=.8-drop+.009*sin(last*3+seed)
-  torso.rotation.z=(-.16 if walking else -.055)-.125*stance+.107*recoil-.31*flinch
-  torso.rotation.x=.04*swing+.14*flinch
-  torso.rotation.z=lerpf(torso.rotation.z,-.32,prone)
-  torso.scale.y=torso.scale.x*(1-.32*prone)
+   leg.rotation.y=(.21 if j else -.21)*prone
+  # Separate hip, neck and shoulder pivots keep the gaze and rifle level when prone.
+  var spine=man.get_node("Spine")
+  spine.position.y=.8-drop+.01*sin(last*3+seed)
+  spine.rotation=Vector3(.082*swing+.14*flinch,.18*swing,lerpf((-.21 if walking else -.055)-.14*stance+.09*recoil-.31*flinch-.34*work,-1.41,prone))
+  var head=spine.get_node("Head")
+  var neck=Vector3(.047,.494,0)
+  head.rotation=Vector3(0,.26*sin(last*1.6+seed) if close and not walking and last-u.fired>2 else 0.0,-spine.rotation.z*.85-.23*work)
+  head.position=neck-head.basis*neck
+  var arms=man.get_node("Body")
+  var shoulder=Vector3(.025,.409,0)
+  var carry=(-.54+.16*swing if walking else -.13*stance)-.61*work+.12*recoil
+  arms.rotation=Vector3(0,.15*swing,lerpf(carry,-.044,prone))
+  arms.position=spine.position+spine.basis*shoulder-arms.basis*shoulder-Vector3.RIGHT*.072*recoil
   man.position=Vector3(point.x-u.p.x,game.ground_level(point)-a.position.y,point.y-u.p.y)
   if prone>0:
    var facing_dir=Vector2.from_angle(-man.rotation.y)
@@ -278,11 +295,12 @@ func pose(game,u,a):
    man.position.y+=maxf(0,support-game.ground_level(point))*prone
   if u.k=="MG" and i==0:
    var gun=man.get_node("Gun")
-   gun.position.y=-drop
-   gun.rotation.z=.48*(1-ready)
-   gun.get_node("Stand").scale.y=1-drop/1.23
-   gun.get_node("Stand").position.y=drop
-   gun.get_node("Stand").visible=ready>.8
+   var hinge=Vector3(.32,1.24,.14)
+   gun.rotation.z=-.49*(1-ready)+swing*.12
+   gun.position=hinge-gun.basis*hinge+Vector3(arms.position.x,arms.position.y-.8,0)
+   var stand=gun.get_node("Stand")
+   stand.rotation.z=-1.5*(1-smoothstep(.26,.93,ready))
+   stand.scale.y=lerpf(.39,maxf(.15,(1.21+gun.position.y)/1.21),ready)
   contact(game,point,Vector2.RIGHT,1.18,1.07)
 
  # Keep the tube aligned even on a redraw without a simulation step.
@@ -292,8 +310,13 @@ func pose(game,u,a):
   var frame=u.get("aim_frame",Basis(Vector3.UP,-heading)*Basis(Vector3.BACK,1.12))
   var planted=Transform3D(frame,a.global_position+Vector3.UP*game.sim.BORES.MTR.x)
   var carried=man.global_transform*Transform3D(Basis(Vector3.BACK,1.83),Vector3(-.19,.49,-.29))
-  var fraction=1.0 if u.deployed else u.pack/1.25 if u.pack>0 else clampf(u.still/(.8 if u.covered else 2.2),0,1) if u.task.begins_with("Set ") else 0.0
-  tube.global_transform=carried.interpolate_with(planted,fraction)
+  var fraction=setup_fraction(u)
+  tube.global_transform=carried.interpolate_with(planted,smoothstep(0.0,.88,fraction))
+  tube.position.y+=.27*sin(PI*fraction)
+  var mount=man.get_node("Baseplate")
+  mount.global_position=planted.origin-Vector3.UP*.095
+  mount.scale=Vector3.ONE*maxf(.01,smoothstep(0.0,.45,fraction))
+  mount.visible=fraction>.02
 
 # Soft contact under feet and chassis complements the sun's long shadows.
 var contacts=MultiMesh.new()
