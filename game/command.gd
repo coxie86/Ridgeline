@@ -159,7 +159,7 @@ func _draw():
   var col=TEAM[u.side]
   var r=Rect2(p-Vector2(15,10),Vector2(30,20))
   draw_rect(r,col if selected else BG)
-  text(p+Vector2(0,3),"GSS" if u.gauss else "MINI" if u.minigun else u.k,11,BG if selected else col,true)
+  text(p+Vector2(0,3),"PLS" if u.pulse else "GSS" if u.gauss else "MINI" if u.minigun else u.k,11,BG if selected else col,true)
   bar(p+Vector2(-15,7),30,u.hp/100,col)
   if u.shield:
    bar(p+Vector2(-15,-14),30,u.charge/b.supply.SHIELD_HP,Color("53effa"),3)
@@ -191,7 +191,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.33.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.34.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -215,6 +215,7 @@ func _draw():
   label="%s %02d   /   %s"%[u.k,u.id,"Silent" if u.silent else u.task]
   if b.position_bonus(u)==2:label=u.k+"   Garrisoned"
   elif u.dig>=0:label=u.k+("   Deployed" if u.dig>=4 else "   Deploy %.1fs"%(4-u.dig))
+  if u.pulse:label=label.replace("RIF","Pulse")
   if u.gauss:label=label.replace("HVI","Gauss")
   if u.minigun:label=label.replace("MG","MINI")
   bar(Vector2(21,765),103,u.hp/100,TEAM[0])
@@ -341,6 +342,7 @@ func unit_stats(u,b):
  var reach="%d–%d"%[stats.get("minimum",0),stats.range]
  var reload=stats.reload*(.85 if u.tank and b.supply.unlocked[u.side].has(3) else 1.0)
  var weapon="Damage %.1f    Range %s    Reload %.2fs"%[stats.damage,reach,reload]
+ if u.k=="RIF":weapon="%s   Dmg %.1f   Range %d   Accuracy %d%%"%["Pulse" if u.pulse else "Rifle",stats.damage,stats.range,roundi(100*(1-b.miss_rate(u,b.position_bonus(u))))]
  if u.minigun:weapon="Damage %.2f    Range %s    20 rounds/s"%[stats.damage,reach]
  if u.k=="TH":weapon="Hover within 8 to load one squad"
  if u.k=="MED":weapon="Stabilise %ds    •    Treat on site 3s"%(2 if b.supply.unlocked[u.side].has(2) else 3)
@@ -402,7 +404,7 @@ func draw_mini(b):
  draw_rect(MINI,Color("93aaae"),false,1)
  draw_circle(mini_xy(Vector2(game.focus.x,game.focus.z)),2,WHITE)
 
-const RESEARCH_IDS=[85,86,87,88,89,37,38,93,94]
+const RESEARCH_IDS=[85,86,87,88,89,37,38,93,94,39]
 func panel(e):
  draw_rect(Rect2(980,76,368,622),BG)
  var site=game.facility
@@ -435,7 +437,7 @@ func panel(e):
    var owned=e.unlocked[0].has(i)
    var status="Equipped" if owned else e.label(e.split(e.PRICE[i],"tech"))
    var id=RESEARCH_IDS[i]
-   button(id,995,260+i*43,336,e.TECH[i]+"    /    "+status,owned)
+   button(id,995,256+i*39,336,e.TECH[i]+"    /    "+status,owned)
    if buttons[id].has_point(game.mouse):detail=e.BENEFIT[i]
   text(Vector2(997,669),detail,14,WHITE)
   return
@@ -959,6 +961,23 @@ func weapon_effects():
     var radial=Vector2.from_angle(j*2.4)
     var loc=game.screen(center+radial*sqrt(age)*2.9,.16+age*.39)
     game.damage.cloud(self,loc,scale_px*(.46+age),Color(.76,.63,.47,.48*(1-age/.68)),j)
+  if f.gun=="PULSE":
+   var elapsed=age+game.accumulator
+   if elapsed>.23:continue
+   var end=game.cam.unproject_position(f.end)
+   # A split pulse represents one squad volley.
+   for j in 2:
+    var t=(elapsed-j*.055)/.16
+    if t<0 or t>1:continue
+    var head=pos.lerp(end,minf(1,t+.11))
+    var tail=pos.lerp(end,maxf(0,t-.12))
+    var w=clampf(scale_px*.045,1.6,4.0)
+    draw_line(tail,head,Color(.58,.12,1,.35),w*3.4,true)
+    draw_line(tail,head,Color(.82,.46,1,.95),w*1.7,true)
+    draw_line(tail,head,Color(.99,.91,1),w*.68,true)
+    game.damage.puff(self,head,w*2,Color(.89,.52,1,.75))
+    if t<.38:game.damage.puff(self,pos,size*2.4,Color(.77,.44,1,.82))
+   continue
   if f.gun=="GAUSS" and age<.18:
    var end=game.cam.unproject_position(f.end)
    var fade=1-age/.18

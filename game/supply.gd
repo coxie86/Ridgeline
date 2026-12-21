@@ -2,13 +2,14 @@ extends RefCounted
 
 const TYPES=["RIF","MG","ENG","LT","HT","SNP","MTR","AT","MED","IFV","ART","HVI","RKT","AH","TH"]
 const POSTS=["Power plant","Barracks","Barracks","Vehicle depot","Armory"]
-const TECH=["Ceramic plates","Thermal sights","Trauma kits","Loader assist","Composite armour","Miniguns","Gauss rifles","Energy shields","Railguns"]
-const BENEFIT=["Infantry take 15% less damage","Infantry sight +4, excluding snipers","Medics stabilise in 2 seconds instead of 3","Vehicle primary reload time −15%","Vehicles take 15% less damage","MG squads • 20 rounds/s after spin-up","Heavy infantry • range 17, 14 damage","Ground vehicles • 60 rechargeable HP","Heavy tanks • range 30, 68 damage"]
-const PRICE=[260,220,150,330,380,360,480,600,720]
+const TECH=["Ceramic plates","Thermal sights","Trauma kits","Loader assist","Composite armour","Miniguns","Gauss rifles","Energy shields","Railguns","Pulse rifles"]
+const BENEFIT=["Infantry take 15% less damage","Infantry sight +4, excluding snipers","Medics stabilise in 2 seconds instead of 3","Vehicle primary reload time −15%","Vehicles take 15% less damage","MG squads • 20 rounds/s after spin-up","Heavy infantry • range 17, 14 damage","Ground vehicles • 60 rechargeable HP","Heavy tanks • range 30, 68 damage","RIF • 7.2 damage, 13 range, 86% accuracy"]
+const PRICE=[260,220,150,330,380,360,480,600,720,400]
 const MINIGUN=5
 const GAUSS=6
 const SHIELD=7
 const RAIL=8
+const PULSE=9
 const SHIELD_HP=60.0
 var unlocked=[{},{}]
 var auto_research=[false,true]
@@ -151,6 +152,8 @@ func apply_tech(u,i):
  match i:
   1:
    if not u.tank and u.k!="SNP":u.sight+=4
+  PULSE:
+   if u.k=="RIF":equip(u,"pulse")
   MINIGUN:
    if u.k=="MG":equip(u,"minigun")
   GAUSS:
@@ -163,7 +166,10 @@ func apply_tech(u,i):
 func equip(u,key):
  if u[key]:return
  u[key]=true
- if key=="gauss":
+ if key=="pulse":
+  u.stats=u.stats.duplicate()
+  u.stats.merge({"damage":7.2,"range":13},true)
+ elif key=="gauss":
   u.stats=u.stats.duplicate()
   u.stats.merge({"damage":14,"range":17},true)
  elif key=="minigun":

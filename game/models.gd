@@ -5,6 +5,7 @@ var painting_armour=false
 var finish_texture
 var rng=RandomNumberGenerator.new()
 const TEAM=["279ad8","db5943"]
+const PULSE_TIP=1.18
 const HEAVY_TIP=1.28
 const GAUSS_TIP=1.49
 const INK="273239"
@@ -739,3 +740,17 @@ func fit_gauss(actor):
  for man in actor.get_children():
   man.get_node("Body").add_child(assembly.duplicate())
  assembly.free()
+
+func fit_pulse(actor):
+ var receiver=Node3D.new()
+ receiver.name="Pulse"
+ box(.83,.453,.137,.52,.135,.128,"393f52")
+ box(1.12,.453,.137,.12,.102,.107,INK)
+ for side in [-1,1]:
+  box(.82,.475,.137+side*.068,.32,.035,.012,"cf84ff")
+  box(.61,.387,.137+side*.071,.11,.126,.018,"716581")
+ box(.88,.524,.137,.17,.012,.05,"e5baff")
+ flush(receiver)
+ for man in actor.get_children():
+  man.get_node("Body").add_child(receiver.duplicate())
+ receiver.free()

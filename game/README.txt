@@ -1,4 +1,10 @@
-RIDGELINE 3D     /     0.33.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.34.0     /     ASHFALL CRATER
+
+Pulse rifles
+
+Press B and open Production > Armory. Research Pulse rifles once for 40 manpower, 160 materiel and 200 energy. All current and future rifle squads receive the upgrade. Look for the PLS label and paired violet bolts. Both bolts represent one squad volley.
+
+Base damage rises from 6 to 7.2, range from 12 to 13 and open-ground accuracy from 76% to 86%. Deployed accuracy rises from 88% to 93%. Garrisoned accuracy remains 100%. Reload time, armour penetration, grenades and smoke are unchanged. Heavy infantry and machine guns retain longer range and higher sustained damage.
 
 Team upgrades
 
@@ -10,6 +16,7 @@ Prices are in manpower / materiel / energy.
 * Gauss rifles for heavy infantry — 48 / 192 / 240
 * Energy shields for ground vehicles — 60 / 240 / 300
 * Railguns for heavy tanks — 72 / 288 / 360
+* Pulse rifles for rifle squads — 40 / 160 / 200
 
 Auto research can buy these in order after the five existing technologies. The heavy tank reinforcement still arrives fully equipped. Its price includes a surcharge only for equipment your team has yet to research.
 

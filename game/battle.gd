@@ -141,6 +141,7 @@ func spawn(s,i,k,slot):
  u.merge({"shield":false,"rail":false,"charge":0.0,"absorbed":-100.0})
  u.max_morale=float(stats.get("morale",100))
  u.morale=u.max_morale
+ u.pulse=false
  u.gauss=false
  u.minigun=false
  u.air=k in ["AH","TH"]
@@ -413,6 +414,9 @@ func crew_ready(u):
  u.deployed=true
  return true
 
+func miss_rate(u,bonus):
+ return [.14,.07,0.0][bonus] if u.get("pulse",false) else [.24,.12,0.0][bonus]
+
 func fire(u,t,secondary=false):
  if u.get("minigun",false) and (u.spin<1 or not u.deployed or u.moving or u.pack>0):return
  if u.get("k","")=="MTR" and not crew_ready(u):return
@@ -420,6 +424,7 @@ func fire(u,t,secondary=false):
  var smg=secondary and u.k=="AT"
  var gun="SMG" if smg else "MG" if secondary else u.k
  if not secondary and u.get("rail",false):gun="RAIL"
+ if not secondary and u.get("pulse",false):gun="PULSE"
  if not secondary and u.get("gauss",false):gun="GAUSS"
  var bonus=position_bonus(u)
  if not secondary and u.has("id"):u.fired=clock
@@ -465,9 +470,9 @@ func fire(u,t,secondary=false):
   return
  # Deterministic hit rate for squad volleys, without random test outcomes.
  if u.has("miss") and not u.tank:
-  u.miss+=[.24,.12,0.0][bonus]
-  if u.miss>=1:
-   u.miss-=1
+  u.miss+=miss_rate(u,bonus)
+  if u.miss>=1-.0000001:
+   u.miss=maxf(0,u.miss-1)
    return
  var dmg=power*protection(u.p,t)*(.7 if position_bonus(t)==1 else 1.0)*supply.damage_scale(t)
  if t.k=="HVI":dmg*=resistance(t,gun)

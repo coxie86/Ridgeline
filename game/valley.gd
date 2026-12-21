@@ -228,7 +228,7 @@ func aim_direct(u,gun,goal,index):
  if gun=="MG":
   return aim_bore(man.get_node("Gun"),Vector3(1.67 if u.minigun else 1.41,1.24,.14),Vector3(0,1.24,0),goal)
  var body=man.get_node("Body")
- var length=kit.GAUSS_TIP if gun=="GAUSS" else kit.HEAVY_TIP if gun=="HVI" else 1.42 if gun=="SNP" else .78 if gun in ["SMG","MED"] else 1.07
+ var length=kit.PULSE_TIP if gun=="PULSE" else kit.GAUSS_TIP if gun=="GAUSS" else kit.HEAVY_TIP if gun=="HVI" else 1.42 if gun=="SNP" else .78 if gun in ["SMG","MED"] else 1.07
  var tip=Vector3(.924,.55,.245) if gun=="AT" else Vector3(length,.453,.137)
  var delta=goal-man.global_position
  man.rotation.y=-Vector2(delta.x,delta.z).angle()
@@ -281,8 +281,8 @@ func trace(a,b,gun,source=null):
  elif source!=null and source.get("i",-1)==1:
   source.heading=-a.angle_to_point(b)
   start=world(a+Vector2.from_angle(-source.heading)*2.5,1.72)
- if rotary:
-  motion.flash(start,finish,"MINI",sim.clock)
+ if rotary or gun=="PULSE":
+  motion.flash(start,finish,"MINI" if rotary else gun,sim.clock)
   return
  motion.flash(start,finish,gun,sim.clock)
  var n=MeshInstance3D.new()
@@ -460,6 +460,9 @@ func sync():
   if u.rail and not a.has_meta("rail"):
    kit.rail_turret(a.get_node("Turret"))
    a.set_meta("rail",true)
+  if u.pulse and not a.has_meta("pulse"):
+   kit.fit_pulse(a)
+   a.set_meta("pulse",true)
   if u.gauss and not a.has_meta("gauss"):
    kit.fit_gauss(a)
    a.set_meta("gauss",true)

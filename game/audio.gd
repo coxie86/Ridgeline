@@ -7,10 +7,10 @@ var thresholds={}
 func _ready():
  var noise=RandomNumberGenerator.new()
  noise.seed=830
- for gun in ["RIF","HVI","GAUSS","MG","MINI","LT","HT","wreck"]:
+ for gun in ["RIF","PULSE","HVI","GAUSS","MG","MINI","LT","HT","wreck"]:
   var deep=gun in ["HT","LT","wreck"]
   var length=.46 if gun in ["HVI","GAUSS"] else 0.84 if deep else .092 if gun=="MINI" else 0.26
-  var hz={"RIF":162,"HVI":104,"GAUSS":630,"MG":217,"MINI":286,"LT":93,"HT":64,"wreck":43}[gun]
+  var hz={"RIF":162,"PULSE":490,"HVI":104,"GAUSS":630,"MG":217,"MINI":286,"LT":93,"HT":64,"wreck":43}[gun]
   var stream=AudioStreamWAV.new()
   stream.format=AudioStreamWAV.FORMAT_16_BITS
   stream.mix_rate=22050
@@ -23,6 +23,9 @@ func _ready():
    low=lerpf(low,w,.12 if deep else .52)
    var transient=w*exp(-t*98)
    var tone=sin(TAU*hz*t*(1.15-.47*t/length))
+   if gun=="PULSE":
+    tone=sin(TAU*t*(1150-1900*t))*1.4
+    low*=.44
    if gun=="GAUSS":tone=sin(TAU*t*(960-820*t))+sin(TAU*t*168)*.45
    if gun=="HVI":tone+=sin(TAU*t*71)*.75
    var value=(transient*.58+(low*1.65+tone*.32)*exp(-t*7/length))*min(1,t*1400)
