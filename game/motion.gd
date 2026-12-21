@@ -191,18 +191,21 @@ func pose(game,u,a):
    var rear=float(rubble.has((u.p-forward*1.2).round()))
    a.position.y+=.12*(nose+rear)
    a.rotation.z+=(nose-rear)*.09
-  if a.has_node("RoofMG"):a.get_node("RoofMG").rotation.y=-u.mg_angle-a.rotation.y
-  if a.has_node("Turret"):
-   var turret=a.get_node("Turret")
-   turret.rotation.y=-u.bearing-a.rotation.y
-   var kick=maxf(0,1-(last-u.fired)/.25)
-   turret.position=-turret.transform.basis.x*.18*kick
+  if a.has_node("RoofMG"):
+   track_gun(game,u,a,"RoofMG",u.mg_angle,"roof")
+  if a.has_node("Turret/Barrel"):
+   track_gun(game,u,a,"Turret",u.bearing,"gun")
   if a.has_node("Launcher"):
    var launcher=a.get_node("Launcher")
    if u.has("aim_frame"):
     launcher.global_basis=u.aim_frame
-    if u.k=="ART":a.get_node("Turret").rotation.y=-Vector2(u.aim_frame.x.x,u.aim_frame.x.z).angle()-a.rotation.y
-   launcher.global_position=a.global_position+Vector3.UP*game.sim.BORES[u.k].x
+    if u.k=="ART":
+     var axis=a.global_basis.inverse()*u.aim_frame.x
+     a.get_node("Turret").rotation.y=-Vector2(axis.x,axis.z).angle()
+   elif u.k=="ART":
+    a.get_node("Turret").rotation.y=-u.bearing-a.rotation.y
+    launcher.rotation.y=a.get_node("Turret").rotation.y
+   launcher.position=Vector3.UP*game.sim.BORES[u.k].x
   if a.visible:contact(game,u.p,forward,(7.1 if u.k=="ART" else 6.0 if u.k=="IFV" else 5.3)*a.scale.x,3.2*a.scale.x)
   trail(game,a,u.p,u.k not in ["RKT","IFV"],1.09 if u.k=="IFV" else .98 if u.k=="ART" else .88*a.scale.x)
   return
@@ -310,3 +313,33 @@ func contact(game,p,axis,length,width):
  var basis=Basis(Vector3(axis.x,along_y/.9,axis.y)*length,Vector3.UP,Vector3(across.x,cross_y/.9,across.y)*width)
  contacts.set_instance_transform(contact_count,Transform3D(basis,Vector3(p.x,game.ground_level(p)+.045,p.y)))
  contact_count+=1
+
+# Compute angles in the hull frame so driving on a slope cannot tilt the
+# turret relative to its ring. The hinge sits forward of the yaw axis.
+func aim_gun(mount,goal,snap):
+ var barrel=mount.get_node("Barrel")
+ var local=mount.get_parent().to_local(goal)
+ if snap:mount.rotation.y=-Vector2(local.x,local.z).angle()
+ var distance=Vector2(local.x,local.z).length()-barrel.position.x
+ var pitch=atan2(local.y-barrel.position.y,maxf(.01,distance))
+ barrel.rotation.z=pitch if snap else move_toward(barrel.rotation.z,pitch,dt*1.8)
+ return barrel.get_node("Slide/Muzzle").global_position
+
+func track_gun(game,u,actor,node,bearing,key):
+ var mount=actor.get_node(node)
+ var barrel=mount.get_node("Barrel")
+ var age=last-barrel.get_meta("shot_time",-10.0)
+ var slide=barrel.get_node("Slide")
+ var kick=clampf(age/.055,0,1)*clampf((.28-age)/.225,0,1)
+ slide.position=-barrel.position-Vector3.RIGHT*barrel.get_meta("stroke")*kick
+ if age<.12:
+  aim_gun(mount,barrel.get_meta("shot_goal"),true)
+  return
+ var direction=Vector2.from_angle(bearing)
+ var local_axis=actor.global_basis.inverse()*Vector3(direction.x,0,direction.y)
+ mount.rotation.y=-Vector2(local_axis.x,local_axis.z).angle()
+ if last-u.get(key+"_time",-10.0)<.35:
+  var p=u[key+"_target"]
+  aim_gun(mount,game.target_height(p),false)
+ else:
+  barrel.rotation.z=move_toward(barrel.rotation.z,0,dt*.75)

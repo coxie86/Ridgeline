@@ -1,4 +1,8 @@
-RIDGELINE 3D     /     0.36.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.37.0     /     ASHFALL CRATER
+
+Vehicle aiming
+
+Tank and IFV turrets turn on their rings. The main barrel and roof machine gun elevate independently, and recoil slides the weapon back along its firing axis. The railgun uses the same split movement. Mobile artillery and rocket launchers keep their pivots attached to the chassis on slopes.
 
 Army composition
 

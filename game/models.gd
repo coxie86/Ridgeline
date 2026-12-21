@@ -160,6 +160,24 @@ func gun_truck(root,suit,col):
   box(-.53,2.21,d*.59,.47,.08,.26,col)
  flush(mount)
 
+# Author the gun in hull coordinates, then hinge it at the trunnions.
+# Only the sliding assembly recoils. The parent mount traverses in yaw.
+func fit_barrel(mount,hinge,tip,recoil):
+ var barrel=Node3D.new()
+ barrel.name="Barrel"
+ mount.add_child(barrel)
+ barrel.position=hinge
+ var slide=Node3D.new()
+ slide.name="Slide"
+ barrel.add_child(slide)
+ slide.position=-hinge
+ flush(slide)
+ var muzzle=Marker3D.new()
+ muzzle.name="Muzzle"
+ slide.add_child(muzzle)
+ muzzle.position=tip
+ barrel.set_meta("stroke",recoil)
+
 func carrier(root,suit,col):
  # Eight tyres, sloping bow, high troop bay and rear ramp.
  box(0,.82,0,4.73,.59,1.9,INK)
@@ -199,10 +217,11 @@ func carrier(root,suit,col):
  box(-.12,2.08,0,1.1,.42,.87,suit)
  box(-.26,2.39,-.2,.42,.25,.3,INK)
  box(-.04,2.39,-.2,.035,.13,.23,"83c2d6")
+ flush(turret)
  shaft(Vector3(.31,2.12,0),Vector3(.92,2.12,0),.22,INK)
  shaft(Vector3(.92,2.12,0),IFV_MUZZLE,.108,"393b37")
  shaft(Vector3(2.07,2.12,0),IFV_MUZZLE,.16,INK)
- flush(turret)
+ fit_barrel(turret,Vector3(.4,2.12,0),IFV_MUZZLE,.08)
 
 func unit(u):
  var root=Node3D.new()
@@ -297,11 +316,13 @@ func unit(u):
      box(-.96+j*.365,1.52,d*.892,.33,.38,.165,"686c57")
     box(-1.28,1.57,d*.47,.32,.43,.77,suit)
     box(-1.29,1.81,d*.47,.18,.045,.72,col)
+  flush(turret)
   var muzzle=3.22
   shaft(Vector3(.34,1.48,0),Vector3(muzzle,1.48,0),.167 if u.k=="HT" else .118,"514e43")
   for segment in [[.67,1.25,.285],[1.3,1.67,.22],[muzzle-.26,muzzle,.191]]:
    shaft(Vector3(segment[0],1.48,0),Vector3(segment[1],1.48,0),segment[2],suit)
   shaft(Vector3(muzzle,1.48,0),Vector3(muzzle+.014,1.48,0),.11,"141919")
+  fit_barrel(turret,Vector3(.73,1.48,0),Vector3(muzzle+.014,1.48,0),.18)
   box(-.83,2.13,-.5,.038,1.16,.038,INK)
   part(Vector3(.12,1.81,-.21),Vector3(.65,.13,.65),"363e3c",2)
   for i in 4:box(-1.45+i*.12,1.2,0,.07,.07,1.1,INK)
@@ -317,9 +338,10 @@ func unit(u):
    roof.name="RoofMG"
    root.add_child(roof)
    box(0,1.96,0,.44,.26,.26,INK)
-   shaft(Vector3(.1,2.05,0),Vector3(1.05,2.05,0),.071,INK)
    box(-.03,1.98,.24,.29,.25,.17,"56573a")
    flush(roof)
+   shaft(Vector3(.1,2.05,0),Vector3(1.05,2.05,0),.071,INK)
+   fit_barrel(roof,Vector3(.16,2.05,0),Vector3(1.05,2.05,0),.035)
   painting_armour=false
  else:
   var sample=Node3D.new()
@@ -637,17 +659,20 @@ func foliage():
  return leaf_texture
 
 func rail_turret(turret):
+ turret.get_node("Barrel").free()
  for child in turret.get_children():
   child.visible=false
  box(-.28,1.49,0,2.5,.61,1.64,"404e52")
  box(-.44,1.82,0,1.84,.1,1.32,"637373")
  for d in [-1,1]:
+  for j in 5:box(-1.14+j*.226,1.59,d*.86,.105,.14,.052,"62c8dc")
+ flush(turret)
+ for d in [-1,1]:
   box(2.42,1.48,d*.18,3.66,.24,.17,"293439")
   box(2.48,1.61,d*.155,3.4,.04,.06,"82e8ff")
   for j in 5:
    box(.92+j*.25,1.48,d*.27,.15,.45,.21,"718082")
-   box(-1.14+j*.226,1.59,d*.86,.105,.14,.052,"62c8dc")
- flush(turret)
+ fit_barrel(turret,Vector3(.83,1.48,0),Vector3(4.25,1.48,0),.11)
 
 func launcher(parent,kind):
  var dims=preload("res://battle.gd").BORES[kind]

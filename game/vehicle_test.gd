@@ -29,8 +29,9 @@ func run():
  var goal=g.world(Vector2(-90,-5),1)
  var start=g.aim_direct(units[2],"IFV",goal,0)
  var turret=g.actors[units[2].id].get_node("Turret")
- assert(start.distance_to(turret.to_global(g.kit.IFV_MUZZLE))<.001)
- assert(turret.global_basis.x.normalized().dot(start.direction_to(goal))>.999)
+ var barrel=turret.get_node("Barrel")
+ assert(start.distance_to(barrel.get_node("Slide/Muzzle").global_position)<.001)
+ assert(barrel.global_basis.x.normalized().dot(start.direction_to(goal))>.999)
  g.fog=true
  var p=Vector2(-50,0)
  var far=Vector2(160,0)

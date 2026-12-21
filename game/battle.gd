@@ -661,6 +661,9 @@ func think_unit(u,dt):
   launch(u,grenade.p,"FRAG",48)
   for a in army:
    if a.team==u.team:a.frag=clock+30
+ if u.k in ["LT","HT"] and soft!=null:
+  u.roof_target=soft.p
+  u.roof_time=clock
  if soft!=null:
   if u.k=="AT":
    if u.mg<=0:fire(u,soft,true)
@@ -676,7 +679,10 @@ func think_unit(u,dt):
  var aligned=true
  if u.k in ["LT","HT","IFV","ART"]:
   var desired=u.dir.angle()
-  if enemy!=null:desired=u.p.angle_to_point(enemy.p)
+  if enemy!=null:
+   desired=u.p.angle_to_point(enemy.p)
+   u.gun_target=enemy.p
+   u.gun_time=clock
   if u.k=="ART" and u.mark!=null:desired=u.p.angle_to_point(u.mark)
   u.bearing=rotate_toward(u.bearing,desired,dt*(1.65 if u.k=="HT" else 2.45))
   aligned=abs(angle_difference(u.bearing,desired))<.09
@@ -1110,7 +1116,7 @@ func launch(u,p,k,power,tube=0,lock=null):
  if BORES.has(kind) and k in ["MTR","ART","AT"]:
   var dims=BORES[kind]
   var base=Vector3(u.p.x,surface(u.p)+dims.x,u.p.y)
-  if muzzle_provider.is_valid():base.y=muzzle_provider.call(u,kind).y+dims.x
+  if muzzle_provider.is_valid():base=muzzle_provider.call(u,kind)+Vector3.UP*dims.x
   var offset=Vector3.ZERO
   if kind in ["Pod","RKT"]:
    offset=Vector3(0,.27 if tube>=2 else -.27,.38 if tube%2 else -.38)

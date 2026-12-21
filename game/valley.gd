@@ -219,11 +219,12 @@ func aim_bore(node,tip,pivot,goal,scale_factor=1.0):
 func aim_direct(u,gun,goal,index):
  var actor=actors[u.id]
  if u.tank:
-  var roof=gun=="MG"
-  var part=actor.get_node("RoofMG" if roof else "Turret")
-  var length=1.05 if roof else 4.25 if gun=="RAIL" else kit.IFV_MUZZLE.x if gun=="IFV" else 3.234
-  var h=2.05 if roof else kit.IFV_MUZZLE.y if gun=="IFV" else 1.48
-  return aim_bore(part,Vector3(length,h,0),Vector3(0,h,0),goal,actor.scale.x)
+  var mount=actor.get_node("RoofMG" if gun=="MG" else "Turret")
+  var barrel=mount.get_node("Barrel")
+  barrel.get_node("Slide").position=-barrel.position
+  barrel.set_meta("shot_time",sim.clock)
+  barrel.set_meta("shot_goal",goal)
+  return motion.aim_gun(mount,goal,true)
  var man=actor.get_child(index)
  if gun=="MG":
   return aim_bore(man.get_node("Gun"),Vector3(1.67 if u.minigun else 1.41,1.24,.14),Vector3(0,1.24,0),goal)
@@ -242,11 +243,15 @@ func aim_direct(u,gun,goal,index):
 
 func remember_shot(u,gun,goal,index):
  var key="roof_shot" if u.tank and gun=="MG" else "main_shot"
- actors[u.id].set_meta(key,[gun,goal,index,sim.clock])
+ if not u.tank:actors[u.id].set_meta(key,[gun,goal,index,sim.clock])
  return aim_direct(u,gun,goal,index)
 
 func launch_anchor(u,kind):
  if u.has("i"):return world(u.p)
+ if kind in ["ART","RKT"] and actors.has(u.id):
+  var actor=actors[u.id]
+  var height=sim.BORES[kind].x
+  return actor.to_global(Vector3.UP*height)-Vector3.UP*height
  if kind=="AT":
   if actors.has(u.id):return remember_shot(u,"AT",u.aim_point,0)
   return world(u.p,1.35)
@@ -262,6 +267,9 @@ func blast_visible(p,source):
   if not observer.side and observer.hp>0 and observer.p.distance_to(p)<=radius:return true
  return false
 
+func target_height(p):
+ return world(p,1.0+(.26 if not sim.ash and sim.surface(p)>0 else 0))
+
 func trace(a,b,gun,source=null):
  if gun=="wreck":
   if not blast_visible(a,source):return
@@ -272,7 +280,7 @@ func trace(a,b,gun,source=null):
  audio.play("MINI" if rotary else "HT" if gun=="RAIL" else gun,focus.distance_to(world(a)))
  if gun in ["AT","MTR"]:return
  var start=world(a,(1.48 if gun in ["LT","HT","IFV","RAIL"] else .85)+(.26 if not sim.ash and sim.surface(a)>0 else 0))
- var finish=world(b,1.0+(.26 if not sim.ash and sim.surface(b)>0 else 0))
+ var finish=target_height(b)
  if source!=null and actors.has(source.get("id",-1)):
   var actor=actors[source.id]
   var count=maxi(1,ceili(source.hp*source.stats.troops/100))
@@ -478,12 +486,7 @@ func sync():
     aim_direct(u,shot[0],shot[1],shot[2])
    else:
     a.remove_meta(key)
-    if u.tank and a.has_node("Turret"):
-     var weapon=a.get_node("RoofMG" if key=="roof_shot" else "Turret")
-     weapon.rotation.z=0
-     weapon.rotation.x=0
-     weapon.position=Vector3.ZERO
-    elif not u.tank:
+    if not u.tank:
      var man=a.get_child(shot[2])
      if shot[0]=="MG":
       man.get_node("Gun").rotation=Vector3.ZERO

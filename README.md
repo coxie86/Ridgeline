@@ -10,7 +10,11 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.36.0
+## Field guide for v0.37.0
+
+### [Vehicle aiming](screenshots/Turrets-0.37.png)
+
+Tank and IFV turrets turn on their rings. The main barrel and roof machine gun elevate independently, and recoil slides the weapon back along its firing axis. The railgun uses the same split movement. Mobile artillery and rocket launchers keep their pivots attached to the chassis on slopes.
 
 ### Army composition
 
