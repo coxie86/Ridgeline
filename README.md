@@ -10,7 +10,15 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.31.0
+## Field guide for v0.32.0
+
+### [Heavy infantry and Gauss rifles](screenshots/Gauss-0.32.png)
+
+Heavy infantry (HVI) start with 125 morale and armour that absorbs 40% of ordinary rifle damage. Their heavy-calibre rifles deal 10 base damage per squad volley at a range of 14 and bypass 25% of body armour.
+
+Select one HVI squad in uncontested friendly territory or within 38 units of HQ. Choose Gauss rifles to spend 150 materiel and 110 energy on a 16-second conversion. The squad goes offline during installation and holds position afterwards. Press F to resume automatic orders.
+
+Gauss rifles deal 14 base damage at a range of 17 and bypass 75% of body armour. Their cyan tracers and GSS label identify upgraded squads. They can threaten light vehicles, but heavy tanks still resist most of the damage. Cover remains effective against both weapons.
 
 ### [Minigun conversion](screenshots/Minigun-0.31.png)
 

@@ -228,7 +228,7 @@ func aim_direct(u,gun,goal,index):
  if gun=="MG":
   return aim_bore(man.get_node("Gun"),Vector3(1.67 if u.minigun else 1.41,1.24,.14),Vector3(0,1.24,0),goal)
  var body=man.get_node("Body")
- var length=1.42 if gun=="SNP" else .78 if gun in ["SMG","MED"] else 1.07
+ var length=kit.GAUSS_TIP if gun=="GAUSS" else kit.HEAVY_TIP if gun=="HVI" else 1.42 if gun=="SNP" else .78 if gun in ["SMG","MED"] else 1.07
  var tip=Vector3(.924,.55,.245) if gun=="AT" else Vector3(length,.453,.137)
  var delta=goal-man.global_position
  man.rotation.y=-Vector2(delta.x,delta.z).angle()
@@ -287,12 +287,12 @@ func trace(a,b,gun,source=null):
  motion.flash(start,finish,gun,sim.clock)
  var n=MeshInstance3D.new()
  var shape=BoxMesh.new()
- var thick=.11 if gun=="RAIL" else .053 if gun in ["HT","LT","SNP"] else .021
+ var thick=.11 if gun=="RAIL" else .045 if gun=="GAUSS" else .034 if gun=="HVI" else .053 if gun in ["HT","LT","SNP"] else .021
  shape.size=Vector3(thick,thick,max(.01,start.distance_to(finish)))
  n.mesh=shape
  var mat=StandardMaterial3D.new()
  mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
- mat.albedo_color=Color("69edff" if gun=="RAIL" else "ffca55" if gun=="MG" else "fff6b7")
+ mat.albedo_color=Color("92f8ff" if gun=="GAUSS" else "ff9844" if gun=="HVI" else "69edff" if gun=="RAIL" else "ffca55" if gun=="MG" else "fff6b7")
  if gun=="SNP":mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
  n.material_override=mat
  add_child(n)
@@ -460,6 +460,9 @@ func sync():
   if u.rail and not a.has_meta("rail"):
    kit.rail_turret(a.get_node("Turret"))
    a.set_meta("rail",true)
+  if u.gauss and not a.has_meta("gauss"):
+   kit.fit_gauss(a)
+   a.set_meta("gauss",true)
   if u.minigun:
    var weapon=a.get_child(0).get_node("Gun")
    if not weapon.has_node("Barrels"):kit.rotary(weapon)
@@ -525,6 +528,9 @@ func command(i):
    selected=result
    sync()
    message("Reinforcements selected   /   "+["North","Centre","South"][selected[0].lane])
+  return
+ if i==38:
+  if selected.size()==1:message(sim.install(selected[0],"gauss"))
   return
  if i==37:
   if selected.size()==1:message(sim.install(selected[0],"minigun"))

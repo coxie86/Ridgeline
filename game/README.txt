@@ -1,4 +1,12 @@
-RIDGELINE 3D     /     0.31.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.32.0     /     ASHFALL CRATER
+
+Heavy infantry and Gauss rifles
+
+Heavy infantry (HVI) start with 125 morale and armour that absorbs 40% of ordinary rifle damage. Their heavy-calibre rifles deal 10 base damage per squad volley at a range of 14 and bypass 25% of body armour.
+
+Select one HVI squad in uncontested friendly territory or within 38 units of HQ. Choose Gauss rifles to spend 150 materiel and 110 energy on a 16-second conversion. The squad goes offline during installation and holds position afterwards. Press F to resume automatic orders.
+
+Gauss rifles deal 14 base damage at a range of 17 and bypass 75% of body armour. Their cyan tracers and GSS label identify upgraded squads. They can threaten light vehicles, but heavy tanks still resist most of the damage. Cover remains effective against both weapons.
 
 Minigun conversion
 

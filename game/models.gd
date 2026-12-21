@@ -5,6 +5,8 @@ var painting_armour=false
 var finish_texture
 var rng=RandomNumberGenerator.new()
 const TEAM=["279ad8","db5943"]
+const HEAVY_TIP=1.28
+const GAUSS_TIP=1.49
 const INK="273239"
 func part(p,size,col,kind=0,rot=0.0):
  if not batches.has(kind):batches[kind]=[]
@@ -583,6 +585,12 @@ func soldier(sample,u,col,suit):
  for j in 4:box(.55+j*.045,.463,.137,.026,.064,.087,"444838")
  if heavy:
   box(.204,.321,0,.076,.163,.376,plate)
+  for side in [-1,1]:
+   box(.034,.502,side*.28,.32,.14,.12,plate)
+   box(.07,.575,side*.28,.16,.02,.105,col)
+  box(.691,.453,.137,.424,.14,.127,INK)
+  shaft(Vector3(.88,.453,.137),Vector3(HEAVY_TIP,.453,.137),.076,"384044")
+  shaft(Vector3(1.15,.453,.137),Vector3(HEAVY_TIP,.453,.137),.115,INK)
   box(.531,.37,.202,.167,.168,.13,"514d37")
  # Body coordinates are relative to the hips.
  flush(body)
@@ -717,3 +725,17 @@ func rotary(weapon):
  for x in [.76,1.18,1.53]:
   shaft(Vector3.RIGHT*x,Vector3.RIGHT*(x+.068),.34,INK)
  flush(cluster)
+
+func fit_gauss(actor):
+ # Shared coil assembly pivots with each soldier's rifle.
+ var assembly=Node3D.new()
+ assembly.name="Coils"
+ for d in [-1,1]:
+  box(1.09,.453,.137+d*.078,.72,.115,.044,INK)
+  for i in 5:box(.84+.115*i,.453,.137+d*.104,.066,.079,.019,"68edff")
+ box(1.41,.453,.137,.16,.155,.192,"45565d")
+ box(GAUSS_TIP,.453,.137,.009,.071,.094,"82faff")
+ flush(assembly)
+ for man in actor.get_children():
+  man.get_node("Body").add_child(assembly.duplicate())
+ assembly.free()

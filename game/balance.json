@@ -129,13 +129,14 @@
     "HVI": {
       "troops": 7,
       "speed": 2.95,
-      "range": 13,
-      "damage": 8,
+      "range": 14,
+      "damage": 10,
       "reload": 0.98,
-      "armor": 0.65,
+      "armor": 0.6,
       "cost": 190,
       "seconds": 19,
-      "pop": 16
+      "pop": 16,
+      "morale": 125
     },
     "RKT": {
       "troops": 0,

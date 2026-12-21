@@ -159,7 +159,7 @@ func _draw():
   var col=TEAM[u.side]
   var r=Rect2(p-Vector2(15,10),Vector2(30,20))
   draw_rect(r,col if selected else BG)
-  text(p+Vector2(0,3),"MINI" if u.minigun else u.k,11,BG if selected else col,true)
+  text(p+Vector2(0,3),"GSS" if u.gauss else "MINI" if u.minigun else u.k,11,BG if selected else col,true)
   bar(p+Vector2(-15,7),30,u.hp/100,col)
   if u.module!="":
    bar(p+Vector2(-25,-16),50,u.elapsed/b.MODULES[u.module].seconds,GOLD,5)
@@ -180,7 +180,7 @@ func _draw():
     draw_line(center+Vector2(-4,-1),center+Vector2(4,-1),BG,2)
   if u.sup>8:bar(p+Vector2(-15,-12),30,u.sup/100,Color("e099ff"),3)
   if u.retreat or selected or hover:
-   bar(p+Vector2(-15,11),30,u.morale/100,GOLD,2)
+   bar(p+Vector2(-15,11),30,u.morale/u.max_morale,GOLD,2)
    if hover or game.selected.size()==1 and selected:
     draw_rect(Rect2(p-Vector2(40,30),Vector2(80,19)),BG)
     text(p-Vector2(0,16),"Deployed" if u.dig>=4 else "Deploying" if u.dig>=0 else u.task,12,GOLD,true)
@@ -193,7 +193,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.31.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.32.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -213,13 +213,14 @@ func _draw():
  if game.selected.size()==1:
   var u=game.selected[0]
   text(Vector2(21,731),"HP %d / 100"%ceili(u.hp),14,TEAM[0])
-  text(Vector2(132,731),"Morale %d"%clampi(ceili(u.morale),0,100),14,GOLD)
+  text(Vector2(132,731),"Morale %d"%clampi(ceili(u.morale),0,int(u.max_morale)),14,GOLD)
   label="%s %02d   /   %s"%[u.k,u.id,"Silent" if u.silent else u.task]
   if b.position_bonus(u)==2:label=u.k+"   Garrisoned"
   elif u.dig>=0:label=u.k+("   Deployed" if u.dig>=4 else "   Deploy %.1fs"%(4-u.dig))
+  if u.gauss:label=label.replace("HVI","Gauss")
   if u.minigun:label=label.replace("MG","MINI")
   bar(Vector2(21,765),103,u.hp/100,TEAM[0])
-  bar(Vector2(132,765),90,u.morale/100,GOLD)
+  bar(Vector2(132,765),90,u.morale/u.max_morale,GOLD)
  text(Vector2(21,759),label,18)
  var single=game.selected[0] if game.selected.size()==1 else null
  var vehicle=single!=null and single.tank
@@ -263,6 +264,16 @@ func _draw():
    elif not b.passable(ground):kind="Blocked"
    cue="%s   /   Elevation %+.1f"%[kind,b.ash.height(ground)]
  if single!=null and single.module!="":pass
+ elif single!=null and single.k=="HVI":
+  text(Vector2(726,739),"Gauss rifles" if single.gauss else "Heavy rifles",15,TEAM[0])
+  text(Vector2(726,758),"Armour %d%%    Max morale %d"%[roundi(100*(1-single.stats.armor)),single.max_morale],13,GREY)
+  if single.gauss:
+   text(Vector2(1080,740),"Gauss rifles fitted",16,GOLD)
+   text(Vector2(1080,760),"Bypasses 75% of body armour",13,GREY)
+  else:
+   var spec=b.MODULES.gauss
+   button(38,1080,715,250,"Gauss rifles   •   %ds"%spec.seconds)
+   text(Vector2(1205,765),"%d MAT   %d EN"%[spec.cost.y,spec.cost.z] if b.workshop_zone(single) else "Needs friendly sector / HQ",12,GREY,true)
  elif single!=null and single.k=="MG":
   if single.minigun:
    var state="Firing" if single.trigger and single.spin>=1 else "Spin up" if single.trigger else "Spin down" if single.spin>0 else "Standby"
@@ -975,6 +986,13 @@ func weapon_effects():
     var radial=Vector2.from_angle(j*2.4)
     var loc=game.screen(center+radial*sqrt(age)*2.9,.16+age*.39)
     game.damage.cloud(self,loc,scale_px*(.46+age),Color(.76,.63,.47,.48*(1-age/.68)),j)
+  if f.gun=="GAUSS" and age<.18:
+   var end=game.cam.unproject_position(f.end)
+   var fade=1-age/.18
+   draw_line(pos,end,Color(.15,.76,1,.37*fade),5,true)
+   draw_line(pos,end,Color(.84,1,1,fade),1.6,true)
+   game.damage.puff(self,pos,size*3.6,Color(.23,.93,1,fade))
+   continue
   if f.gun=="MINI" and age<.15:
    var t=clampf((age+game.accumulator)/.15,0,1)
    var end=game.cam.unproject_position(f.end+Vector3(0,.22*sin(f.time*113),.26*cos(f.time*137)))

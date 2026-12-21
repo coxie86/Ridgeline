@@ -140,6 +140,9 @@ func spawn(s,i,k,slot):
  u.merge({"repair":0,"silent":false,"pursuit":0,"hold":false,"rescue":null,"path":[],"route_to":null,"mark":null,"casualties":0,"focus":null,"pack":0.0,"deployed":false})
  if not u.tank and k!="SNP" and supply.unlocked[s].has(1):u.sight+=4
  u.merge({"module":"","elapsed":0.0,"shield":false,"rail":false,"charge":0.0,"absorbed":-100.0})
+ u.max_morale=float(stats.get("morale",100))
+ u.morale=u.max_morale
+ u.gauss=false
  u.minigun=false
  u.air=k in ["AH","TH"]
  if u.air:
@@ -152,6 +155,7 @@ func spawn(s,i,k,slot):
 const SPIN_UP=.6
 const SPIN_DOWN=.45
 const MODULES={
+ "gauss":{"title":"Gauss rifles","cost":Vector3(0,150,110),"seconds":16.0},
  "minigun":{"title":"Minigun","cost":Vector3(0,120,60),"seconds":12.0},
  "shield":{"title":"Energy shield","cost":Vector3(0,140,160),"seconds":16.0},
  "rail":{"title":"Railgun","cost":Vector3(0,260,180),"seconds":24.0}
@@ -205,7 +209,11 @@ func call_reserves(index,lane):
 
 func equip(u,key):
  u[key]=true
- if key=="minigun":
+ if key=="gauss":
+  u.stats=u.stats.duplicate()
+  u.stats.merge({"damage":14,"range":17},true)
+  u.cd=0
+ elif key=="minigun":
   u.stats=u.stats.duplicate()
   u.stats.damage=.72
   u.stats.reload=.05
@@ -233,6 +241,8 @@ func install(u,key):
  if not MODULES.has(key) or u.hp<=0 or not army.has(u):return "Select an active unit"
  if key=="minigun":
   if u.k!="MG":return "MG squads only"
+ elif key=="gauss":
+  if u.k!="HVI":return "Heavy infantry only"
  elif u.air or not u.tank:return "Select a live vehicle"
  if key=="rail" and u.k!="HT":return "Heavy tanks only"
  if u.module!="":return "Installation in progress"
@@ -439,7 +449,7 @@ func fight_inside(u):
   if u.cd<=0:
    u.cd=.8
    var hit=4.0+min(6,ceili(u.hp*u.stats.troops/100))*.8
-   hit_unit(other,hit*supply.damage_scale(other),u.record)
+   hit_unit(other,hit*supply.damage_scale(other)*resistance(other,"RIF"),u.record)
    other.morale-=hit*1.35
    other.incoming=2.2
    if u.side==0 or u.seen:shot.emit(u.p-u.dir*.4,other.p+u.dir*.4,"RIF",u)
@@ -454,10 +464,16 @@ func position_bonus(u):
  return 1 if u.dig>=4 else 0
 
 func resistance(t,weapon):
+ if t.k=="HVI":
+  # Penetration bypasses a share of body armour, never cover.
+  var penetration=.75 if weapon=="GAUSS" else .25 if weapon=="HVI" else 0.0
+  return lerpf(t.stats.armor,1.0,penetration)
  if not t.tank:return 1.0
  var plate=t.stats.armor
  match weapon:
   "RAIL":return 1.0
+  "GAUSS":return minf(.8,(.32 if t.k=="HT" else .52 if t.k=="LT" else .68)*plate)
+  "HVI":return minf(.4,(.06 if t.k=="HT" else .16 if t.k=="LT" else .28)*plate)
   "HT","LT","AT":return clampf(.65+.45*plate,.85,1.15)
   "IFV":return min(1.0,.55*plate)
   "MTR","ART":return min(.85,.42*plate)
@@ -489,6 +505,7 @@ func fire(u,t,secondary=false):
  var smg=secondary and u.k=="AT"
  var gun="SMG" if smg else "MG" if secondary else u.k
  if not secondary and u.get("rail",false):gun="RAIL"
+ if not secondary and u.get("gauss",false):gun="GAUSS"
  var bonus=position_bonus(u)
  if not secondary and u.has("id"):u.fired=clock
  var power=1.5 if secondary else u.stats.damage
@@ -538,7 +555,7 @@ func fire(u,t,secondary=false):
    u.miss-=1
    return
  var dmg=power*protection(u.p,t)*(.7 if position_bonus(t)==1 else 1.0)*supply.damage_scale(t)
- if t.k=="HVI":dmg*=t.stats.armor
+ if t.k=="HVI":dmg*=resistance(t,gun)
  if t.wall>=0 and t.covered:walls[t.wall].hp-=power*.28
  if t.tank:
   dmg=absorb(t,dmg*resistance(t,gun))
@@ -632,8 +649,8 @@ func think_unit(u,dt):
    u.pace=0.0
    u.task="Refit"
    u.hp=max(u.hp,min(aid_limit(u),u.hp+dt*9))
-   u.morale=min(100,u.morale+dt*12)
-   if u.hp>=aid_limit(u) and u.morale>=100:u.retreat=false
+   u.morale=min(u.max_morale,u.morale+dt*12)
+   if u.hp>=aid_limit(u) and u.morale>=u.max_morale:u.retreat=false
   return
  if evade(u,dt):return
  if fight_inside(u):return
@@ -910,7 +927,7 @@ func think_unit(u,dt):
   u.task="Fall back"
  else:
   if u.target==null or u.wall<0 or g!=walls[u.wall].p:u.wall=-1
-  u.morale=min(100,u.morale+dt*3)
+  u.morale=min(u.max_morale,u.morale+dt*3)
  g=g.clamp(Vector2(-228,-256),Vector2(228,256))
  move(u,g,dt)
  u.covered=u.wall>=0 and u.p.distance_to(g)<0.6
@@ -1259,7 +1276,7 @@ func resolve():
    if d>r.radius:continue
    var f=1.0-.65*d/r.radius
    var dmg=r.power*f*supply.damage_scale(v)*(.68 if v.covered else 1.0)
-   if v.k=="HVI":dmg*=v.stats.armor
+   if v.k=="HVI":dmg*=resistance(v,r.k)
    dmg*=[1.0,.75,.52][position_bonus(v)]
    if entrenched(v):dmg*=.65
    if v.tank:
@@ -1366,7 +1383,7 @@ func medic(u,dt):
   for a in army:
    if a.id==best.unit and a.hp>0:
     a.hp=max(a.hp,min(aid_limit(a),a.hp+100.0/a.stats.troops))
-    a.morale=min(100,a.morale+4)
+    a.morale=min(a.max_morale,a.morale+4)
     break
   u.task="Treated"
   return
