@@ -191,7 +191,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.34.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.35.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -457,7 +457,14 @@ func panel(e):
    if e.vehicle(k)!=vehicles:continue
    var title=["Rifle","MG","Engineer","Light tank","Heavy tank","Sniper","Mortar","AT","Medic","IFV","Artillery","Heavy inf","Rocket truck","Gunship","Transport"][i]
    var spec=e.cfg.units[k]
-   button(20+i,995+(row%2)*171,294+floor(row/2.0)*60,165,"%s   %ds"%[title,spec.seconds])
+   var limit=e.unit_limit(k)
+   var label="%s   %ds"%[title,spec.seconds]
+   var full=false
+   if limit:
+    var used=e.committed(0,k)
+    full=used>=limit
+    label="%s  %d/%d  %s"%[title,used,limit,"Full" if full else "%ds"%spec.seconds]
+   button(20+i,995+(row%2)*171,294+floor(row/2.0)*60,165,label,full)
    text(Vector2(1000+(row%2)*171,346+floor(row/2.0)*60),e.label(e.unit_cost(k))+"   •   %d pop"%spec.pop,13,GREY)
    row+=1
  var q=[]

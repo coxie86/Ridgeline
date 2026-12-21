@@ -230,10 +230,32 @@ func lane_for(s,k):
  for q in queues[s]:weights[q.lane]+=4 if q.k==k else 1
  return weights.find(weights.min())
 
+# Scale by the match ceiling. Casualties elsewhere do not revoke existing slots.
+func unit_limit(k):
+ var rate=cfg.units[k].get("limit_per_1000",0)
+ return maxi(1,floori(rate*cfg.population/1000.0)) if rate>0 else 0
+
+func committed(s,k):
+ var total=0
+ for u in army:
+  if u.side!=s or u.hp<=0:continue
+  if u.k==k:total+=1
+  if u.get("cargo")!=null and u.cargo.k==k:total+=1
+ for q in queues[s]:
+  if q.k==k:total+=1
+ return total
+
+func at_limit(s,k):
+ var limit=unit_limit(k)
+ return limit>0 and committed(s,k)>=limit
+
 func recruit(s,k,lane=-1,automatic=false,site=-1):
  var kind=3 if vehicle(k) else 1
  if site>=0 and (site>=yards[s].size() or yards[s][site].kind!=kind or not ready_site(s,site)):return "Choose a compatible powered building"
  if kind==3 and online(s,3)==0:return "Complete the vehicle depot and power first"
+ if at_limit(s,k):
+  var cap=unit_limit(k)
+  return "%s limit %d/%d including queued units"%[k,cap,cap]
  var spec=cfg.units[k]
  var cost=unit_cost(k)
  if not afford(s,cost):return shortage(s,cost)
@@ -310,7 +332,14 @@ func plan(s):
   else:pending+=1
  while armour<online(s,3) and count.ENG>0 and count.RIF>=2:
   var types=["LT","AH","IFV","ART","HT","RKT"]
+  # Skip saturated types even when several depots order in the same tick.
   var k=types[vehicle_turn[s]%types.size()]
+  var skipped=0
+  while at_limit(s,k) and skipped<types.size():
+   skipped+=1
+   vehicle_turn[s]+=1
+   k=types[vehicle_turn[s]%types.size()]
+  if skipped==types.size():break
   if afford(s,unit_cost(k)+split(100)) and pop(s)+cfg.units[k].pop<=cfg.population:
    recruit(s,k,-1,true)
    vehicle_turn[s]+=1
@@ -327,6 +356,7 @@ func plan(s):
   elif count.MED<2 and count.RIF>=2:k="MED"
   elif count.RIF<5:k="RIF"
   elif count.MG<2:k="MG"
+  if at_limit(s,k):k="RIF"
   if pop(s)+cfg.units[k].pop>cfg.population:
    k="MG" if pop(s)+10>cfg.population else "RIF"
   if not afford(s,unit_cost(k)+split(100)) or pop(s)+cfg.units[k].pop>cfg.population:break

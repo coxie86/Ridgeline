@@ -1,4 +1,12 @@
-RIDGELINE 3D     /     0.34.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.35.0     /     ASHFALL CRATER
+
+Indirect-fire unit limits
+
+At 1,000 population each side can field up to three mortar teams, two mobile artillery vehicles and one rocket truck. Fixed batteries are separate. The production buttons show the current count and limit. Full means no further orders are accepted for that type.
+
+Starting units, transported squads and training orders across all buildings share the same limit. Losses and refunds free slots. Auto recruitment switches to rifle squads when mortars are full and skips capped vehicles in the production cycle.
+
+The limit scales with the match population ceiling. Each type uses its limit_per_1000 value in balance.json, multiplied by the population ceiling divided by 1,000 and rounded down, with a minimum of one. At 2,000 population the limits are six, four and two.
 
 Pulse rifles
 

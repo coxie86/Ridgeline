@@ -35,6 +35,9 @@ func _init():
  b.fixed_step(.05)
  assert(b.rounds.size()==3 and b.posts[2].cd>3)
  print("PASS ground salvo, friendly rockets ignored and interception cooldown")
+ b.supply.yards[0][3].progress=1
+ assert(b.supply.recruit(0,"RKT").contains("limit"))
+ truck.hp=0
  for side in 2:
   for code in ["HVI","RKT"]:
    b.supply.yards[side][3].progress=1

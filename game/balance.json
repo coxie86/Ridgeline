@@ -78,7 +78,8 @@
       "cost": 160,
       "seconds": 18,
       "pop": 8,
-      "armor": 1
+      "armor": 1,
+      "limit_per_1000": 3
     },
     "AT": {
       "troops": 5,
@@ -124,7 +125,8 @@
       "armor": 0.95,
       "cost": 520,
       "seconds": 42,
-      "pop": 45
+      "pop": 45,
+      "limit_per_1000": 2
     },
     "HVI": {
       "troops": 7,
@@ -148,7 +150,8 @@
       "armor": 1.35,
       "cost": 610,
       "seconds": 48,
-      "pop": 50
+      "pop": 50,
+      "limit_per_1000": 1
     },
     "AH": {
       "troops": 0,
