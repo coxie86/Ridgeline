@@ -1,18 +1,27 @@
-RIDGELINE 3D     /     0.32.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.33.0     /     ASHFALL CRATER
+
+Team upgrades
+
+Press B and choose Production > Armory, or use the Armory shortcut on an eligible unit. Complete a power plant and Armory first. Each purchase equips all eligible units on your side immediately, including squads aboard transports, future recruits and reinforcements. Orders and reloads continue. Research lasts for the match.
+
+Prices are in manpower / materiel / energy.
+
+* Miniguns for MG squads — 36 / 144 / 180
+* Gauss rifles for heavy infantry — 48 / 192 / 240
+* Energy shields for ground vehicles — 60 / 240 / 300
+* Railguns for heavy tanks — 72 / 288 / 360
+
+Auto research can buy these in order after the five existing technologies. The heavy tank reinforcement still arrives fully equipped. Its price includes a surcharge only for equipment your team has yet to research.
 
 Heavy infantry and Gauss rifles
 
 Heavy infantry (HVI) start with 125 morale and armour that absorbs 40% of ordinary rifle damage. Their heavy-calibre rifles deal 10 base damage per squad volley at a range of 14 and bypass 25% of body armour.
 
-Select one HVI squad in uncontested friendly territory or within 38 units of HQ. Choose Gauss rifles to spend 150 materiel and 110 energy on a 16-second conversion. The squad goes offline during installation and holds position afterwards. Press F to resume automatic orders.
-
 Gauss rifles deal 14 base damage at a range of 17 and bypass 75% of body armour. Their cyan tracers and GSS label identify upgraded squads. They can threaten light vehicles, but heavy tanks still resist most of the damage. Cover remains effective against both weapons.
 
 Minigun conversion
 
-Select one MG squad in uncontested friendly territory or within 38 map units of HQ. Choose Upgrade to minigun. The squad goes offline for 12 seconds and spends 120 materiel and 60 energy. Installation pauses if you lose the sector. Cancel to recover the unspent portion.
-
-The squad holds position when ready. Use Face sector for overwatch or F for automatic orders. After the standard MG setup, the six barrels take 0.6 seconds to spin up. At full speed the weapon fires 20 rounds per second for 26% more sustained damage before accuracy and armour. Firing stops immediately when the target is lost. The barrels coast for 0.45 seconds, so acquiring another target quickly shortens the next spin-up.
+Use Face sector for overwatch or F for automatic orders. After the standard MG setup, the six barrels take 0.6 seconds to spin up. At full speed the weapon fires 20 rounds per second for 26% more sustained damage before accuracy and armour. Firing stops immediately when the target is lost. The barrels coast for 0.45 seconds, so acquiring another target quickly shortens the next spin-up.
 
 Air operations
 
@@ -41,11 +50,9 @@ Grey means unavailable. A cyan cross indicates rescue or repair targeting.
 Returning squads can replenish anywhere within 13 units of HQ. New recruits
 look for free exit space. Friendly infantry can yield slightly near HQ.
 
-Select one vehicle in an uncontested friendly sector or within 38 map units of HQ. Choose a module on the right of the bottom bar. Only that vehicle changes. During installation it cannot move, fire, spot or use its shield. Losing the sector pauses progress. Cancel to recover unused materiel and energy. The vehicle holds position afterward. Press F to resume automatic orders.
+Energy shield (ground vehicles). Absorbs 60 points of incoming damage after armour. Excess hits the hull. Recharge begins six seconds after the last absorption and restores six points per second.
 
-Energy shield (all vehicles) • 140 MAT, 160 EN, 16 seconds. Absorbs 60 points of incoming damage after armour. Excess hits the hull. Recharge begins six seconds after the last absorption and restores six points per second.
-
-Railgun (heavy tanks) • 260 MAT, 180 EN, 24 seconds. Replaces the cannon with an armour-piercing weapon delivering 68 damage at up to 30 range every 5.5 seconds before research bonuses. The roof MG stays independent. Both modules can be fitted to one tank.
+Railgun (heavy tanks). Replaces the cannon with an armour-piercing weapon delivering 68 damage at up to 30 range every 5.5 seconds before research bonuses. The roof MG stays independent. Both modules can be fitted to one tank.
 
 Squads move in loose formation. Soldiers step around each other and can turn to fire in place. Direct orders override routine movement preferences.
 
@@ -105,7 +112,7 @@ REINFORCEMENTS
 Press B and choose Reinforcements. Choose Auto, North, Centre or South.
 Call in a heavy tank fitted with both modules, three rifle squads, two AT
 squads with rifle support, or engineers with a medic and MG squad.
-Each package costs the normal unit and module prices and counts toward
+Each package counts toward
 population. It arrives immediately near HQ without using training queues.
 All packages share a 90-second cooldown. The new units are selected so
 you can right-click the map to redirect them.

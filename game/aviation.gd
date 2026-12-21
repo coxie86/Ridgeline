@@ -11,7 +11,7 @@ static func cargo_action(b,u):
   var nearest=null
   var reach=8.0
   for v in b.army:
-   if v.module!="" or v.tank or v.side!=u.side or v.retreat or v.hp<=0 or v.wall>=0:continue
+   if v.tank or v.side!=u.side or v.retreat or v.hp<=0 or v.wall>=0:continue
    var d=u.p.distance_to(v.p)
    if d<reach:
     reach=d

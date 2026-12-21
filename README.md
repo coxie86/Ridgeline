@@ -10,21 +10,30 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.32.0
+## Field guide for v0.33.0
+
+### [Team upgrades](screenshots/Armory-0.33.png)
+
+Press B and choose Production > Armory, or use the Armory shortcut on an eligible unit. Complete a power plant and Armory first. Each purchase equips all eligible units on your side immediately, including squads aboard transports, future recruits and reinforcements. Orders and reloads continue. Research lasts for the match.
+
+Prices are in manpower / materiel / energy.
+
+* Miniguns for MG squads — 36 / 144 / 180
+* Gauss rifles for heavy infantry — 48 / 192 / 240
+* Energy shields for ground vehicles — 60 / 240 / 300
+* Railguns for heavy tanks — 72 / 288 / 360
+
+Auto research can buy these in order after the five existing technologies. The heavy tank reinforcement still arrives fully equipped. Its price includes a surcharge only for equipment your team has yet to research.
 
 ### [Heavy infantry and Gauss rifles](screenshots/Gauss-0.32.png)
 
 Heavy infantry (HVI) start with 125 morale and armour that absorbs 40% of ordinary rifle damage. Their heavy-calibre rifles deal 10 base damage per squad volley at a range of 14 and bypass 25% of body armour.
 
-Select one HVI squad in uncontested friendly territory or within 38 units of HQ. Choose Gauss rifles to spend 150 materiel and 110 energy on a 16-second conversion. The squad goes offline during installation and holds position afterwards. Press F to resume automatic orders.
-
 Gauss rifles deal 14 base damage at a range of 17 and bypass 75% of body armour. Their cyan tracers and GSS label identify upgraded squads. They can threaten light vehicles, but heavy tanks still resist most of the damage. Cover remains effective against both weapons.
 
 ### [Minigun conversion](screenshots/Minigun-0.31.png)
 
-Select one MG squad in uncontested friendly territory or within 38 map units of HQ. Choose Upgrade to minigun. The squad goes offline for 12 seconds and spends 120 materiel and 60 energy. Installation pauses if you lose the sector. Cancel to recover the unspent portion.
-
-The squad holds position when ready. Use Face sector for overwatch or F for automatic orders. After the standard MG setup, the six barrels take 0.6 seconds to spin up. At full speed the weapon fires 20 rounds per second for 26% more sustained damage before accuracy and armour. Firing stops immediately when the target is lost. The barrels coast for 0.45 seconds, so acquiring another target quickly shortens the next spin-up.
+Use Face sector for overwatch or F for automatic orders. After the standard MG setup, the six barrels take 0.6 seconds to spin up. At full speed the weapon fires 20 rounds per second for 26% more sustained damage before accuracy and armour. Firing stops immediately when the target is lost. The barrels coast for 0.45 seconds, so acquiring another target quickly shortens the next spin-up.
 
 ### [Air operations](screenshots/Aviation-0.30.png)
 
@@ -49,11 +58,9 @@ Retreating squads replenish within 13 units of HQ. New recruits look for an open
 
 Build multiple barracks and vehicle depots with the same buttons. Each has its own queue. Select a friendly medic to reveal casualty icons. Mortars must finish setup before firing. [View the firing line](screenshots/Battery-0.25.png)
 
-Select one vehicle in an uncontested friendly sector or within 38 map units of HQ. Choose a module on the right of the bottom bar. Only that vehicle changes. During installation it cannot move, fire, spot or use its shield. Losing the sector pauses progress. Cancel to recover unused materiel and energy. The vehicle holds position afterward. Press F to resume automatic orders.
+Energy shield (ground vehicles). Absorbs 60 points of incoming damage after armour. Excess hits the hull. Recharge begins six seconds after the last absorption and restores six points per second.
 
-Energy shield (all vehicles) • 140 MAT, 160 EN, 16 seconds. Absorbs 60 points of incoming damage after armour. Excess hits the hull. Recharge begins six seconds after the last absorption and restores six points per second.
-
-Railgun (heavy tanks) • 260 MAT, 180 EN, 24 seconds. Replaces the cannon with an armour-piercing weapon delivering 68 damage at up to 30 range every 5.5 seconds before research bonuses. The roof MG stays independent. Both modules can be fitted to one tank.
+Railgun (heavy tanks). Replaces the cannon with an armour-piercing weapon delivering 68 damage at up to 30 range every 5.5 seconds before research bonuses. The roof MG stays independent. Both modules can be fitted to one tank.
 
 Squads keep individual footing on turns and route around traffic. Routine automatic orders briefly favour the current destination. Direct orders and urgent actions override that preference.
 

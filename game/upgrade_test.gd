@@ -25,25 +25,22 @@ func run():
  g.cam.size=16
  g.aim()
  g.sync()
- b.supply.stock[0]=Vector3(0,500,500)
+ var e=b.supply
+ e.stock[0]=Vector3.ONE*4000
+ var initial=e.stock[0]
+ var full_price=b.reserve_price(0).cost
+ g.command(83)
  g.command(93)
- assert(tank.module=="" and b.supply.stock[0].y==500)
- point.owner=0
- g.command(93)
- g.command(94)
- assert(tank.module=="shield" and b.supply.stock[0]==Vector3(0,360,340))
+ assert(not tank.shield and e.stock[0]==initial)
+ for i in [0,4]:e.yards[0][i].progress=1
  b.order([tank],foe.p)
- b.fire(tank,foe)
- b.fire(tank,foe,true)
- b.think(tank,8)
- assert(tank.p==start and tank.elapsed==8 and foe.hp==100 and not b.visible_at(start))
- point.busy=true
- b.think(tank,10)
- assert(tank.elapsed==8)
- point.busy=false
- b.think(tank,8)
- assert(tank.shield and tank.charge==60 and not other.shield)
- print("PASS territory, payment, lockout and resumption")
+ var dest=tank.target
+ g.command(93)
+ g.command(93)
+ assert(e.stock[0]==initial-e.split(e.PRICE[e.SHIELD],"tech"))
+ assert(tank.target==dest and tank.shield and other.shield and not foe.shield)
+ assert(tank.charge==60 and not b.spawn(0,1,"AH",4).shield)
+ print("PASS powered Armory, payment, active orders and team shields")
  b.launch(foe,start,"AT",40)
  b.clock=2
  b.resolve()
@@ -59,9 +56,13 @@ func run():
  assert(tank.charge==60)
  print("PASS projectile interception, overflow, delayed recharge")
  g.command(94)
- assert(tank.module=="rail")
- b.think(tank,24)
- assert(tank.rail and tank.shield and tank.stats.damage==68 and other.stats.damage==39)
+ assert(tank.rail and tank.shield and tank.stats.damage==68 and other.stats.damage==68)
+ assert(not foe.rail and foe.stats.damage==39)
+ var future=b.spawn(0,1,"HT",4)
+ assert(future.rail and future.shield)
+ var light=b.spawn(0,1,"LT",4)
+ assert(light.shield and not light.rail)
+ assert(b.reserve_price(0).cost==full_price-Vector3(0,400,340))
  assert(b.cfg.units.HT.range==21 and tank.stats.range==30)
  g.sync()
  assert(g.actors[tank.id].has_meta("rail"))
@@ -69,12 +70,5 @@ func run():
  assert(foe.hp==32)
  b.fire(tank,foe,true)
  assert(foe.hp<32)
- print("PASS isolated turret replacement, rail damage and independent MG")
- other.p=b.bases[0].p
- b.supply.stock[0]=Vector3(0,140,160)
- b.install(other,"shield")
- b.think(other,8)
- b.cancel_install(other)
- assert(other.module=="" and not other.shield and b.supply.stock[0]==Vector3(0,70,80))
- print("PASS HQ installation and proportional refund")
+ print("PASS team railguns, reserve pricing, rail damage and independent MG")
  quit()

@@ -26,22 +26,28 @@ func run():
  assert(heavy.retreat)
  b.think(heavy,3)
  assert(heavy.morale==125 and not heavy.retreat)
- assert(b.install(rifle,"gauss")=="Heavy infantry only")
- g.selected=[heavy]
+ var e=b.supply
+ e.stock[0]=Vector3.ONE*3000
+ for i in [0,4]:e.yards[0][i].progress=1
+ var funds=e.stock[0]
+ g.command(83)
+ var carrier=b.spawn(0,1,"TH",4)
+ stock.p=Vector2(-85,0)
+ carrier.p=stock.p
+ assert(b.Air.cargo_action(b,carrier).begins_with("Boarded"))
+ var baseline=heavy.duplicate(true)
  g.sync()
- var funds=b.supply.stock[0]
  g.command(38)
- assert(heavy.module=="gauss" and b.supply.stock[0]==funds-Vector3(0,150,110))
- b.fire(heavy,enemy)
- assert(enemy.hp==100)
- b.think(heavy,16)
  g.sync()
- assert(heavy.gauss and not stock.gauss and heavy.stats.range==17 and stock.stats.range==14)
+ assert(heavy.gauss and stock.gauss and not rifle.gauss and not enemy.gauss)
+ assert(stock.stats.range==17 and b.spawn(0,1,"HVI",0).gauss)
+ assert(e.stock[0]==funds-e.split(e.PRICE[e.GAUSS],"tech"))
+ assert(b.Air.cargo_action(b,carrier).begins_with("Deployed") and stock.gauss)
  for man in g.actors[heavy.id].get_children():assert(man.has_node("Body/Coils"))
  for victim in [enemy,b.spawn(1,1,"IFV",4),b.spawn(1,1,"HT",4)]:
   victim.p=enemy.p
   var hits=[]
-  for shooter in [rifle,stock,heavy]:
+  for shooter in [rifle,baseline,heavy]:
    shooter.p=heavy.p
    shooter.miss=0
    var hp=victim.hp
@@ -52,5 +58,5 @@ func run():
   if victim==enemy:
    assert(is_equal_approx(hits[0],3.6) and is_equal_approx(hits[1],7.0) and is_equal_approx(hits[2],12.6))
  assert(g.motion.flashes.back().gun=="GAUSS")
- print("PASS heavy armour, morale recovery, Gauss installation and penetration")
+ print("PASS heavy armour, morale recovery, team Gauss research and penetration")
  quit()

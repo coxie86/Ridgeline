@@ -259,7 +259,7 @@ func blast_visible(p,source):
  var radius=52.0 if source!=null and source.get("k","")=="ART" else 32.0
  if sim.bases[0].p.distance_to(p)<=radius:return true
  for observer in sim.army:
-  if not observer.side and observer.hp>0 and observer.module=="" and observer.p.distance_to(p)<=radius:return true
+  if not observer.side and observer.hp>0 and observer.p.distance_to(p)<=radius:return true
  return false
 
 func trace(a,b,gun,source=null):
@@ -529,18 +529,6 @@ func command(i):
    sync()
    message("Reinforcements selected   /   "+["North","Centre","South"][selected[0].lane])
   return
- if i==38:
-  if selected.size()==1:message(sim.install(selected[0],"gauss"))
-  return
- if i==37:
-  if selected.size()==1:message(sim.install(selected[0],"minigun"))
-  return
- if i==95:
-  if selected.size()==1 and selected[0].side==0:message(sim.cancel_install(selected[0]))
-  return
- if i in [93,94]:
-  if selected.size()==1 and selected[0].side==0:message(sim.install(selected[0],"shield" if i==93 else "rail"))
-  return
  if i==90:
   construction=not construction
   return
@@ -605,7 +593,7 @@ func command(i):
  if i==65:
   for u in selected:
    sim.order([u],u.p)
-   if u.module=="":u.hold=true
+   u.hold=true
   message("Hold position")
   return
  if i==49 and sim.clock==0:
@@ -625,8 +613,8 @@ func command(i):
  if i==84:
   econ.auto_research[0]=not econ.auto_research[0]
   return
- if i>=85 and i<85+econ.TECH.size():
-  message(econ.research(0,i-85))
+ if i in hud.RESEARCH_IDS:
+  message(econ.research(0,hud.RESEARCH_IDS.find(i)))
   return
  if i>=40 and i<40+econ.POSTS.size():
   if i not in [41,43] and econ.yards[0][i-40].progress>0:
@@ -645,7 +633,7 @@ func command(i):
    message("Automatic assignments restored")
   5:
    for u in selected:
-    if u.module=="":u.retreat=true
+    u.retreat=true
    message("Returning to HQ for refit")
   6:
    paused=not paused
@@ -765,7 +753,6 @@ func pointer_kind():
  if strategy or dragging or middle_down or sim.victor>=0 or selected.is_empty():return ""
  if hud.over_ui(mouse):return ""
  if action==90:return "move" if sim.site_error(ground(mouse),placing)=="" else "blocked"
- if selected.all(func(u):return u.module!=""):return "blocked"
  if action in [64,66]:return "aid"
  if action==60:return "attack"
  if action>=0:return "aim"

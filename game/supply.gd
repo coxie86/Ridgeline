@@ -2,9 +2,14 @@ extends RefCounted
 
 const TYPES=["RIF","MG","ENG","LT","HT","SNP","MTR","AT","MED","IFV","ART","HVI","RKT","AH","TH"]
 const POSTS=["Power plant","Barracks","Barracks","Vehicle depot","Armory"]
-const TECH=["Ceramic plates","Thermal sights","Trauma kits","Loader assist","Composite armour"]
-const BENEFIT=["Infantry take 15% less damage","Infantry sight +4, excluding snipers","Medics stabilise in 2 seconds instead of 3","Vehicle primary reload time −15%","Vehicles take 15% less damage"]
-const PRICE=[260,220,150,330,380]
+const TECH=["Ceramic plates","Thermal sights","Trauma kits","Loader assist","Composite armour","Miniguns","Gauss rifles","Energy shields","Railguns"]
+const BENEFIT=["Infantry take 15% less damage","Infantry sight +4, excluding snipers","Medics stabilise in 2 seconds instead of 3","Vehicle primary reload time −15%","Vehicles take 15% less damage","MG squads • 20 rounds/s after spin-up","Heavy infantry • range 17, 14 damage","Ground vehicles • 60 rechargeable HP","Heavy tanks • range 30, 68 damage"]
+const PRICE=[260,220,150,330,380,360,480,600,720]
+const MINIGUN=5
+const GAUSS=6
+const SHIELD=7
+const RAIL=8
+const SHIELD_HP=60.0
 var unlocked=[{},{}]
 var auto_research=[false,true]
 var vehicle_turn=[0,0]
@@ -136,10 +141,40 @@ func research(s,i):
  if not afford(s,cost):return shortage(s,cost)
  stock[s]-=cost
  unlocked[s][i]=true
- if i==1:
-  for u in army:
-   if u.side==s and not u.tank and u.k!="SNP":u.sight+=4
+ for u in army:
+  if u.side!=s:continue
+  apply_tech(u,i)
+  if u.get("cargo")!=null:apply_tech(u.cargo,i)
  return TECH[i]+" equipped"
+
+func apply_tech(u,i):
+ match i:
+  1:
+   if not u.tank and u.k!="SNP":u.sight+=4
+  MINIGUN:
+   if u.k=="MG":equip(u,"minigun")
+  GAUSS:
+   if u.k=="HVI":equip(u,"gauss")
+  SHIELD:
+   if u.tank and not u.air:equip(u,"shield")
+  RAIL:
+   if u.k=="HT":equip(u,"rail")
+
+func equip(u,key):
+ if u[key]:return
+ u[key]=true
+ if key=="gauss":
+  u.stats=u.stats.duplicate()
+  u.stats.merge({"damage":14,"range":17},true)
+ elif key=="minigun":
+  u.stats=u.stats.duplicate()
+  u.stats.damage=.72
+  u.stats.reload=.05
+  u.merge({"spin":0.0,"angle":0.0,"trigger":false})
+ elif key=="shield":u.charge=SHIELD_HP
+ else:
+  u.stats=u.stats.duplicate()
+  u.stats.merge({"range":30,"damage":68,"reload":5.5},true)
 
 func damage_scale(u):
  return .85 if unlocked[u.side].has(4 if u.tank else 0) else 1.0

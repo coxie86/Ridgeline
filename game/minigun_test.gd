@@ -21,19 +21,21 @@ func run():
  enemy.seen=true
  g.selected=[mg]
  g.sync()
- var funds=b.supply.stock[0]
+ var e=b.supply
+ e.stock[0]=Vector3.ONE*3000
+ for i in [0,4]:e.yards[0][i].progress=1
+ var funds=e.stock[0]
+ g.command(83)
  g.command(37)
- assert(mg.module=="minigun" and b.supply.stock[0]==funds-Vector3(0,120,60))
- b.think(mg,6)
- assert(mg.elapsed==6 and enemy.hp==100)
- g.command(95)
- assert(mg.module=="" and b.supply.stock[0]==funds-Vector3(0,60,30))
- g.command(37)
- b.think(mg,12)
  g.sync()
- assert(mg.minigun and not standard.minigun and standard.stats.reload==.21)
+ assert(mg.minigun and standard.minigun and b.cfg.units.MG.reload==.21)
+ assert(e.stock[0]==funds-e.split(e.PRICE[e.MINIGUN],"tech"))
+ assert(b.spawn(0,1,"MG",2).minigun and not b.spawn(1,1,"MG",2).minigun)
+ b.order([mg],mg.p)
+ mg.hold=true
+ mg.cd=0
  assert(g.actors[mg.id].get_child(0).has_node("Gun/Barrels"))
- var ratio=(mg.stats.damage/mg.stats.reload)/(standard.stats.damage/standard.stats.reload)
+ var ratio=(mg.stats.damage/mg.stats.reload)/(b.cfg.units.MG.damage/b.cfg.units.MG.reload)
  assert(ratio>1.2 and ratio<1.3)
  mg.still=3
  for i in 11:
@@ -58,5 +60,5 @@ func run():
  mg.retreat=true
  for i in 12:b.think(mg,.05)
  assert(mg.spin==0 and enemy.hp==remaining)
- print("PASS upgrade, cancel, independent squad loadout, spin, overwatch and retreat")
+ print("PASS team miniguns, spin, overwatch and retreat")
  quit()

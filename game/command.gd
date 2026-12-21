@@ -161,10 +161,8 @@ func _draw():
   draw_rect(r,col if selected else BG)
   text(p+Vector2(0,3),"GSS" if u.gauss else "MINI" if u.minigun else u.k,11,BG if selected else col,true)
   bar(p+Vector2(-15,7),30,u.hp/100,col)
-  if u.module!="":
-   bar(p+Vector2(-25,-16),50,u.elapsed/b.MODULES[u.module].seconds,GOLD,5)
-  elif u.shield:
-   bar(p+Vector2(-15,-14),30,u.charge/b.SHIELD_HP,Color("53effa"),3)
+  if u.shield:
+   bar(p+Vector2(-15,-14),30,u.charge/b.supply.SHIELD_HP,Color("53effa"),3)
    var age=b.clock-u.absorbed
    if age<.35:draw_circle(pos,game.cam_scale()*(2.6+age),Color(.24,.9,1,.48-age),false,3,true)
   if u.dig>=0:
@@ -193,7 +191,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.32.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.33.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -224,14 +222,7 @@ func _draw():
  text(Vector2(21,759),label,18)
  var single=game.selected[0] if game.selected.size()==1 else null
  var vehicle=single!=null and single.tank
- if single!=null and single.module!="":
-  var spec=b.MODULES[single.module]
-  var fraction=single.elapsed/spec.seconds
-  text(Vector2(263,741),"%s   /   %d%%   /   %.1fs remaining"%[spec.title,int(fraction*100),spec.seconds-single.elapsed],16,GOLD)
-  bar(Vector2(263,751),530,fraction,GOLD,7)
-  button(95,1182,723,151,"Cancel install")
-  text(Vector2(824,746),"Offline until installation completes" if b.workshop_zone(single) else "Paused until friendly control returns",16,GREY)
- elif not game.selected.is_empty():
+ if not game.selected.is_empty():
   if game.selected.any(func(v):return v.k not in ["MED","TH"]):button(60,263,723,112,"Target",game.action==60)
   button(4,384,723,102,"F  Auto")
   button(5,495,723,105,"R  Refit")
@@ -263,26 +254,21 @@ func _draw():
    if b.ash.rubble.has(ground.round()):kind="Rubble • vehicles only"
    elif not b.passable(ground):kind="Blocked"
    cue="%s   /   Elevation %+.1f"%[kind,b.ash.height(ground)]
- if single!=null and single.module!="":pass
- elif single!=null and single.k=="HVI":
+ if single!=null and single.k=="HVI":
   text(Vector2(726,739),"Gauss rifles" if single.gauss else "Heavy rifles",15,TEAM[0])
   text(Vector2(726,758),"Armour %d%%    Max morale %d"%[roundi(100*(1-single.stats.armor)),single.max_morale],13,GREY)
   if single.gauss:
    text(Vector2(1080,740),"Gauss rifles fitted",16,GOLD)
    text(Vector2(1080,760),"Bypasses 75% of body armour",13,GREY)
   else:
-   var spec=b.MODULES.gauss
-   button(38,1080,715,250,"Gauss rifles   •   %ds"%spec.seconds)
-   text(Vector2(1205,765),"%d MAT   %d EN"%[spec.cost.y,spec.cost.z] if b.workshop_zone(single) else "Needs friendly sector / HQ",12,GREY,true)
+   button(83,1080,723,250,"Armory   /   Gauss rifles")
  elif single!=null and single.k=="MG":
   if single.minigun:
    var state="Firing" if single.trigger and single.spin>=1 else "Spin up" if single.trigger else "Spin down" if single.spin>0 else "Standby"
    text(Vector2(1090,742),"Minigun   /   %s   %d%%"%[state,roundi(single.spin*100)],15,GOLD)
    bar(Vector2(1090,752),230,single.spin,GOLD,5)
   else:
-   var spec=b.MODULES.minigun
-   button(37,1080,715,250,"Upgrade to minigun   •   %ds"%spec.seconds)
-   text(Vector2(1205,765),"%d MAT   %d EN"%[spec.cost.y,spec.cost.z] if b.workshop_zone(single) else "Needs friendly sector / HQ",12,GREY,true)
+   button(83,1080,723,250,"Armory   /   Miniguns")
  elif vehicle:
   if single.air:
    if single.k=="TH":
@@ -290,7 +276,12 @@ func _draw():
     ring(single.p,8,GOLD)
    var wait=maxi(0,ceili(single.flare_ready-b.clock))
    text(Vector2(959,746),"Flares %d/2    "%single.flares+("Refit at HQ" if not single.flares else "%ds"%wait if wait else "Auto ready"),15,GOLD)
-  elif single.module=="":vehicle_modules(single,b)
+  elif single.shield:
+   text(Vector2(932,740),"Shield %d / 60"%ceili(single.charge),14,TEAM[0])
+   bar(Vector2(932,752),150,single.charge/b.supply.SHIELD_HP,Color("53effa"),4)
+   if single.rail:text(Vector2(1120,744),"Railgun fitted",15,GOLD)
+   elif single.k=="HT":button(83,1100,723,225,"Armory   /   Railguns")
+  else:button(83,1080,723,250,"Armory   /   Equipment")
  elif game.selected.size()==1 and game.selected[0].k=="RIF":
   button(68,1080,723,190,"Manual grenades" if b.reserve_grenades else "Auto grenades",b.reserve_grenades)
   text(Vector2(1276,746),"All rifles",14,GREY)
@@ -343,27 +334,6 @@ func _draw():
   var msg=game.notice if game.age<game.expiry or game.action>=0 else ("SPACE   /   Start match    •    Squads advance automatically" if b.clock==0 else "PAUSED   /   Give orders, then press Space")
   draw_rect(Rect2(450,652,460,35),BG)
   text(Vector2(680,675),msg,14,GOLD,true)
-
-func vehicle_modules(u,b):
- var x=921
- for key in ["shield","rail"]:
-  if key=="rail" and u.k!="HT":continue
-  var spec=b.MODULES[key]
-  var enabled=u[key]
-  if enabled:
-   var status="Railgun fitted"
-   if key=="shield":
-    var wait=maxi(0,ceili(6-b.clock+u.absorbed))
-    status="Shield %d / 60"%ceili(u.charge)
-    if wait:status+="   + in %ds"%wait
-    bar(Vector2(x,754),195,u.charge/b.SHIELD_HP,Color("53effa"),4)
-   text(Vector2(x+96,743),status,14,TEAM[0],true)
-  else:
-   button(93 if key=="shield" else 94,x,715,195,"%s   •   %ds"%[spec.title,spec.seconds])
-   var cost="%d MAT   %d EN"%[spec.cost.y,spec.cost.z]
-   var ready=b.workshop_zone(u) and b.supply.afford(u.side,spec.cost)
-   text(Vector2(x+97,765),cost if b.workshop_zone(u) else "Needs friendly sector / HQ",12,GREY if ready else GOLD,true)
-  x+=211
 
 func unit_stats(u,b):
  var stats=u.stats
@@ -432,6 +402,7 @@ func draw_mini(b):
  draw_rect(MINI,Color("93aaae"),false,1)
  draw_circle(mini_xy(Vector2(game.focus.x,game.focus.z)),2,WHITE)
 
+const RESEARCH_IDS=[85,86,87,88,89,37,38,93,94]
 func panel(e):
  draw_rect(Rect2(980,76,368,622),BG)
  var site=game.facility
@@ -458,13 +429,15 @@ func panel(e):
   var ready=e.ready_site(0,4)
   text(Vector2(996,217),"Armory online" if ready else "Needs power + armory",14,WHITE if ready else GOLD)
   button(84,1175,194,155,"Auto research "+("ON" if e.auto_research[0] else "OFF"),e.auto_research[0])
+  text(Vector2(998,249),"ALL CURRENT AND FUTURE UNITS",13,GOLD)
+  var detail="Research once per match   •   MP / MAT / EN"
   for i in e.TECH.size():
    var owned=e.unlocked[0].has(i)
    var status="Equipped" if owned else e.label(e.split(e.PRICE[i],"tech"))
-   button(85+i,995,245+i*72,336,e.TECH[i]+"    /    "+status,owned)
-   text(Vector2(999,299+i*72),e.BENEFIT[i],13,GREY)
-  text(Vector2(999,637),"Applies immediately to current and future",14,WHITE)
-  text(Vector2(999,658),"units for the rest of this match.",14,WHITE)
+   var id=RESEARCH_IDS[i]
+   button(id,995,260+i*43,336,e.TECH[i]+"    /    "+status,owned)
+   if buttons[id].has_point(game.mouse):detail=e.BENEFIT[i]
+  text(Vector2(997,669),detail,14,WHITE)
   return
  else:
   var vehicles=tab==2
