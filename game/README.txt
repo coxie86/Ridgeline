@@ -1,12 +1,22 @@
-RIDGELINE 3D     /     0.35.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.36.0     /     ASHFALL CRATER
 
-Indirect-fire unit limits
+Army composition
 
-At 1,000 population each side can field up to three mortar teams, two mobile artillery vehicles and one rocket truck. Fixed batteries are separate. The production buttons show the current count and limit. Full means no further orders are accepted for that type.
+Each side has its own limits. At 1,000 population the recruitment limits are as follows.
 
-Starting units, transported squads and training orders across all buildings share the same limit. Losses and refunds free slots. Auto recruitment switches to rifle squads when mortars are full and skips capped vehicles in the production cycle.
+* Rifle squads use only the overall population allowance.
+* MG squads and heavy infantry have eight slots each.
+* Anti-tank and medic squads have six slots each.
+* Engineers have five slots.
+* Light tanks, IFVs and mortar teams have three slots each.
+* Sniper teams, heavy tanks, mobile artillery, gunships and transport helicopters have two slots each.
+* Rocket trucks have one slot.
 
-The limit scales with the match population ceiling. Each type uses its limit_per_1000 value in balance.json, multiplied by the population ceiling divided by 1,000 and rounded down, with a minimum of one. At 2,000 population the limits are six, four and two.
+Starting units, transported squads and queued orders across all buildings count. Full means that additional orders are locked until a loss or refund frees a slot. A reinforcement package needs enough room for every unit in it. Rejected orders spend no resources and do not trigger a cooldown.
+
+Automatic recruitment skips full vehicle types and replaces capped infantry with rifle squads. Upgraded squads use the same slots as their original type. Fixed defences are separate.
+
+The limits scale with the match population ceiling. For each capped type, multiply limit_per_1000 in balance.json by the population ceiling divided by 1,000, round down and allow at least one. A rate of zero leaves the type uncapped. At 2,000 population each side can have four sniper teams.
 
 Pulse rifles
 

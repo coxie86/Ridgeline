@@ -11,7 +11,8 @@
       "armor": 1,
       "cost": 90,
       "seconds": 10,
-      "pop": 10
+      "pop": 10,
+      "limit_per_1000": 0
     },
     "MG": {
       "troops": 4,
@@ -22,7 +23,8 @@
       "armor": 1,
       "cost": 120,
       "seconds": 14,
-      "pop": 6
+      "pop": 6,
+      "limit_per_1000": 8
     },
     "ENG": {
       "troops": 6,
@@ -33,7 +35,8 @@
       "armor": 1,
       "cost": 120,
       "seconds": 14,
-      "pop": 8
+      "pop": 8,
+      "limit_per_1000": 5
     },
     "LT": {
       "troops": 0,
@@ -44,7 +47,8 @@
       "armor": 0.82,
       "cost": 480,
       "seconds": 38,
-      "pop": 45
+      "pop": 45,
+      "limit_per_1000": 3
     },
     "HT": {
       "troops": 0,
@@ -55,7 +59,8 @@
       "armor": 0.54,
       "cost": 720,
       "seconds": 58,
-      "pop": 70
+      "pop": 70,
+      "limit_per_1000": 2
     },
     "SNP": {
       "troops": 2,
@@ -66,7 +71,8 @@
       "cost": 110,
       "seconds": 12,
       "pop": 8,
-      "armor": 1
+      "armor": 1,
+      "limit_per_1000": 2
     },
     "MTR": {
       "troops": 4,
@@ -91,7 +97,8 @@
       "cost": 165,
       "seconds": 18,
       "pop": 10,
-      "armor": 1
+      "armor": 1,
+      "limit_per_1000": 6
     },
     "MED": {
       "troops": 4,
@@ -102,7 +109,8 @@
       "armor": 1,
       "cost": 110,
       "seconds": 12,
-      "pop": 6
+      "pop": 6,
+      "limit_per_1000": 6
     },
     "IFV": {
       "troops": 0,
@@ -113,7 +121,8 @@
       "armor": 0.95,
       "cost": 420,
       "seconds": 36,
-      "pop": 40
+      "pop": 40,
+      "limit_per_1000": 3
     },
     "ART": {
       "troops": 0,
@@ -138,7 +147,8 @@
       "cost": 190,
       "seconds": 19,
       "pop": 16,
-      "morale": 125
+      "morale": 125,
+      "limit_per_1000": 8
     },
     "RKT": {
       "troops": 0,
@@ -162,7 +172,8 @@
       "armor": 1,
       "cost": 650,
       "seconds": 38,
-      "pop": 40
+      "pop": 40,
+      "limit_per_1000": 2
     },
     "TH": {
       "troops": 0,
@@ -173,7 +184,8 @@
       "armor": 1,
       "cost": 340,
       "seconds": 24,
-      "pop": 22
+      "pop": 22,
+      "limit_per_1000": 2
     }
   },
   "population": 1000,

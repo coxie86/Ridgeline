@@ -61,7 +61,8 @@ func _init():
   for i in 120:
    econ.update(sim,65)
    for s in 2:
-    for k in ["MTR","ART","RKT"]:
+    for k in econ.TYPES:
+     if k=="RIF":continue
      assert(econ.committed(s,k)<=econ.unit_limit(k))
   for s in 2:
    print("Population ",econ.pop(s),"/",size," side ",s," MTR ",econ.committed(s,"MTR")," ART ",econ.committed(s,"ART")," RKT ",econ.committed(s,"RKT"))

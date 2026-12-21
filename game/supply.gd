@@ -323,7 +323,9 @@ func plan(s):
  var count={}
  for code in TYPES:count[code]=0
  for u in army:
-  if u.side==s:count[u.k]+=1
+  if u.side==s and u.hp>0:
+   count[u.k]+=1
+   if u.get("cargo")!=null:count[u.cargo.k]+=1
  var pending=0
  var armour=0
  for q in queues[s]:
@@ -358,7 +360,15 @@ func plan(s):
   elif count.MG<2:k="MG"
   if at_limit(s,k):k="RIF"
   if pop(s)+cfg.units[k].pop>cfg.population:
-   k="MG" if pop(s)+10>cfg.population else "RIF"
+   k="RIF"
+   if pop(s)+cfg.units.RIF.pop>cfg.population:
+    # Only a few population points remain. Never bypass a specialist cap.
+    k=""
+    for fallback in ["MG","MED","ENG"]:
+     if not at_limit(s,fallback) and pop(s)+cfg.units[fallback].pop<=cfg.population:
+      k=fallback
+      break
+    if k=="":break
   if not afford(s,unit_cost(k)+split(100)) or pop(s)+cfg.units[k].pop>cfg.population:break
   recruit(s,k,-1,true)
   count[k]+=1

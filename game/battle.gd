@@ -179,6 +179,12 @@ func reserve_error(index):
  if clock<reserves_ready:return "Ready in %ds"%ceili(reserves_ready-clock)
  var price=reserve_price(index)
  if supply.pop(0)+price.pop>cfg.population:return "Population limit"
+ # Reserve packages are indivisible, including repeated types such as two AT squads.
+ var units=RESERVES[index].units
+ for k in units:
+  var limit=supply.unit_limit(k)
+  if limit and supply.committed(0,k)+units.count(k)>limit:
+   return "%s limit • need %d slots"%[k,units.count(k)]
  return supply.shortage(0,price.cost)
 
 func call_reserves(index,lane):
