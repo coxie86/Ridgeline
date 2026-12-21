@@ -3,7 +3,7 @@
 **Game design document** · [Read on GitHub](docs/Ridgeline-Design.md) · [PDF](docs/Ridgeline-Design.pdf) · [Editable OpenDocument](docs/Ridgeline-Design.odt)
 
 [Get the latest release](https://github.com/coxie86/Ridgeline/releases/latest)
-**Automatic game updates** · [Linux launcher](https://github.com/coxie86/Ridgeline/releases/download/v0.38.0/RidgelineLauncher-Linux.zip) · [Windows launcher](https://github.com/coxie86/Ridgeline/releases/download/v0.38.0/RidgelineLauncher-Windows.zip) · [Setup instructions](launcher/README.txt)
+**Automatic game updates** · [Linux launcher](https://github.com/coxie86/Ridgeline/raw/downloads/launcher/RidgelineLauncher-Linux.zip) · [Windows launcher](https://github.com/coxie86/Ridgeline/raw/downloads/launcher/RidgelineLauncher-Windows.zip) · [Setup instructions](launcher/README.txt)
 
 
 For Linux x86-64, extract the Linux ZIP, open a terminal inside Ridgeline and run `sh play.sh`. The engine is included. Press Space to deploy and Home to centre the view.
