@@ -1,51 +1,114 @@
 extends Node
-# Short, locally synthesised mono samples. No imported sound banks.
+# Original, offline-rendered 24 kHz mono clips. Keep movement independent
+# of the transient pool so sustained fire cannot steal rotor or engine voices.
+const MOTORS={"LT":"track","HT":"heavy","IFV":"truck","ART":"diesel","RKT":"truck","AH":"attack","TH":"lift"}
+const REACH={"boots":34,"gear":34,"truck":72,"diesel":84,"track":96,"heavy":108,"lift":140,"attack":140}
+const BIG=["HT","LT","ART","wreck","impact","collapse","RAIL","RKT","SAM"]
 var samples={}
 var pool=[]
-var silent=false
+var motion={}
 var thresholds={}
+var silent=false
+var elapsed=0.0
+var quiet=false
+
+func voice():
+ var player=AudioStreamPlayer2D.new()
+ player.max_distance=5000
+ player.attenuation=.01
+ player.volume_db=-72
+ add_child(player)
+ return player
+
 func _ready():
- var noise=RandomNumberGenerator.new()
- noise.seed=830
- for gun in ["RIF","PULSE","HVI","GAUSS","MG","MINI","LT","HT","wreck"]:
-  var deep=gun in ["HT","LT","wreck"]
-  var length=.46 if gun in ["HVI","GAUSS"] else 0.84 if deep else .092 if gun=="MINI" else 0.26
-  var hz={"RIF":162,"PULSE":490,"HVI":104,"GAUSS":630,"MG":217,"MINI":286,"LT":93,"HT":64,"wreck":43}[gun]
-  var stream=AudioStreamWAV.new()
-  stream.format=AudioStreamWAV.FORMAT_16_BITS
-  stream.mix_rate=22050
-  var data=PackedByteArray()
-  data.resize(2*int(length*22050))
-  var low=0.0
-  for i in int(data.size()/2):
-   var t=i/22050.0
-   var w=noise.randf_range(-1,1)
-   low=lerpf(low,w,.12 if deep else .52)
-   var transient=w*exp(-t*98)
-   var tone=sin(TAU*hz*t*(1.15-.47*t/length))
-   if gun=="PULSE":
-    tone=sin(TAU*t*(1150-1900*t))*1.4
-    low*=.44
-   if gun=="GAUSS":tone=sin(TAU*t*(960-820*t))+sin(TAU*t*168)*.45
-   if gun=="HVI":tone+=sin(TAU*t*71)*.75
-   var value=(transient*.58+(low*1.65+tone*.32)*exp(-t*7/length))*min(1,t*1400)
-   data.encode_s16(i*2,int(clampf(value,-1,1)*31000))
-  stream.data=data
-  samples[gun]=stream
- for i in 14:
-  var channel=AudioStreamPlayer.new()
-  add_child(channel)
-  pool.append(channel)
-func play(id,dist):
- if silent:return
- var gun={"SMG":"MG","RKT":"HT","IFV":"LT","ART":"HT","ENG":"RIF","SNP":"LT","AT":"HT","MTR":"LT"}.get(id,id)
+ var file=FileAccess.open("res://field_audio.bin",FileAccess.READ)
+ if not file:return
+ while file.get_position()<file.get_length():
+  var key=file.get_buffer(12).get_string_from_ascii()
+  var count=file.get_32()
+  var clip=AudioStreamWAV.new()
+  clip.mix_rate=24000
+  clip.format=AudioStreamWAV.FORMAT_16_BITS
+  clip.data=file.get_buffer(count)
+  samples[key]=clip
+  if REACH.has(key):
+   clip.loop_end=count/2
+   clip.loop_mode=AudioStreamWAV.LOOP_FORWARD
+   var player=voice()
+   player.stream=clip
+   motion[key]=player
+ for i in 16:pool.append(voice())
+
+func pan_at(g,p):
+ var half=get_viewport().get_visible_rect().size*.5
+ var side=(p-Vector2(g.focus.x,g.focus.z)).dot(Vector2.from_angle(-g.yaw))
+ return half+Vector2(half.x*clampf(side/maxf(14,g.cam.size*.5),-.84,.84),0)
+
+func at(g,key,p):
+ if silent or quiet or g.menu_open or g.paused or g.strategy:return
+ var dist=p.distance_to(Vector2(g.focus.x,g.focus.z))
+ if dist>(175 if key in BIG else 94):return
+ play(key,dist,pan_at(g,p))
+
+func play(id,dist,location=null):
+ if silent or quiet:return
+ var gun="RIF" if id=="ENG" else id
+ if not samples.has(gun):return
  var now=Time.get_ticks_msec()
  if now<thresholds.get(gun,0):return
- thresholds[gun]=now+(34 if gun=="MINI" else 65)
  for player in pool:
   if player.playing:continue
+  thresholds[gun]=now+(38 if gun=="MINI" else 80 if gun in BIG else 58)
   player.stream=samples[gun]
-  player.pitch_scale=randf_range(.91,1.09)
-  player.volume_db=(-11 if gun in ["HT","LT","wreck"] else -17)-min(20,dist*.38)
+  player.position=location if location!=null else get_viewport().get_visible_rect().size*.5
+  player.pitch_scale=randf_range(.93,1.07)
+  player.volume_db=(-13 if gun in BIG else -20 if gun in ["MINI","MG","SMG"] else -16)-minf(30,dist*(.17 if gun in BIG else .3))
   player.play()
   break
+
+func family(u):
+ if u.tank:return MOTORS.get(u.k,"truck")
+ return "gear" if u.k in ["HVI","AT","MG","MTR"] else "boots"
+
+func update(g,dt):
+ var off=silent or g.paused or g.menu_open or g.strategy!=0 or g.sim.victor>=0 or AudioServer.is_bus_mute(0)
+ if off:
+  if not quiet:
+   for v in pool+motion.values():v.stop()
+  quiet=true
+  return
+ quiet=false
+ elapsed+=dt
+ if elapsed<.09:return
+ elapsed=0.0
+ var center=Vector2(g.focus.x,g.focus.z)
+ var nearest={}
+ var level={}
+ for u in g.sim.army:
+  if u.hp<=0 or (g.fog and u.side and not u.seen):continue
+  if not u.air and not u.moving:continue
+  var key=family(u)
+  var d=u.p.distance_to(center)
+  var weight=1-d/REACH[key]
+  if weight<=0:continue
+  if weight>level.get(key,0):
+   nearest[key]=u
+   level[key]=weight
+ for key in motion:
+  var v=motion[key]
+  if not nearest.has(key):
+   if v.playing:
+    v.volume_db-=8
+    if v.volume_db< -55:v.stop()
+   continue
+  var u=nearest[key]
+  var speed=clampf(u.velocity.length()/u.stats.speed,0,1) if u.air else clampf(u.pace/u.stats.speed,0,1) if u.k in ["LT","HT"] else 1.0
+  var gain=(-22 if u.air else -25 if u.tank else -22)+linear_to_db(level[key])-(9 if u.air and u.altitude<=g.sim.Air.LANDED else 0)
+  var pos=pan_at(g,u.p)
+  if not v.playing:
+   v.position=pos
+   v.volume_db=gain-6
+   v.play(fmod(g.sim.clock+u.id*.31,3.99))
+  v.volume_db=lerpf(v.volume_db,gain,.52)
+  v.pitch_scale=lerpf(v.pitch_scale,.9+.16*speed+.015*(u.id%4),.32)
+  v.position=v.position.lerp(pos,.42)

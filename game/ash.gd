@@ -19,10 +19,14 @@ const ROADS=[
  [[-112,59],[-112,12]], [[-58,110],[-58,91]], [[-9,115],[-9,91]],
  [[115,115],[115,73],[154,64]], [[190,-128],[190,-154],[250,-154]],
  [[200,161],[250,161]], [[200,202],[250,202]],[[225,-53],[225,-127]]]
-const PLANTS=[[-138,-92],[161,-94],[-138,31],[157,34],[-129,131],[143,131],[-82,-185],[77,-159],[-32,190],[28,186]]
+const PLANTS=[[-125, -96], [177, -94], [-157, 30], [166, 19], [-125, 131], [148, 130], [-82, -184], [77, -158], [-22, 190], [38, 228]]
+const FACILITIES=[[-204, -48], [201, -167], [-151, 202], [187, 196]]
+const GATES=[1, 1, -1, -1, 1, 1, 0, 1, 1, 2, 1, 0, 0, 1]
+# Preserve the existing procedural street blocks independently of capture sites.
+const BLOCK_RESERVES=[[-138,-92],[161,-94],[-138,31],[157,34],[-129,131],[143,131],[-82,-185],[77,-159],[-32,190],[28,186]]
 const NODES=[[-15,-128],[10,-14],[-9,115],[-118,-18],[133,-21]]
 const NAMES=["North Junction","Ground Zero","South Market","Rail Exchange","East Clinic"]
-const FACILITIES=[[-186,-51],[201,-183],[-151,195],[184,196]]
+const UTILITY_RESERVES=[[-186,-51],[201,-183],[-151,195],[184,196]]
 const CENTER=Vector2(10,-14)
 const FIELD=Vector2(144,-190)
 const PITS=[[10,-14,92]]
@@ -117,14 +121,14 @@ func _init():
    if SHEDS.any(func(h):return abs(p.x-h[0])<h[2]*.5+7 and abs(p.y-h[1])<h[3]*.5+7):continue
    if [Vector2(-28,-142),Vector2(12,-139),Vector2(-26,124),Vector2(12,128),Vector2(-134,-32),Vector2(148,-34)].any(func(q):return p.distance_to(q)<11):continue
    if field(p) or radius(p)<101 or (abs(x)>165 and abs(y)<104 and abs(y)>72) or (abs(x)>165 and abs(y)<27):continue
-   if (PLANTS+NODES+FACILITIES+BLOCKS).any(func(site):return pos(site).distance_to(p)<14):continue
+   if (BLOCK_RESERVES+NODES+UTILITY_RESERVES+BLOCKS).any(func(site):return pos(site).distance_to(p)<14):continue
    if [Vector2.ZERO,Vector2(5,0),Vector2(-5,0),Vector2(0,5),Vector2(0,-5)].any(func(d):return roads.has(p+d)):continue
    if radius(p)+parcel_rng.randf_range(-22,22)<137 or (x+y)%11==0:ruins.append(p)
    else:lots.append(p)
  # Blasted foundations on the outer lip follow the old street alignments.
  for i in 64:
   var q=(CENTER+Vector2.from_angle(i*2.4)*parcel_rng.randf_range(95,122)).round()
-  if not roads.has(q) and not field(q) and not (lots+ruins).any(func(v):return q.distance_to(v)<12) and not (PLANTS+NODES+BLOCKS).any(func(v):return q.distance_to(pos(v))<12):
+  if not roads.has(q) and not field(q) and not (lots+ruins).any(func(v):return q.distance_to(v)<12) and not (BLOCK_RESERVES+NODES+BLOCKS).any(func(v):return q.distance_to(pos(v))<12):
    ruins.append(q)
  for q in ruins:
   for dx in range(-9,10):
@@ -150,6 +154,14 @@ func _init():
   for j in ceili(nearest*2):
    var q=p+axis*j*.5
    for k in [-1,0,1]:paving[(q+axis.orthogonal()*k).round()]=true
+
+ # Level compact industrial lots, feathering the perimeter into the terrain.
+ for a in PLANTS+FACILITIES:
+  var center=pos(a)
+  for x in range(-11,12):
+   for y in range(-11,12):
+    var q=center+Vector2(x,y)
+    heights[q]=lerpf(heights[center],heights[q],smoothstep(8,11,maxi(abs(x),abs(y))))
 
 func height(p):
  var q=p.floor()

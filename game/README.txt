@@ -1,4 +1,10 @@
-RIDGELINE 3D     /     0.52.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.53.0     /     ASHFALL CRATER
+
+Capture supply yards, fuel terminals and power stations by moving infantry into the marked 4.2 m circle. The facilities have moved off the roads on all three maps. Open gates lead into the courtyard. Capture time, contested income and resource yields are unchanged. The fences and small props are decorative.
+
+HQ and production buildings have revised silhouettes and team markings. Riverbend uses a larger base layout with clear space around the helipad.
+
+The new sound bank includes footsteps, equipment, tracked and wheeled vehicles, rotor loops, weapon reports, missile launches, explosions and structural collapse. The mixer follows the camera and prioritises the closest audible unit in each movement category. Press M to mute or restore sound.
 
 Riverbend retains its 2 km square battlefield and twelve rooftop landing sites. Follow the curved outer roads and divided bypass to reach the suburbs, freight yards, water treatment works and stadium. The northwest ridge rises above the river and the southeast quarry has a recessed floor. The quarry core, pond and large circular tanks block ground movement.
 

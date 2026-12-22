@@ -101,8 +101,8 @@ func _draw():
   elif b.ash and not site.busy:text(p+Vector2(0,-19),b.ash.NAMES[i]+" +2 MP/s",12,WHITE,true)
   if site.busy:text(p+Vector2(0,-20),"CONTESTED",12,GOLD,true)
  for depot in b.supply.depots:
-  var pos=game.screen(depot.p,7 if depot.has("facility") else 3)
-  if depot.has("facility"):text(pos-Vector2(0,16),depot.facility,13,WHITE,true)
+  var pos=game.screen(depot.p,5)
+  if game.cam.size<105:text(pos-Vector2(0,16),depot.get("facility","Supply yard"),13,WHITE,true)
   var col=TEAM[depot.owner] if depot.owner>=0 else GOLD
   ring(depot.p,4.2,Color(col,.7))
   draw_rect(Rect2(pos-Vector2(29,12),Vector2(58,23)),BG)
@@ -196,7 +196,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.52.0",12,GREY)
+ text(Vector2(24,51),("RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.53.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points

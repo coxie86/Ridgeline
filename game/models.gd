@@ -516,6 +516,7 @@ func landscape(parent,lanes):
  for i in 13500:
   var x=rng.randf_range(-236,236)
   var z=rng.randf_range(-262,262)
+  if parent.sim.supply.depots.any(func(site):return maxf(absf(site.p.x-x),absf(site.p.y-z))<14):continue
   if abs(x)<5 or abs(z)<5 or abs(abs(z)-200)<5 or abs(abs(z)-88)<5 or abs(abs(x)-180)<4:continue
   if abs(z)<260 and abs(x)<230 and sin(x*.38+z*.22)<.68:continue
   var h=rng.randf_range(1.6,4.4)

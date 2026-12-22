@@ -89,7 +89,7 @@ func tick(g):
    if wreck.visible:
     detonations+=1
     g.effects.append([wreck.p,now])
-    g.audio.play("wreck",g.focus.distance_to(g.world(wreck.p)))
+    g.audio.at(g,"wreck",wreck.p)
  wrecks=wrecks.filter(func(w):return now-w.time<24)
 
 func puff(hud,p,r,c):

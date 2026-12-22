@@ -2,6 +2,7 @@ extends RefCounted
 
 const Air=preload("res://aviation.gd")
 signal shot(a,b,gun,source)
+signal discharge(p,kind)
 signal intercept(unit,source,gun,full)
 signal bunker(pos,side)
 signal hospital(p)
@@ -57,7 +58,8 @@ func _init(crater=false,size=2,quick=false,hq_only=false,urban=false):
  if city:
   base_x=840
   for side in 2:
-   for pad in supply.yards[side]:pad.p.x+=(side*2-1)*630
+   for pad in supply.yards[side]:
+    pad.p=Vector2((side*2-1)*[856,824,840,824,856,840][pad.index],[-14,14,14,-14,14,-29][pad.index])
  annihilation=hq_only
  supply.sectors=points
  if quick:supply.stock=[Vector3(750,1250,500),Vector3(750,1250,500)]
@@ -76,7 +78,7 @@ func _init(crater=false,size=2,quick=false,hq_only=false,urban=false):
 
  for s in 2:
   var d=1-2*s
-  bases.append({"p":Vector2(-base_x*d,0),"hp":float(cfg.hq_health),"side":s})
+  bases.append({"p":Vector2(-base_x*d,-14 if city else 0),"hp":float(cfg.hq_health),"side":s})
   if size==0:
    for index in 2:
     var yard=supply.yards[s][index]
@@ -119,16 +121,25 @@ func _init(crater=false,size=2,quick=false,hq_only=false,urban=false):
    for y in [-43,43,-140,140]:
     for j in 2:fort(Vector2(d*(66+j*6),y),-1)
  # Two industrial corridors. Keep the main objective and depot indices stable.
- for z in [-200,200]:
+ for z in [-178,178]:
   for x in [-63,63]:
    var site={"p":ash.pos(ash.FACILITIES[facilities.size()]) if ash else Vector2(x,z),"owner":-1,"cap":0.0,"busy":false,"depot":true,
     "facility":["Fuel terminal","Power station","Power station","Fuel terminal"][facilities.size()]}
    facilities.append(site)
    supply.depots.append(site)
    if ash:continue
-   for offset in [Vector2(-9,7),Vector2(8,-8)]:
+   for offset in [Vector2(-17,7),Vector2(17,-8)]:
     var pos=site.p+offset
     if passable(pos):fort(pos,-1)
+ for i in supply.depots.size():
+  var site=supply.depots[i]
+  site.gate=(ash.GATES[i] if ash else (0 if i<4 else 2) if site.p.y<0 else (2 if i<4 else 0))*PI/2
+  site.half_width=8.0 if ash and not city else 12.0
+  if city:
+   # Reserve the rear warehouse or plant, leaving a clear capture court.
+   for dx in [-4,0,4]:
+    var q=site.p+Vector2(dx,-8).rotated(-site.gate)
+    ash.grid.set_point_solid(ash.cell(q))
  # One medical squad per lane at normal strength, plus a reserve for large armies.
  for side in 2:
   for j in [0,1,3,4][size]:
@@ -1339,6 +1350,8 @@ func launch(u,p,k,power,tube=0,lock=null):
    break
  r.end=clock+(2.8 if k=="FRAG" and not mine else r.flight)
  rounds.append(r)
+ if tube==0 and k in ["MTR","ART","AT"] and (not u.side or u.get("seen",false)):
+  discharge.emit(u.p,"SAM" if u.get("i",-1)==10 else "RKT" if kind=="RKT" else k)
  events[k]+=1
 
 func evade(u,dt):
@@ -1755,7 +1768,7 @@ func site_error(p,code):
  var radius=7.0 if code==16 else 3.0 if code>=10 or code==7 else 1.6
  var index=supply.AIRFIELD if code==16 else code-10
  for a in points+supply.depots+bases+posts+walls+hospitals:
-  if a.p.distance_to(p)<radius+(4.2 if a.has("cap") or bases.has(a) else 1.5):return "Choose open ground"
+  if a.p.distance_to(p)<radius+(a.half_width if a.has("depot") else 4.2 if a.has("cap") or bases.has(a) else 1.5):return "Choose open ground"
  for s in 2:
   for yard in supply.yards[s]:
    if s==0 and yard.index==index and code not in [11,13]:continue

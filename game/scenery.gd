@@ -75,7 +75,7 @@ func landscape_detail(parent,sim):
   var road=ash.roads.has(xy.round()) if ash else (abs(xy.y-sim.crossing(xy.y))<3 or abs(abs(xy.x)-180)<3)
   if ash and (ash.SHEDS.any(func(h):return abs(xy.x-h[0])<h[2]*.5+1 and abs(xy.y-h[1])<h[3]*.5+1) or ash.paving.has(xy.round()) or ash.radius(xy)<122 or ash.field(xy) or abs(xy.x+194+xy.y*.081)<4):continue
   if road or (not ash and abs(xy.x)<5) or not sim.passable(xy):continue
-  if sites.any(func(a):return a.p.distance_squared_to(xy)<24):continue
+  if sites.any(func(a):return a.p.distance_squared_to(xy)<(2*a.half_width*a.half_width if a.has("depot") else 24)):continue
   plant_origin=xy if absf(xy.x)>155 and absf(xy.y)<54 else null
   var pos=parent.world(xy)
   if i%23==0 and not ash:
@@ -493,3 +493,209 @@ func warehouse(node,h,index):
    box(i*6-length*.5+3,5.4,d*width*.22,2.3,.23,1.5,"728085")
  box(0,5.76,0,length+.76,.21,.48,"cec7ba")
  flush(node)
+
+# Local +Z is the entrance. Keep the 4.2 m capture circle free of props.
+func driveway(node,site,sim):
+ var axis=Vector2.DOWN.rotated(-site.gate)
+ var curb=site.p+axis*site.half_width
+ var end=Vector2(site.p.x,sim.crossing(site.p.y))
+ if sim.ash:
+  var nearest=INF
+  var routes=sim.ash.avenues+sim.ash.links+[sim.ash.belt,sim.ash.BRIDGE] if sim.city else sim.ash.ROADS
+  for route in routes:
+   for i in range(1,route.size()):
+    var a=sim.ash.pos(route[i-1])
+    var b=sim.ash.pos(route[i])
+    var q=Geometry2D.segment_intersects_segment(curb,curb+axis*46,a,b)
+    if q==null:q=Geometry2D.get_closest_point_to_segment(curb,a,b)
+    var delta=q-curb
+    var score=delta.length_squared()+absf(axis.cross(delta))*90
+    if axis.dot(delta)<0 or score>=nearest:continue
+    if sim.city and not sim.ash.clear_run(curb,q,false):continue
+    nearest=score
+    end=q
+  if nearest==INF or curb.distance_to(end)>46:return
+ var distance=curb.distance_to(end)
+ if distance<2:return
+ var dir=curb.direction_to(end)
+ var length=maxf(.1,distance-(4.8 if sim.city else 1.9))
+ var n=ceili(length/1.4) if sim.ash and not sim.city else 1
+ for i in n:
+  var p=curb+dir*length*(i+.5)/n
+  var h=sim.surface(p)-sim.surface(site.p)
+  var offset=p-site.p
+  box(offset.x,h-.09,offset.y,length/n+.12,.22,4.4,"8a887c",-dir.angle())
+  for side in [-1,1]:
+   var q=offset+dir.orthogonal()*side*1.93
+   box(q.x,h+.03,q.y,length/n,.035,.11,"c8bfa5",-dir.angle())
+ flush(node)
+
+func compound(node,site):
+ var w=site.half_width
+ var compact=w<10
+ var rear=-w+3.15
+ node.rotation.y=site.gate
+ box(0,-.11,0,w*2,.32,w*2,"89867b")
+ for j in range(-int(w)+4,int(w),4):
+  box(0,.056,j,w*2,.012,.042,"514f48")
+  box(j,.056,0,.042,.012,w*2,"514f48")
+ for j in 40:
+  var a=j*PI/20
+  box(4.2*cos(a),.076,4.2*sin(a),.27,.035,.55,"f8d47c",-a)
+ for d in [-1,1]:
+  # Open side gates and split perimeter runs.
+  for end in [-1,1]:
+   var length=w-2.9
+   var mid=(w+2.2)*.5
+   for h in [.28,1.05,1.8]:
+    box(d*(w-.4),h,end*mid,.08,.075,length,"555e59")
+    box(d*mid,h,end*(w-.4),length,.075,.08,"555e59")
+   for j in range(0,int(length*2)+1):
+    var t=2.55+j*.5
+    var post=.13 if j%5==0 else .035
+    box(d*(w-.4),.98,end*t,post,1.92,post,"414b49")
+    box(d*t,.98,end*(w-.4),post,1.92,post,"414b49")
+  box(d*2.65,1.18,w-.4,.32,2.36,.32,"454d4f")
+  box(d*2.65,2.41,w-.4,.41,.18,.41,"ffc263")
+  for j in 4:box(d*2.65,.31+j*.49,w-.4,.35,.18,.35,"e2b14b")
+  box(d*(w-1),2.54,-w+1,.14,5,.14,"404746")
+  box(d*(w-1),5,-w+1,1.18,.4,.42,"e8dfbf")
+ var kind=site.get("facility","")
+ if kind=="":
+  var length=8.5 if compact else 15.0
+  var depth=2.6 if compact else 5.1
+  if compact:rear=-5.8
+  box(0,2.1,rear,length,4.2,depth,"938e7c")
+  part(Vector3(0,4.7,rear),Vector3(depth+.5,1.15,length+.6),"526269",6,PI/2)
+  for d in [-1,1]:
+   var bay=d*length*.24
+   box(bay,1.6,rear+depth*.5,3.3,3.2,.18,"434b4d")
+   for j in 8:box(bay,.3+j*.38,rear+depth*.5+.12,3.16,.29,.1,"727978")
+   box(bay,3.55,rear+depth*.5+.42,3.8,.15,1.24,"e8b751")
+  for i in (2 if compact else 4):
+   var x=w-1.9
+   var z=-2+i*2.45
+   box(x,.24,z,2.5,.32,2.15,"654b36")
+   for j in 1+i%2:
+    box(x,1+j*1.27,z,2.25,1.2,1.94,"aa8552")
+    for d in [-1,1]:box(x+d*.7,1+j*1.27,z,.1,1.25,2.02,"51493e")
+  if not compact:
+   for i in 2:
+    box(-9,1.4,-1+i*6,2.6,2.7,5.8,"7b4840" if i else "495f6a")
+    for j in 12:box(-7.66,1.4,-3.6+i*6+j*.47,.08,2.62,.1,"39444b")
+ elif kind=="Fuel terminal":
+  var diameter=3.4 if compact else 5.5
+  rear=-5.8 if compact else -8.1
+  for x in [-1,1]:
+   var at_x=x*diameter*.67
+   part(Vector3(at_x,2.65,rear),Vector3(diameter,5.2,diameter),"bcbcb1",2)
+   for y in [.4,3.96,5.2]:
+    part(Vector3(at_x,y,rear),Vector3(diameter+.1,.3,diameter+.1),"b34d35" if y>3 else "606967",2)
+   for i in 12:box(at_x,.42+i*.4,rear+diameter*.5,.66,.055,.14,"d9a747")
+   part(Vector3(at_x,5.43,rear),Vector3(1,.26,1),"535b59",2)
+  for d in [-1,1]:
+   shaft(Vector3(d*(w-1.5),1.4,rear),Vector3(d*(w-1.5),1.4,3.3),.31,"a9a69e")
+   box(d*(w-1.5),1,3.3,1.13,2,1.36,"994c36")
+   box(d*(w-1.5),1.4,3.3,1.17,.45,1.41,"252e30")
+ else:
+  var plant=Node3D.new()
+  flush(node)
+  node.add_child(plant)
+  industry(plant,kind)
+  plant.position.z=-5.85 if compact else -8.0
+  plant.scale=Vector3(1.45,1.4,.65) if compact else Vector3(2,1.65,1.14)
+  for d in [-1,1]:
+   var x=d*(w-1.75)
+   box(x,1.25,0,2.1,2.4,4.8,"506665")
+   for i in 10:box(x,1.3,-2+i*.44,2.48,2,.12,"879392")
+   for z in [-1,0,1]:
+    for j in 5:part(Vector3(x,2.63+j*.16,z),Vector3(.38,.14,.38),"664332",2)
+    shaft(Vector3(x,3.4,z),Vector3(x,4,-w+2),.048,INK)
+ if not compact:
+  # A staffed gatehouse and striped vehicle lane next to the open court.
+  box(7,1.46,8.1,4.2,2.84,3.82,"b2ab97")
+  box(7,2.03,8.1,4.28,.85,3.91,"2a4045")
+  box(7,3,8.1,4.78,.34,4.35,"546467")
+  box(4.82,1.16,8, .15,2.21,1.18,INK)
+  for j in 4:
+   box(7.6+j*.65,.085,5.28,.3,.04,1.24,"e7ba55",-.34)
+  for d in [-1,1]:
+   box(d*2,.085,8,.11,.035,6,"f0dcab")
+   for z in [6,8,10]:
+    part(Vector3(d*3.2,.56,z),Vector3(.24,1,.24),"e2ae39",2)
+    part(Vector3(d*3.2,.78,z),Vector3(.26,.19,.26),INK,2)
+  if kind=="Power station":
+   for d in [-1,1]:
+    for z in [-4,4]:
+     box(d*10,3.12,z,.19,6.24,.19,"525957")
+     box(d*10,6.2,z,3,.17,.18,"525957")
+     for x in [-1,0,1]:
+      part(Vector3(d*10+x,5.85,z),Vector3(.28,.6,.28),"604632",2)
+    for x in [-1,0,1]:
+     for z in [-4,4]:shaft(Vector3(d*10+x,5.63,z),Vector3(d*10+x,5.2,0),.045,INK)
+  if kind=="Fuel terminal":
+   for x in [-6,6]:
+    box(x,1,-4,1.8,2,1.52,"625c4c")
+    shaft(Vector3(x,1.46,-4),Vector3(x,1.46,-6.5),.32,"a5937c")
+    part(Vector3(x,2.2,-4),Vector3(.76,.1,.76),"ba542e",2)
+   box(0,5.48,rear,12,.14,1.12,"6f7067")
+   for side in [-1,1]:
+    box(0,6.48,rear+side*.55,12,.06,.06,"e8ad4d")
+    for x in range(-6,7,2):box(x,5.99,rear+side*.55,.07,1,.07,"d4aa5a")
+ for i in 3:
+  var x=-w+1.2+i*.79
+  part(Vector3(x,.64,w-1.72),Vector3(.73,1.1,.73),"ac5137" if kind=="Fuel terminal" else "647369",2)
+  for h in [.35,.9]:part(Vector3(x,h,w-1.72),Vector3(.77,.06,.77),INK,2)
+ flush(node)
+
+func base_site(root,kind,side):
+ var shell=Node3D.new()
+ root.add_child(shell)
+ var trim=TEAM[side]
+ if kind==-1:
+  headquarters(shell,side)
+  shell.scale=Vector3(1.64,1.66,1.33)
+  # Roof command room with observation glazing and satellite terminal.
+  box(-.35,4.46,-.18,4.3,1.6,3.5,"737e76")
+  box(-.35,4.83,-.18,4.38,.52,3.59,"213843")
+  box(-.35,5.25,-.18,4.65,.23,3.85,trim)
+  for z in [-1,1]:
+   for i in 5:box(-2.12+i*.9,4.81,-.18+z*1.8,.08,.64,.11,"bec0ae")
+  shaft(Vector3(1,5,0),Vector3(1,6.38,0),.16,INK)
+  part(Vector3(1,6.32,0),Vector3(2.3,.48,2.3),"c4c5b5",3)
+  box(4.48,.22,0,2.34,.43,3.78,"6c736b")
+  for i in 6:box(5.48-i*.29,.3+i*.17,0,.31,.25,3.1,"999b8e")
+  for z in [-1,1]:
+   box(5,1.44,z*1.69,.14,2.88,.14,"454d4e")
+  box(4.4,2.99,0,2.33,.25,3.8,trim)
+ else:
+  supply_site(shell,kind,side)
+  shell.scale=[Vector3(1.64,1.53,1.52),Vector3(1.77,1.64,1.53),Vector3.ONE,Vector3(1.9,1.72,1.8),Vector3(1.53,1.61,1.55),Vector3.ONE][kind]
+  if kind==5:
+   for i in 8:
+    box(-5.15+i*1.45,.19,-5.6,.7,.08,.21,"e5cf8e")
+   shaft(Vector3(-5,0,-5),Vector3(-5,4.4,-5),.09,INK)
+   for i in 5:box(-5+i*.33,4.27-i*.05,-5,.34,.31-i*.035,.31-i*.035,"de6c33" if i%2==0 else "efede3")
+  elif kind==3:
+   for d in [-1,1]:
+    box(d*4.8,1.88,0,.22,3.74,5.45,"232b2c")
+    for i in 9:box(d*4.95,3.72-i*.17,0,.12,.13,5.28,"818981")
+    for z in [-1,1]:
+     box(d*5.25,1.7,z*2.88,.4,3.4,.4,"ba8d3a")
+     for j in 4:box(d*5.25,.52+j*.71,z*2.88,.42,.25,.42,INK)
+    box(d*5.15,4,0,1.2,.22,6.3,trim)
+  elif kind==0:
+   for z in [-1,1]:
+    for j in 5:box(1.12,1.5,z*(2.79+j*.2),3,2.28,.11,"566669")
+    box(-1.57,5.7,z*1.53,1.26,.16,1.25,INK)
+  elif kind==4:
+   for d in [-1,1]:
+    for i in 5:box(d*3.58,.74,-2+i,1.05,1.43,.93,"707560")
+    box(d*3.5,2.34,0,.26,.36,2,trim)
+  else:
+   for z in [-1,1]:
+    box(0,1.54,z*3.16,2.2,2.9,.2,"354144")
+    box(0,2.8,z*3.62,3,.16,1.2,trim)
+    for x in [-1,1]:box(x*1.29,1.4,z*4,.1,2.8,.1,"656c65")
+    for i in 3:box(0,.15+i*.12,z*(4.08-i*.3),2.42,.15,.33,"a3a493")
+ flush(root)

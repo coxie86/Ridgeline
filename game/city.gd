@@ -3,8 +3,12 @@ extends RefCounted
 const EXTENT=Vector2(1000,1000)
 const NODES=[[0,-400],[-104,-120],[0,400],[-560,80],[560,-80]]
 const NAMES=["Civic Exchange","Central Park","South Gate","West Market","Freight Yard"]
-const PLANTS=[[-640,-240],[640,-320],[-400,0],[400,0],[-640,320],[640,240],[-160,-640],[160,-640],[-160,640],[160,640]]
-const FACILITIES=[[-480,-400],[480,-640],[-720,400],[800,480]]
+const PLANTS=[[-716, -296], [640, -296], [-380, 20], [436, 56], [-640, 348], [596, 228], [-184, -640], [136, -664], [-136, 616], [136, 604]]
+const FACILITIES=[[-484, -404], [500, -648], [-700, 400], [788, 468]]
+const GATES=[2, 2, 2, 0, 2, -1, 1, 1, -1, 1, 0, 0, -1, 0]
+# Preserve the existing procedural street blocks independently of capture sites.
+const BLOCK_RESERVES=[[-640,-240],[640,-320],[-400,0],[400,0],[-640,320],[640,240],[-160,-640],[160,-640],[-160,640],[160,640]]
+const UTILITY_RESERVES=[[-480,-400],[480,-640],[-720,400],[800,480]]
 const RIVER=[[-424,-1000],[-376,-864],[-400,-752],[-568,-640],[-672,-504],[-784,-448],[-896,-368],[-1000,-136]]
 const BELT=[[-1000,440],[-862,596],[-760,800],[-580,900],[-120,900],[80,840],[304,568],[560,232],[736,-56],[1000,-488]]
 const RAIL=[[1000,-600],[840,-380],[744,-212],[648,0],[520,188],[256,520],[56,784],[-72,1000]]
@@ -230,7 +234,7 @@ func corridor(route,width,wet=false):
 
 func build(p,w,h,d,type):
  if type!=3:
-  for a in NODES+PLANTS+FACILITIES:
+  for a in NODES+BLOCK_RESERVES+UTILITY_RESERVES:
    if p.distance_to(pos(a))<maxf(w,d)*.65+9:return
   if abs(p.x)>770 and abs(p.y)<118:return
   if abs(p.x-388)<64 and abs(p.y+686)<24:return
@@ -476,7 +480,7 @@ func render(parent,k):
    k.box(p.x,1.28,p.y+side*6,4,2.56,2.3,"a4957c")
    k.box(p.x,2.64,p.y+side*6,4.5,.24,2.9,roof)
    k.box(p.x,1.1,p.y+side*7.2,1.2,2.2,.22,"524035")
-   if n%3:
+   if n%3 and not (PLANTS+FACILITIES).any(func(a):return pos(a).distance_squared_to(p)<484):
     var park=p+Vector2(4,side*9)
     if open(park) and not roads.has(cell(park)):vehicle(k,park,PI/2,n)
    if n%4!=0:k.box(p.x-9*side,.85,p.y,.81,1.7,13+n%6,"49572f")
@@ -497,6 +501,7 @@ func render(parent,k):
      k.box(x+d*7,.069,z+j,2.5,.035,1,"c7c1af")
     for j in 4:
      var q=Vector2(x+14+j*13,z+d*8)
+     if (PLANTS+FACILITIES).any(func(a):return pos(a).distance_squared_to(q)<220):continue
      if not open(q) or int(q.x+q.y)%3==0 or (abs(q.x+120)<40 and abs(q.y+120)<80):continue
      vehicle(k,q,0,absi(hash(q)))
  for d in [-1,1]:
@@ -507,6 +512,7 @@ func render(parent,k):
  k.part(Vector3(-120,.35,-120),Vector3(18,.64,18),"cec6af",2)
  k.part(Vector3(-120,.7,-120),Vector3(16,.08,16),"428494",2)
  for p in trees:
+  if (PLANTS+FACILITIES).any(func(a):return pos(a).distance_squared_to(p)<361):continue
   var n=absi(hash(p))
   var h=4.8+(n%77)*.09
   var shade=["657a49","82944c","748a48","52663d","98a25b","708944"][n%6]

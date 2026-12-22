@@ -117,7 +117,7 @@ func sync_yards():
   while built_models[side]<sites.size():
    var site=sites[built_models[side]]
    var model=at(site.p)
-   kit.supply_site(model,site.kind,side)
+   kit.base_site(model,site.kind,side)
    buildings.append([site,model])
    built_models[side]+=1
 
@@ -247,7 +247,7 @@ func details():
   damage.record(self,event)
   if event.kind!="" and blast_visible(event.p,event):
    effects.append([event.p,sim.clock])
-   audio.play("wreck",focus.distance_to(world(event.p)))
+   audio.at(self,"wreck",event.p)
  if last_spot==sim.visibility_due and fog and not undiscovered.any(func(e):return e.side==0):return
  for event in undiscovered.duplicate():
   if fog and event.side and not sim.visible_at(event.p):continue
@@ -342,10 +342,11 @@ func trace(a,b,gun,source=null):
   var aerial=source!=null and source.get("aerial",false)
   var height=source.impact.y-sim.surface(a) if aerial else 0.0
   effects.append([a,sim.clock,source!=null and source.get("k","")=="ART",aerial,height])
-  audio.play("wreck",focus.distance_to(world(a)))
+  var kind=source.get("k","") if source!=null else ""
+  audio.at(self,{"FRAG":"frag","RAIL":"RAIL","IFV":"IFV"}.get(kind,"impact"),a)
   return
  var rotary=source!=null and (source.get("minigun",false) or source.get("k","")=="TH") and gun=="MG"
- audio.play("MINI" if rotary else "HT" if gun=="RAIL" else gun,focus.distance_to(world(a)))
+ audio.at(self,"MINI" if rotary else gun,a)
  if gun in ["AT","MTR"]:return
  var start=world(a,(1.48 if gun in ["LT","HT","IFV","RAIL"] else .85)+(.26 if not sim.ash and sim.surface(a)>0 else 0))
  var finish=target_height(b)
@@ -413,13 +414,13 @@ func _ready():
  else:kit.landscape(self,sim.CROSSINGS)
  if not city:kit.landscape_detail(self,sim)
  for p in sim.supply.depots:
-  if p.has("facility"):kit.industry(at(p.p),p.facility)
-  else:kit.supply_site(at(p.p),-1,-1)
+  kit.driveway(at(p.p),p,sim)
+  kit.compound(at(p.p),p)
  sync_yards()
  for base in sim.bases:
   var root=at(base.p)
   if base.side:root.rotation.y=PI
-  kit.headquarters(root,base.side)
+  kit.base_site(root,-1,base.side)
  for w in sim.walls:wall(w.p,w.side)
  sim.hospital.connect(func(p):
   var n=at(p)
@@ -429,6 +430,9 @@ func _ready():
   kit.box(0,1.66,0,.5,.1,1.7,"cd3428")
   kit.flush(n))
  sim.shot.connect(trace)
+ sim.discharge.connect(func(p,key):audio.at(self,key,p))
+ sim.intercept.connect(func(unit,_source,_gun,_full):
+  if not fog or not unit.side or unit.seen:audio.at(self,"shield",unit.p))
  sim.bunker.connect(wall)
  var layer=CanvasLayer.new()
  add_child(layer)
@@ -542,7 +546,9 @@ func sync():
     item[0]=at(w.p)
     item[2]=w.side
     kit.defence(item[0],7 if w.get("trench",false) else 5,w.side)
-   if item[3]!=null:item[3].visible=sim.walls[i].hp<=0
+   if item[3]!=null:
+    if w.hp<=0 and not item[3].visible and (not fog or sim.visible_at(w.p)):audio.at(self,"collapse",w.p)
+    item[3].visible=w.hp<=0
    item[0].visible=sim.walls[i].hp>0 and (not fog or item[2]<=0 or sim.visible_at(item[1]))
  effects=effects.filter(func(e):return sim.clock-e[1]<(5.0 if e.size()>2 and e[2] else 2.6))
  sync_yards()
@@ -1156,6 +1162,7 @@ func _input(e):
 func axis(a,b):
  return float(camera_keys.has(a))-float(camera_keys.has(b))
 func _process(dt):
+ audio.update(self,dt)
  if menu_open:
   pointers.show("")
   hud.queue_redraw()
