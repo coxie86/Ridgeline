@@ -19,6 +19,10 @@ static func request_pickup(b,u,v):
 
 static func cargo_action(b,u,requested=null):
  if u.k!="TH" or u.hp<=0 or u.retreat:return "Select an available transport"
+ if b.city and u.cargo!=null and not u.moving:
+  for i in b.walls.size():
+   var w=b.walls[i]
+   if w.has("roof") and u.p.distance_to(w.p+Vector2(0,-16))<11:return b.drop_order(u,i)
  if u.moving:return "Hover before loading or unloading"
  if requested!=null and u.cargo!=null:return "Transport full"
  if u.cargo==null:
@@ -181,6 +185,16 @@ static func door_fire(b,u,lock,dt):
 
 static func transport(b,u,lock,dt):
  var dest=u.target if u.target!=null and not u.hold else u.p
+ if u.has("drop"):
+  if not b.roof_free(u.drop):
+   b.order([u],u.p)
+   return
+  u.task="Rooftop drop"
+  travel(b,u,dest,dt)
+  if not u.moving and u.p.distance_to(dest)<.2:
+   u.altitude=move_toward(u.altitude,b.walls[u.drop].roof+3,dt*9)
+   if absf(u.altitude-b.walls[u.drop].roof-3)<.05:b.finish_drop(u)
+  return
  if u.pickup:
   var squad=null
   for v in b.army:
@@ -208,7 +222,11 @@ static func update(b,u,dt):
  u.moving=false
  u.gun_target=null
  if u.hp<=35 or (u.k=="AH" and u.missiles==0):u.retreat=true
+ if b.city and u.service_at<0 and not (u.has("drop") and u.p.distance_to(u.target)<.2):
+  var cruise=maxf(HEIGHT,b.ash.skyline.get(Vector2i((u.p/24).round()),0))
+  u.altitude=move_toward(u.altitude,cruise,dt*17)
  if u.retreat:
+  u.erase("drop")
   if u.k=="TH":
    u.pickup=0
    u.doors=[null,null]

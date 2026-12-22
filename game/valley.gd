@@ -3,6 +3,7 @@ const Pref=preload("res://preferences.gd")
 var pointers=preload("res://pointers.gd").new()
 
 static var crater=true
+static var city=false
 static var size_choice=2
 static var weather=0
 static var time_of_day=1
@@ -11,7 +12,7 @@ var weapons=preload("res://weapon_light.gd").new()
 var lighting=preload("res://lighting.gd").new()
 static var quick=false
 static var hq_only=false
-var sim=preload("res://battle.gd").new(crater,size_choice,quick,hq_only)
+var sim=preload("res://battle.gd").new(crater,size_choice,quick,hq_only,city)
 var kit=preload("res://scenery.gd").new()
 var audio=preload("res://audio.gd").new()
 var cam=Camera3D.new()
@@ -159,7 +160,9 @@ func wall(p,_s):
  var post=at(p)
  var shed=-1
  if _s<0 and sim.ash:shed=sim.ash.SHEDS.find_custom(func(h):return sim.ash.pos(h)==p)
- if shed>=0:
+ if city and sim.ash.towers.has(p):
+  sim.ash.tower(post,kit,sim.ash.towers[p])
+ elif shed>=0:
   kit.warehouse(post,sim.ash.SHEDS[shed],shed)
  elif _s<0:
   var style=absi(roundi(p.x+p.y))%3
@@ -328,6 +331,9 @@ func blast_visible(p,source):
  return false
 
 func target_height(p):
+ if city and sim.ash.towers.has(p):
+  for u in sim.army:
+   if u.p==p and sim.on_roof(u):return world(p+Vector2(0,-10),sim.walls[u.wall].roof+1)
  return world(p,1.0+(.26 if not sim.ash and sim.surface(p)>0 else 0))
 
 func trace(a,b,gun,source=null):
@@ -405,7 +411,7 @@ func _ready():
  weapons.setup(self)
  if sim.ash:sim.ash.render(self,kit)
  else:kit.landscape(self,sim.CROSSINGS)
- kit.landscape_detail(self,sim)
+ if not city:kit.landscape_detail(self,sim)
  for p in sim.supply.depots:
   if p.has("facility"):kit.industry(at(p.p),p.facility)
   else:kit.supply_site(at(p.p),-1,-1)
@@ -456,12 +462,15 @@ func aim():
  focus.y=0.0
  focus.x=clampf(focus.x,-sim.extent.x,sim.extent.x)
  focus.z=clampf(focus.z,-sim.extent.y,sim.extent.y)
- cam.position=focus+Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*clampf(cam.size*1.6,36,540)
+ cam.position=focus+Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*clampf(cam.size*1.6,150 if city else 36,540)
  cam.look_at(focus)
  sun.directional_shadow_max_distance=cam.position.distance_to(focus)+cam.size*1.35+40
  conditions.advance(0)
  if paused:lighting.update(self)
 func survey(center,r):
+ if city:
+  center=center/4.0
+  r=r/4.0
  for y in range(max(0,int(center.y+280-r)),min(560,ceili(center.y+280+r))):
   var delta=y-279.5-center.y
   var width=sqrt(max(0,r*r-delta*delta))
@@ -613,6 +622,9 @@ func command(i):
    -2:get_tree().change_scene_to_file("res://Valley.tscn")
    -3:get_tree().change_scene_to_file("res://Setup.tscn")
    -4:get_tree().quit()
+  return
+ if i==96 and selected.size()==1:
+  message(sim.roof_order(selected[0]))
   return
  if i==-1:
   toggle_menu()
@@ -790,7 +802,7 @@ func enemy_at(pos):
  for v in sim.army+sim.posts:
   if not v.side or not v.seen or v.hp<=0:continue
   if v.has("i") and (v.i not in [1,2,3,4,10] or v.progress<1):continue
-  var at_pos=screen(v.p,v.altitude if v.get("air",false) else 1)
+  var at_pos=unit_screen(v)
   var distance=min(pos.distance_to(at_pos),pos.distance_to(at_pos-Vector2(0,15)))
   if v.has("i"):distance=min(distance,pos.distance_to(screen(v.p,[.5,2.6,7,3.6,4.5,0,0,0,0,0,4][v.i])-Vector2(0,9)))
   if distance<radius:
@@ -880,6 +892,30 @@ func map_order(button):
   sim.order(selected,p)
   message("Advance order issued to %d units"%selected.size())
 
+func unit_screen(v):
+ if city and v.has("wall") and sim.on_roof(v):
+  return screen(v.p+Vector2(0,-10),sim.walls[v.wall].roof+1)
+ return screen(v.p,v.altitude if v.get("air",false) else 1)
+
+func tower_at(pos,roof_only=false):
+ var origin=cam.project_ray_origin(pos)
+ var ray=cam.project_ray_normal(pos)
+ var best=-1
+ var top=0
+ for i in sim.walls.size():
+  var w=sim.walls[i]
+  if w.hp<=0 or not w.has("roof"):continue
+  var center=w.p+Vector2(0,-16)
+  var hit=origin+ray*((w.roof-origin.y)/ray.y)
+  var offset=(Vector2(hit.x,hit.z)-center).abs()
+  if offset.x<=11 and offset.y<=11 and w.roof>top:
+   best=i
+   top=w.roof
+  elif not roof_only and best<0:
+   var body=AABB(Vector3(center.x-11,0,center.y-11),Vector3(22,w.roof,22))
+   if body.intersects_ray(origin,ray)!=null:best=i
+ return best
+
 func transport_at(pos,u):
  if u.retreat or u.hp<=0 or (u.tank and u.k!="TH"):return []
  if u.k=="TH" and u.cargo!=null:
@@ -906,6 +942,15 @@ func order_at(pos,shift=false):
   if screen(site.p).distance_to(pos)<26 or screen(site.p,3).distance_to(pos)<22:p=site.p
  if shift:return ["aim",p]
  if selected.size()==1:
+  var selected_unit=selected[0]
+  if city:
+   var tower=tower_at(pos,selected_unit.air)
+   if tower>=0:
+    if selected_unit.k=="TH" and selected_unit.cargo!=null and not selected_unit.retreat:
+     return ["drop",tower] if sim.roof_free(tower) else ["occupied",tower]
+    if selected_unit.k in ["RIF","MG","ENG","SNP","AT","HVI"]:
+     if sim.army.any(func(v):return v.side==0 and v.wall==tower and v.id!=selected_unit.id):return ["blocked",sim.walls[tower]]
+     return ["garrison",sim.walls[tower]]
   var cargo=transport_at(pos,selected[0])
   if cargo:return cargo
  if selected.size()==1 and selected[0].k in ["RIF","MG","ENG","SNP","AT","HVI"]:
@@ -929,7 +974,7 @@ func pointer_kind():
  if action==60:return "attack"
  if action>=0:return "aim"
  var kind=order_at(mouse,Input.is_key_pressed(KEY_SHIFT))[0]
- return "blocked" if kind=="hover" else kind
+ return "unload" if kind=="drop" else "blocked" if kind in ["hover","occupied"] else kind
 
 func _exit_tree():
  pointers.show("")
@@ -1024,7 +1069,7 @@ func _input(e):
     var near=22
     for v in sim.army:
      if v.side or v.air or not v.tank or v.hp>=100:continue
-     var dist=(screen(v.p,v.altitude if v.get("air",false) else 1)-Vector2(0,15)).distance_to(mouse)
+     var dist=(unit_screen(v)-Vector2(0,15)).distance_to(mouse)
      if dist<near:
       point=v.p
       near=dist
@@ -1041,7 +1086,7 @@ func _input(e):
   var best=24.0
   for u in sim.army:
    if u.side:continue
-   var pp=screen(u.p,u.altitude if u.air else 1)
+   var pp=unit_screen(u)
    if rect.size.length()>6:
     if rect.has_point(pp):choice.append(u)
    else:
@@ -1049,6 +1094,9 @@ func _input(e):
     if d<best:
      choice=[u]
      best=d
+  if city and choice.is_empty() and rect.size.length()<=6:
+   var tower=tower_at(mouse)
+   if tower>=0:choice=sim.army.filter(func(v):return v.side==0 and v.wall==tower and sim.inside(v))
   facility=-1
   construction=false
   if rect.size.length()<=6:
@@ -1073,6 +1121,9 @@ func _input(e):
    return
   var context=order_at(mouse,e.shift_pressed)
   var p=context[1]
+  if context[0] in ["drop","occupied"]:
+   message(sim.drop_order(selected[0],p))
+   return
   if context[0]=="load":
    selected=[p]
    message(sim.Air.request_pickup(sim,p,context[2]))

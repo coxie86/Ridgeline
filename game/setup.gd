@@ -2,6 +2,7 @@ extends Node2D
 const Conditions=preload("res://conditions.gd")
 const Pref=preload("res://preferences.gd")
 const Match=preload("res://valley.gd")
+const City=preload("res://city.gd")
 const Ash=preload("res://ash.gd")
 const INK=Color("101b21")
 const PAPER=Color("edf3e9")
@@ -20,6 +21,7 @@ func option(id,x,y,w,msg,active=false):
  label(x+(11 if w<110 else 18),y+34,msg,16 if w<110 else 18,INK if active else PAPER)
  if id==hover:draw_rect(rect,PAPER,false,2)
 func loc(a):
+ if Match.city:return Vector2(398,430)+City.pos(a)*.212
  if Match.crater:return Vector2(398,430)+Ash.pos(a)*Vector2(.848,.848)
  return Vector2(84+a[0]*.145,430+(a[1]-1560)*.075)
 func layout():
@@ -32,10 +34,11 @@ func _draw():
  for i in 35:draw_line(Vector2(i*40,0),Vector2(i*40,800),Color("19272d"))
  label(65,67,"RIDGELINE    /    3D",23,GOLD)
  option(13,942,25,195,"‹   Main menu")
- label(1175,67,"V  0.50.0",16,DIM)
+ label(1175,67,"V  0.51.0",16,DIM)
  draw_line(Vector2(65,95),Vector2(1290,95),Color("42545d"))
- label(65,162,"Ashfall Crater" if Match.crater else "Kestrel Valley",42)
- label(66,197,"500 × 500 m    /    05   OBJECTIVES    /    10   DEPOTS    /    04   FACILITIES" if Match.crater else "03   OBJECTIVES     /     04   DEPOTS    /    04   FACILITIES",15,DIM)
+ var layout_map=City if Match.city else Ash
+ label(65,162,"Riverbend" if Match.city else "Ashfall Crater" if Match.crater else "Kestrel Valley",42)
+ label(66,197,("2 × 2 km" if Match.city else "500 × 500 m")+"    /    05   OBJECTIVES    /    10   DEPOTS    /    04   FACILITIES" if Match.crater else "03   OBJECTIVES     /     04   DEPOTS    /    04   FACILITIES",15,DIM)
  draw_rect(Rect2(65,218,666,424),Color("18272e" if Match.crater else "30493d"))
  var rng=RandomNumberGenerator.new()
  rng.seed=791
@@ -43,13 +46,13 @@ func _draw():
   var p=Vector2(rng.randf_range(95,700),rng.randf_range(248,610))
   draw_circle(p,rng.randf_range(5,30),Color("c1986620" if Match.crater else "70ab8521"))
  if Match.crater:
-  Ash.chart(self,Vector2(398,430),Vector2(.848,.848))
+  layout_map.chart(self,Vector2(398,430),Vector2.ONE*(.212 if Match.city else .848))
   label(83,254,"NORTH  ↑",14,GOLD)
-  label(83,568,"100 m",14,DIM)
+  label(83,568,"400 m" if Match.city else "100 m",14,DIM)
   draw_line(Vector2(83,580),Vector2(167.8,580),PAPER,3)
   for i in 5:
    label(621,273+61*i,"ABCDE"[i],16,GOLD)
-   label(621,293+61*i,Ash.NAMES[i],13,PAPER)
+   label(621,293+61*i,layout_map.NAMES[i],13,PAPER)
   label(82,326,"DEPOT",13,GOLD)
   label(82,347,"Materiel",14,PAPER)
   label(82,406,"FACILITY",13,GOLD)
@@ -61,10 +64,10 @@ func _draw():
    draw_line(Vector2(370,y),Vector2(426,y),PAPER,10)
  for i in (0 if Match.crater else 16):draw_line(Vector2(96+i*40,218),Vector2(96+i*40,642),Color("e4efe918"))
  for i in (0 if Match.crater else 10):draw_line(Vector2(65,250+i*40),Vector2(731,250+i*40),Color("e4efe918"))
- for a in (Ash.PLANTS if Match.crater else [[1200,830],[1200,2290],[3120,830],[3120,2290]]):
+ for a in (layout_map.PLANTS if Match.crater else [[1200,830],[1200,2290],[3120,830],[3120,2290]]):
   draw_rect(Rect2(loc(a)-Vector2(6,6),Vector2(12,12)),GOLD)
  if Match.crater:
-  for a in Ash.FACILITIES:
+  for a in layout_map.FACILITIES:
    var f=loc(a)
    draw_circle(f,13,INK)
    label(f.x-5,f.y+5,"F",15,GOLD)
@@ -72,14 +75,14 @@ func _draw():
   for y in [265,595]:
    draw_circle(Vector2(x,y),13,INK)
    label(x-5,y+5,"F",15,GOLD)
- var pts=Ash.NODES if Match.crater else [[2160,610],[2160,1560],[2160,2510]]
+ var pts=layout_map.NODES if Match.crater else [[2160,610],[2160,1560],[2160,2510]]
  for i in pts.size():
   var p=loc(pts[i])
   draw_circle(p,17,INK)
   draw_circle(p,17,PAPER,false,2,true)
   label(p.x-6,p.y+6,"ABCDE"[i],17)
  for side in 2:
-  var x=loc([-210+side*420,0]).x-21.5 if Match.crater else 103+side*546
+  var x=loc([(-210+side*420)*(4 if Match.city else 1),0]).x-21.5 if Match.crater else 103+side*546
   draw_rect(Rect2(x,411,43,36),BLUE if side==0 else Color("ff8767"))
   label(x+8,435,"HQ",16,INK)
  label(65,677,"WEATHER",15,GOLD)
@@ -87,8 +90,9 @@ func _draw():
  for i in Conditions.WEATHER.size():option(14+i,182+i*111,644,105,Conditions.WEATHER[i],Match.weather==i)
  for i in Conditions.TIMES.size():option(19+i,182+i*139,708,133,Conditions.TIMES[i],Match.time_of_day==i)
  label(794,130,"01    BATTLEFIELD",16,GOLD)
- option(0,794,144,242,"Ashfall Crater",Match.crater)
- option(1,1047,144,242,"Kestrel Valley",not Match.crater)
+ option(0,794,144,160,"Ashfall Crater",Match.crater and not Match.city)
+ option(1,962,144,160,"Kestrel Valley",not Match.crater)
+ option(23,1130,144,159,"Riverbend",Match.city)
  label(794,229,"02    STARTING ARMY",16,GOLD)
  for i in 4:option(2+i,794+i*126,243,116,["None","Small","Normal","Large"][i],Match.size_choice==i)
  var n=[0,7,18,28][Match.size_choice]
@@ -109,7 +113,9 @@ func _draw():
 func action(id):
  if busy:return
  if id==13:get_tree().change_scene_to_file("res://Menu.tscn")
- elif id in [0,1]:Match.crater=id==0
+ elif id in [0,1,23]:
+  Match.crater=id!=1
+  Match.city=id==23
  elif id>=2 and id<=5:Match.size_choice=id-2
  elif id in [6,7]:Match.quick=id==7
  elif id in [9,10]:Match.hq_only=id==10

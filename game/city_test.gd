@@ -1,0 +1,63 @@
+extends SceneTree
+func _initialize():run.call_deferred()
+func run():
+ var setup=load("res://setup.gd").new()
+ setup.action(23)
+ setup.free()
+ var scene=load("res://valley.gd")
+ scene.size_choice=0
+ var g=scene.new()
+ root.add_child(g)
+ g.set_process(false)
+ g.audio.silent=true
+ g.fog=false
+ g.explore=false
+ var b=g.sim
+ assert(b.city and b.extent==Vector2(1000,1000))
+ assert(b.walls.size()==12 and b.points.size()==5 and b.supply.depots.size()==14)
+ for a in b.points+b.supply.depots+b.walls+b.bases:
+  assert(b.passable(a.p))
+  assert(g.hud.mini_world(g.hud.mini_xy(a.p)).distance_to(a.p)<.01)
+  assert(g.hud.map_point(g.hud.map_xy(a.p)).distance_to(a.p)<.01)
+ var w=b.walls[5]
+ var center=w.p+Vector2(0,-16)
+ g.focus=g.world(center)
+ g.cam.size=140
+ g.aim()
+ var heli=b.spawn(0,1,"TH",4)
+ var squad=b.spawn(0,1,"RIF",0)
+ heli.p=center+Vector2(112,0)
+ squad.p=heli.p
+ assert(b.Air.cargo_action(b,heli,squad).begins_with("Boarded"))
+ g.selected=[heli]
+ g.sync()
+ var cursor=g.screen(center,w.roof)
+ var order=g.order_at(cursor)
+ assert(order[0]=="drop" and order[1]==5)
+ print(b.drop_order(heli,5))
+ for i in 340:
+  b.clock+=.05
+  b.think(heli,.05)
+  if heli.cargo==null:break
+ assert(heli.cargo==null and b.on_roof(squad) and not b.roof_free(5))
+ g.sync()
+ assert(g.actors[squad.id].position.y>w.roof)
+ g.selected=[squad]
+ g.command(96)
+ assert(b.inside(squad) and not b.on_roof(squad))
+ b.order([squad],w.p+Vector2(0,8))
+ assert(not b.inside(squad))
+ squad.p=w.p+Vector2(0,8)
+ assert(g.order_at(cursor)[0]=="garrison")
+ b.order([squad],w.p)
+ for i in 100:b.think(squad,.05)
+ assert(b.in_tower(squad))
+ g.command(96)
+ assert(b.on_roof(squad))
+ for i in 20:b.step(.05)
+ assert(b.on_roof(squad))
+ g.sync()
+ w.hp=0
+ assert(not b.on_roof(squad) and not b.roof_free(5))
+ print("PASS Riverbend, map transforms, rooftop drop, occupancy, street access and destruction")
+ quit()

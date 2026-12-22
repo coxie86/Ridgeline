@@ -50,12 +50,19 @@ var extent=Vector2(228,256)
 func in_bounds(p,margin=0):
  return abs(p.x)<=extent.x-margin and abs(p.y)<=extent.y-margin
 
-func _init(crater=false,size=2,quick=false,hq_only=false):
+var city=false
+var base_x=210
+func _init(crater=false,size=2,quick=false,hq_only=false,urban=false):
+ city=urban
+ if city:
+  base_x=840
+  for side in 2:
+   for pad in supply.yards[side]:pad.p.x+=(side*2-1)*630
  annihilation=hq_only
  supply.sectors=points
  if quick:supply.stock=[Vector3(750,1250,500),Vector3(750,1250,500)]
- if crater:
-  ash=preload("res://ash.gd").new()
+ if city or crater:
+  ash=preload("res://city.gd").new() if city else preload("res://ash.gd").new()
   extent=ash.EXTENT
  for y in lanes:
   points.append({"p":Vector2(0,y),"owner":-1,"cap":0.0,"busy":false})
@@ -69,7 +76,7 @@ func _init(crater=false,size=2,quick=false,hq_only=false):
 
  for s in 2:
   var d=1-2*s
-  bases.append({"p":Vector2(-210*d,0),"hp":float(cfg.hq_health),"side":s})
+  bases.append({"p":Vector2(-base_x*d,0),"hp":float(cfg.hq_health),"side":s})
   if size==0:
    for index in 2:
     var yard=supply.yards[s][index]
@@ -84,7 +91,7 @@ func _init(crater=false,size=2,quick=false,hq_only=false):
    if size==3:
     for j in 3:
      var reinforcement=spawn(s,i,["RIF","MG","AT"][j],j)
-     reinforcement.p=Vector2(-212*d,lanes[i]+(j-1)*3)
+     reinforcement.p=Vector2(-(base_x+2)*d,lanes[i]+(j-1)*3)
    for j in (0 if ash else 2):
     fort(Vector2(-12*d,lanes[i]+(4 if j else -4)),s)
    var slot=0
@@ -95,12 +102,16 @@ func _init(crater=false,size=2,quick=false,hq_only=false):
    extra.p=home_position(s,i)
    if ash and i==1:
     var addition=spawn(s,i,"MED",3)
-    addition.p=Vector2(-204*d,lanes[i]+4)
+    addition.p=Vector2(-(base_x-6)*d,lanes[i]+4)
  # Settlements beside the main routes are usable from either side.
  if ash:
-  for at in ash.lots:fort(at,-1)
+  for at in ash.lots:
+   fort(at,-1)
+   if city:
+    walls.back().roof=ash.towers[at]
+    walls.back().hp=1100
   for warehouse in ash.SHEDS:fort(ash.pos(warehouse),-1)
-  for at in [Vector2(-28,-142),Vector2(12,-139),Vector2(-26,124),Vector2(12,128),Vector2(-134,-32),Vector2(148,-34)]:
+  for at in [] if city else [Vector2(-28,-142),Vector2(12,-139),Vector2(-26,124),Vector2(12,128),Vector2(-134,-32),Vector2(148,-34)]:
    fort(at,-1)
  else:
   for d in [-1,1]:
@@ -124,7 +135,7 @@ func _init(crater=false,size=2,quick=false,hq_only=false):
    var lane=[1,0,2,1][j]
    if ash and size>=2 and j==0:continue
    var team=spawn(side,lane,"MED",3)
-   team.p=Vector2((side*2-1)*202,lanes[lane]+(8 if j==3 else 3))
+   team.p=Vector2((side*2-1)*(base_x-8),lanes[lane]+(8 if j==3 else 3))
  # Keep builders near the production pads as travel distances increase.
  for a in army:
   if a.k=="ENG":
@@ -133,14 +144,14 @@ func _init(crater=false,size=2,quick=false,hq_only=false):
  spot()
 
 func home_position(s,i):
- return Vector2((2*s-1)*202,lanes[i]-3)
+ return Vector2((2*s-1)*(base_x-8),lanes[i]-3)
 
 func fort(p,s):
  walls.append({"p":p,"side":s,"hp":220 if s<0 else 110})
  bunker.emit(p,s)
 
 func spawn(s,i,k,slot):
- var home=Vector2((2*s-1)*180,lanes[i])
+ var home=Vector2((2*s-1)*(base_x-30),lanes[i])
  var p=home+Vector2((1-2*s)*(6-slot*1.9),[0,-4,4,7,-7][slot])
  var stats=cfg.units[k]
  serial+=1
@@ -254,7 +265,10 @@ func order(group,dest):
  var i=0
  for u in group:
   if u.forced_return:continue
-  if u.k=="TH":u.pickup=0
+  u.erase("roof_wall")
+  if u.k=="TH":
+   u.pickup=0
+   u.erase("drop")
   u.wall=-1
   u.work=0
   u.mark=null
@@ -327,7 +341,7 @@ func move(u,g,dt):
   g=g.clamp(-extent,extent)
   var next=ash.steer(u,g)
   var climb=ash.height(u.p.move_toward(next,1.0))-ash.height(u.p)
-  var pace=(1.14 if ash.roads.has(u.p.round()) else 1.0)/(1+max(0,climb)*(.65 if u.tank else 1.05))
+  var pace=(1.14 if ash.roads.has(ash.cell(u.p) if city else u.p.round()) else 1.0)/(1+max(0,climb)*(.65 if u.tank else 1.05))
   if u.tank:
    if ash.rubble.has(u.p.round()):pace*=.85
   elif ash.shelter.has(u.p.round()):pace*=.73
@@ -360,6 +374,54 @@ func inside(u):
  if u.wall<0 or u.hp<=0 or u.retreat:return false
  var w=walls[u.wall]
  return w.hp>0 and enterable(w) and u.p.distance_to(w.p)<.6
+
+func in_tower(u):
+ return city and inside(u) and walls[u.wall].has("roof")
+
+func on_roof(u):
+ return city and u.get("roof_wall",-2)==u.wall and in_tower(u)
+
+func roof_order(u):
+ if not in_tower(u):return "Garrison a tower first"
+ if on_roof(u):
+  u.erase("roof_wall")
+  return "Inside tower"
+ if walls[u.wall].get("contested",false):return "Clear the tower first"
+ u.roof_wall=u.wall
+ return "On rooftop"
+
+func roof_free(i):
+ return i>=0 and i<walls.size() and walls[i].has("roof") and walls[i].hp>0 and not army.any(func(v):return v.wall==i and inside(v))
+
+func drop_order(u,i):
+ if u.k!="TH" or u.retreat or u.cargo==null or not roof_free(i):return "Roof unavailable"
+ order([u],walls[i].p+Vector2(0,-16))
+ u.drop=i
+ return "Rooftop insertion"
+
+func finish_drop(u):
+ var i=u.drop
+ u.erase("drop")
+ if not roof_free(i) or u.cargo==null:
+  order([u],u.p)
+  return
+ var v=u.cargo
+ u.cargo=null
+ u.doors=[null,null]
+ v.erase("aboard")
+ v.p=walls[i].p
+ v.lane=closest_lane(v.p.y)
+ v.seen=visible_at(v.p,1-v.side)
+ v.moving=false
+ v.still=0.0
+ v.deployed=false
+ army.append(v)
+ enlist(v)
+ order([v],v.p)
+ v.wall=i
+ v.roof_wall=i
+ v.covered=true
+ v.task="Rooftop"
 
 func update_positions(dt):
  for w in walls:
@@ -608,6 +670,7 @@ func think_unit(u,dt):
  u.pack=max(0,u.pack-dt)
  if u.wall>=0 and walls[u.wall].hp<=0:
   u.wall=-1
+  u.erase("roof_wall")
   u.covered=false
  u.sup=max(0,u.sup-dt*(9 if u.incoming<=0 else 3))
  u.cd-=dt*(1-u.sup*.005)
@@ -652,6 +715,7 @@ func think_unit(u,dt):
   u.dig=-1.0
   u.hold=false
   u.wall=-1
+  u.erase("roof_wall")
   u.covered=false
   u.work=0
   u.task="Retreat" if u.forced_return else "Rally"
@@ -669,10 +733,11 @@ func think_unit(u,dt):
     u.retreat=false
     u.forced_return=false
   return
- if evade(u,dt):return
+ if not in_tower(u) and evade(u,dt):return
  if fight_inside(u):return
  if u.dig>=0 and u.sup<75:u.dig=min(4.0,u.dig+dt)
- if seek_shelter(u,dt):return
+ if not in_tower(u) and seek_shelter(u,dt):return
+ if u.k=="MED" and in_tower(u):return
  if u.k=="MED" and not u.hold:
   medic(u,dt)
   return
@@ -715,7 +780,7 @@ func think_unit(u,dt):
   var r=u.p.distance_to(v.p)
   closest=min(closest,r)
   if r>u.stats.range:continue
-  if not v.air and u.k not in ["MTR","ART","RKT"] and blocked(u.p,v.p):continue
+  if not v.air and not on_roof(u) and not on_roof(v) and u.k not in ["MTR","ART","RKT"] and blocked(u.p,v.p):continue
   if u.k=="MG" and u.mark!=null and u.dir.dot(u.p.direction_to(v.p))<cos(.65):continue
   if u.k=="SNP" and (v.tank or u.silent):continue
   if u.k=="AT" and not v.tank and r<=9 and (soft==null or r<u.p.distance_to(soft.p)):soft=v
@@ -787,7 +852,7 @@ func think_unit(u,dt):
    var desired=Basis(Vector3.UP,-u.p.angle_to_point(aim))*Basis(Vector3.BACK,atan2(height,radius))
    var current=u.get("aim_frame",Basis(Vector3.UP,-u.bearing))
    u.aim_frame=current.slerp(desired,minf(1,dt*6))
-  if u.hold and closest>=u.stats.minimum and u.incoming<=0:
+  if in_tower(u) or (u.hold and closest>=u.stats.minimum and u.incoming<=0):
    u.task="Hold"
    if crew_ready(u) and enemy!=null and u.cd<=0 and (u.k=="MTR" or u.still>1.8):fire(u,enemy)
    return
@@ -804,7 +869,7 @@ func think_unit(u,dt):
    elif u.cd<=0 and enemy!=null:fire(u,enemy)
   else:u.task="Set %.1f"%max(0,2.2-u.still)
   return
- if u.k=="ENG" and enemy==null and u.incoming<=0:
+ if u.k=="ENG" and enemy==null and u.incoming<=0 and not in_tower(u):
   for w in walls:
    if w.side==-1 and w.hp<=0 and w.p.distance_to(u.p)<2.5:
     w.hp=150
@@ -834,7 +899,7 @@ func think_unit(u,dt):
    for a in posts:
     if a.i==2 and a.side==s and a.progress>=1 and a.hp>0 and a.p.distance_to(g)<20:g=a.p
   if u.tank and not held:
-   var lead=-180
+   var lead=30-base_x
    for a in army:
     if a.side==s and a.lane==u.lane and a.k=="RIF" and not a.retreat:lead=max(lead,a.p.x*d)
    g.x=min(g.x*d,lead-4)*d
@@ -1180,7 +1245,7 @@ func visible_at(p,s=0,limit=100):
  if p.distance_squared_to(h)<min(12,limit)**2 and not blocked(h,p):return true
  for u in army:
   if u.side!=s or u.hp<=0 or u.retreat:continue
-  if u.p.distance_squared_to(p)<min(limit,u.sight)**2 and not blocked(u.p,p):return true
+  if u.p.distance_squared_to(p)<min(limit,u.sight)**2 and (on_roof(u) or not blocked(u.p,p)):return true
  return false
 
 func spot():
@@ -1344,13 +1409,13 @@ func ground_impact(r):
 
 func mortar(u,enemy,closest,dt):
  var d=1-2*u.side
- var front=-180.0
+ var front=30.0-base_x
  for v in army:
   if v.side==u.side and v.lane==u.lane and not v.retreat and v.k in ["RIF","HVI","LT","HT"]:
    front=max(front,v.p.x*d)
  var y=lanes[u.lane]
- if annihilation:y*=clamp(1.0-max(0.0,front)/210.0,0.0,1.0)
- var x=max(-196,front-(30 if u.k=="RKT" else 23 if u.k=="ART" else 15))
+ if annihilation:y*=clamp(1.0-max(0.0,front)/base_x,0.0,1.0)
+ var x=max(14-base_x,front-(30 if u.k=="RKT" else 23 if u.k=="ART" else 15))
  if u.target!=null:
   x=min(x,d*u.target.x)
   y=u.target.y
@@ -1373,6 +1438,7 @@ func mortar(u,enemy,closest,dt):
 
 func passable(p,vehicle=false):
  if not in_bounds(p):return false
+ if city:return ash.open(p)
  if ash and vehicle and ash.rubble.has(p.round()):return true
  return not ash or (ash.grid.is_in_boundsv(Vector2i(p.round())) and not ash.grid.is_point_solid(Vector2i(p.round())))
 func entrenched(u):
@@ -1438,7 +1504,7 @@ func medic(u,dt):
   return
  u.task="Stand by"
  var d=1-2*u.side
- var front=-164
+ var front=46-base_x
  for v in army:
   if v.side==u.side and v.lane==u.lane and v.k in ["RIF","HVI","MG"] and not v.retreat:front=max(front,v.p.x*d)
  move(u,u.target if u.target!=null else Vector2((front-10)*d,lanes[u.lane]),dt)

@@ -1,4 +1,10 @@
-RIDGELINE 3D     /     0.50.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.51.0     /     ASHFALL CRATER
+
+Riverbend is a 2 × 2 km city with five objectives, ten materiel depots and four fuel or power facilities. Look for cyan markers downtown on the strategic map and the yellow H on each of the twelve towers.
+
+Select a loaded transport and right-click the H on an intact, empty tower. The helicopter climbs above the skyline, approaches the pad and unloads one squad. If the tower becomes occupied or collapses before arrival, the passengers stay aboard.
+
+Right-click a tower with a rifle, MG, heavy infantry, engineer, sniper or AT squad to enter from the street. Select the garrison and use Move to rooftop or Return inside. A movement order sends the squad out through the street entrance.
 
 Select a transport and right-click a friendly squad in the open, or select a squad and right-click an empty transport. The cyan up arrow orders pickup. The helicopter approaches and boards just that squad. A new movement order cancels pickup.
 

@@ -75,8 +75,9 @@ func _draw():
   return
  environment_fx(b)
  if game.fog or game.explore:
-  var corner=game.screen(Vector2(-252,-280))
-  draw_set_transform_matrix(Transform2D(game.screen(Vector2(-251,-280))-corner,game.screen(Vector2(-252,-279))-corner,corner))
+  var size_factor=4 if b.city else 1
+  var corner=game.screen(Vector2(-252,-280)*size_factor)
+  draw_set_transform_matrix(Transform2D(game.screen(Vector2(-251,-280)*size_factor)-corner,game.screen(Vector2(-252,-279)*size_factor)-corner,corner))
   if game.fog:draw_texture(game.mist,Vector2.ZERO)
   if game.explore:draw_texture(game.shroud,Vector2.ZERO)
   draw_set_transform_matrix(Transform2D.IDENTITY)
@@ -148,7 +149,7 @@ func _draw():
    ring(u.target,.6,GOLD)
  for u in b.army:
   if game.fog and u.side and not u.seen:continue
-  var pos=game.screen(u.p,u.altitude if u.air else 1)
+  var pos=game.unit_screen(u)
   if not Rect2(-100,-100,1560,1000).has_point(pos):continue
   if u.air:
    var age=b.clock-u.flare_time
@@ -195,7 +196,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.50.0",12,GREY)
+ text(Vector2(24,51),("RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.51.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -217,6 +218,7 @@ func _draw():
   text(Vector2(132,731),"Morale %d"%clampi(ceili(u.morale),0,int(u.max_morale)),14,GOLD)
   label="%s %02d   /   %s"%[u.k,u.id,"Silent" if u.silent else u.task]
   if u.prone:label=u.k+"   Prone"
+  elif b.on_roof(u):label=u.k+"   Rooftop"
   elif b.position_bonus(u)==2:label=u.k+"   Garrisoned"
   elif u.dig>=0:label=u.k+("   Deployed" if u.dig>=4 else "   Deploy %.1fs"%(4-u.dig))
   if u.pulse:label=label.replace("RIF","Pulse")
@@ -254,12 +256,14 @@ func _draw():
   var ground=game.ground(game.mouse)
   if b.in_bounds(ground):
    var kind="Ash"
-   if b.ash.roads.has(ground.round()):kind="Road"
+   if b.ash.roads.has(b.ash.cell(ground) if b.city else ground.round()):kind="Road"
    if b.ash.shelter.has(ground.round()):kind="Terrain cover"
    if b.ash.rubble.has(ground.round()):kind="Rubble • vehicles only"
    elif not b.passable(ground):kind="Blocked"
    cue="%s   /   Elevation %+.1f"%[kind,b.ash.height(ground)]
- if single!=null and single.k=="HVI":
+ if single!=null and b.in_tower(single):
+  button(96,1080,723,250,"Return inside" if b.on_roof(single) else "Move to rooftop")
+ elif single!=null and single.k=="HVI":
   text(Vector2(726,739),"Gauss rifles" if single.gauss else "Heavy rifles",15,TEAM[0])
   text(Vector2(726,758),"Armour %d%%    Max morale %d"%[roundi(100*(1-single.stats.armor)),single.max_morale],13,GREY)
   if single.gauss:
@@ -376,7 +380,7 @@ func unit_stats(u,b):
  text(Vector2(944,788),"Speed %.1f    Sight %.0f    Suppression %d%%"%[stats.speed,u.sight,u.sup],14,GREY)
 
 var MINI=Rect2(1172,501,171,192)
-const MINI_SCALE=.375
+var MINI_SCALE=.375
 func mini_xy(p):
  return MINI.get_center()+p*MINI_SCALE
 
@@ -734,7 +738,9 @@ func set_extent(extent):
   MAP=Rect2(199,112,576,576)
   MINI=Rect2(1156,505,187.5,187.5)
  MAP_SCALE=MAP.size/(extent*2)
- fog_region=Rect2(Vector2(252,280)-extent,extent*2)
+ MINI_SCALE=MINI.size.x/(extent.x*2)
+ var span=extent/4 if game.sim.city else extent
+ fog_region=Rect2(Vector2(252,280)-span,span*2)
 
 func map_xy(p):
  return MAP.get_center()+p*MAP_SCALE
@@ -789,15 +795,15 @@ func strategic(b):
  draw_rect(MAP,Color("604a3e" if b.ash else "304a3e"))
  if b.ash:
   b.ash.chart(self,MAP.get_center(),MAP_SCALE)
-  text(Vector2(35,150),"ASHFALL",22,GOLD)
-  text(Vector2(35,177),"500 × 500 m",16,WHITE)
-  text(Vector2(35,205),"Grid  /  50 m",14,GREY)
+  text(Vector2(35,150),"RIVERBEND" if b.city else "ASHFALL",22,GOLD)
+  text(Vector2(35,177),"2 × 2 km" if b.city else "500 × 500 m",16,WHITE)
+  text(Vector2(35,205),"Cyan  /  Roof" if b.city else "Grid  /  50 m",14,GREY)
   for i in 5:
    var pt=b.points[i]
    text(Vector2(35,264+i*38),"ABCDE"[i]+"   "+b.ash.NAMES[i],14,TEAM[pt.owner] if pt.owner>=0 else WHITE)
   text(Vector2(35,479),"$   Materiel depot",14,GOLD)
   text(Vector2(35,509),"F   Fuel or power",14,GOLD)
-  text(Vector2(35,632),"100 m",14,GREY)
+  text(Vector2(35,632),"400 m" if b.city else "100 m",14,GREY)
   draw_line(Vector2(35,647),Vector2(150.2,647),WHITE,3)
   text(Vector2(801,150),"FACILITIES",16,GOLD)
   for i in b.facilities.size():

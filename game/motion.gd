@@ -240,6 +240,10 @@ func pose(game,u,a):
   if a.visible:contact(game,u.p,forward,(7.1 if u.k=="ART" else 6.0 if u.k=="IFV" else 5.3)*a.scale.x,3.2*a.scale.x)
   trail(game,a,u.p,u.k not in ["RKT","IFV"],1.09 if u.k=="IFV" else .98 if u.k=="ART" else .88*a.scale.x)
   return
+ var rooftop=game.sim.on_roof(u)
+ if rooftop:
+  a.position+=Vector3(0,game.sim.walls[u.wall].roof+.14,-10)
+  fresh=true
  var count=ceili(u.hp*u.stats.troops/100)
  var close=game.cam.size<115
  # Keep all footsteps and collisions live. Distant joint transforms only
@@ -288,6 +292,7 @@ func pose(game,u,a):
   var prone=move_toward(man.get_meta("prone",0.0),1.0 if u.prone and not walking else 0.0,dt*2.45)
   man.set_meta("prone",prone)
   man.position=Vector3(point.x-u.p.x,game.ground_level(point)-a.position.y,point.y-u.p.y)
+  if rooftop:man.position=Vector3(offset.x*2.5,0,offset.y*2.5)
   if not animate and not reset and prone==0:continue
   var drop=lerpf(stance*.33+.071*abs(swing)+.09*flinch+.055*work,.565,prone)
   for j in 2:
