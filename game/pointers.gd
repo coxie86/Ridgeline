@@ -5,7 +5,7 @@ var textures={}
 
 func icon(kind,scale_factor):
  var img=Image.create(36,36,false,Image.FORMAT_RGBA8)
- var tint={"move":"75fa8b","garrison":"ffdb50","attack":"ff4741","blocked":"c0c9ca","aid":"6fffe3","aim":"ffbc5b"}[kind]
+ var tint={"load":"5de7ff","unload":"ffbf54","move":"75fa8b","garrison":"ffdb50","attack":"ff4741","blocked":"c0c9ca","aid":"6fffe3","aim":"ffbc5b"}[kind]
  var arrow=PackedVector2Array([Vector2(2,2),Vector2(29,13),Vector2(18,17),Vector2(13,29)])
  for x in 36:
   for y in 36:
@@ -16,6 +16,9 @@ func icon(kind,scale_factor):
     "move":fill=Geometry2D.is_point_in_polygon(pt,arrow)
     "attack","aim":fill=absf(d.length()-10)<1.65 or (minf(d.x,d.y)<=1 and (maxf(d.x,d.y)>=6 or d.length()<2) and maxf(d.x,d.y)<=15)
     "garrison":fill=(absf(y-4-d.x)<2 and d.x<=13) or (y>=14 and y<=29 and d.x<=10 and (d.x>=5 or y<=18))
+    "load","unload":
+     var row=y if kind=="load" else 36-y
+     fill=(d.x<=11 and row<=6 and row>=4) or (d.x<=2 and row>=10 and row<=31) or (d.x<=10 and absf(row-10-d.x)<2.5)
     "aid":fill=minf(d.x,d.y)<4 and maxf(d.x,d.y)<13
     "blocked":fill=absf(d.length()-11)<1.7 or (abs(x-y)<3 and d.length()<11)
    if fill:

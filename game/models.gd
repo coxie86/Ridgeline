@@ -889,15 +889,43 @@ func helicopter(root,transport,suit,col):
    shaft(Vector3(x,-1,width*d*.85),Vector3(x,-1,width*d*1.14),.42,INK)
  shaft(Vector3(0,.66,0),Vector3(0,1.42,0),.2,INK)
  flush(root)
- var chin=Node3D.new()
- chin.name="RoofMG"
- root.add_child(chin)
- chin.position=Vector3(1.44 if transport else 1.12,-.63,0)
- part(Vector3.ZERO,Vector3(.54,.48,.5),INK,3)
- flush(chin)
- shaft(Vector3.ZERO,Vector3(1.18,0,0),.084,INK)
- shaft(Vector3(.93,0,0),Vector3(1.18,0,0),.119,"474c45")
- fit_barrel(chin,Vector3.ZERO,Vector3(1.18,0,0),.045)
+ if transport:
+  for i in 2:
+   var side=2*i-1
+   var seat=Node3D.new()
+   seat.name="Crew"+str(i)
+   root.add_child(seat)
+   seat.position=Vector3(-.55,0,1.22*side)
+   box(0,.02,0,.52,.64,.32,suit)
+   part(Vector3(0,.45,.06*side),Vector3(.34,.36,.34),"ad8260",3)
+   part(Vector3(0,.56,.06*side),Vector3(.44,.26,.43),suit,3)
+   box(0,.46,.23*side,.29,.09,.06,INK)
+   for arm in [-1,1]:shaft(Vector3(.24*arm,.22,0),Vector3(.14*arm,.04,.31*side),.14,suit)
+   flush(seat)
+   seat.visible=false
+   var mount=Node3D.new()
+   mount.name="Door"+str(i)
+   root.add_child(mount)
+   mount.position=Vector3(-.55,.02,1.57*side)
+   mount.rotation.y=-side*PI/2
+   box(0,0,0,.42,.32,.34,INK)
+   box(-.1,-.18,.22,.35,.37,.19,"676750")
+   flush(mount)
+   for j in 6:
+    var offset=Vector3(0,sin(j*PI/3),cos(j*PI/3))*.096
+    shaft(offset,offset+Vector3.RIGHT*1.26,.056,INK)
+   for x in [.32,1.06]:shaft(Vector3.RIGHT*x,Vector3.RIGHT*(x+.1),.29,"596364")
+   fit_barrel(mount,Vector3.ZERO,Vector3.RIGHT*1.26,0)
+ else:
+  var chin=Node3D.new()
+  chin.name="RoofMG"
+  root.add_child(chin)
+  chin.position=Vector3(1.44 if transport else 1.12,-.63,0)
+  part(Vector3.ZERO,Vector3(.54,.48,.5),INK,3)
+  flush(chin)
+  shaft(Vector3.ZERO,Vector3(1.18,0,0),.084,INK)
+  shaft(Vector3(.93,0,0),Vector3(1.18,0,0),.119,"474c45")
+  fit_barrel(chin,Vector3.ZERO,Vector3(1.18,0,0),.045)
  for tail in [false,true]:
   var rotor=Node3D.new()
   rotor.name="Tail" if tail else "Rotor"

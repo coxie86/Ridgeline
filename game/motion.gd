@@ -178,11 +178,24 @@ func pose(game,u,a):
  if u.air:
   a.position.y+=u.altitude+(.12*sin(game.sim.clock*3+u.id) if u.altitude==game.sim.Air.HEIGHT else 0.0)
   a.basis=game.sim.Air.frame(u)
-  var gun=a.get_node("RoofMG")
-  if u.gun_target!=null:aim_gun(gun,game.target_height(u.gun_target),true)
+  if u.k=="TH":
+   var crew=game.sim.Air.crew(u)
+   for i in 2:
+    a.get_node("Crew"+str(i)).visible=crew==2 or (crew==1 and u.door==i)
+    var mount=a.get_node("Door"+str(i))
+    var tube=mount.get_node("Barrel")
+    if u.doors[i]!=null:
+     aim_gun(mount,game.target_height(u.doors[i]),true)
+     tube.get_node("Slide").rotation.x=game.sim.clock*32
+    else:
+     mount.rotation.y=rotate_toward(mount.rotation.y,(1-2*i)*PI/2,dt*5)
+     tube.rotation.z=move_toward(tube.rotation.z,0,dt*4)
   else:
-   gun.rotation.y=rotate_toward(gun.rotation.y,0,dt*4)
-   gun.get_node("Barrel").rotation.z=move_toward(gun.get_node("Barrel").rotation.z,0,dt*4)
+   var gun=a.get_node("RoofMG")
+   if u.gun_target!=null:aim_gun(gun,game.target_height(u.gun_target),true)
+   else:
+    gun.rotation.y=rotate_toward(gun.rotation.y,0,dt*4)
+    gun.get_node("Barrel").rotation.z=move_toward(gun.get_node("Barrel").rotation.z,0,dt*4)
   a.get_node("Rotor").rotation.y=game.sim.clock*24
   a.get_node("Tail").rotation=Vector3(PI/2,0,game.sim.clock*38)
   if a.visible:contact(game,u.p,u.dir,5.4,2.7)

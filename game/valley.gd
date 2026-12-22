@@ -284,7 +284,7 @@ func aim_bore(node,tip,pivot,goal,scale_factor=1.0):
 func aim_direct(u,gun,goal,index):
  var actor=actors[u.id]
  if u.tank:
-  var mount=actor.get_node("RoofMG" if gun=="MG" else "Turret")
+  var mount=actor.get_node("Door"+str(u.door) if u.k=="TH" else "RoofMG" if gun=="MG" else "Turret")
   var barrel=mount.get_node("Barrel")
   barrel.get_node("Slide").position=-barrel.position
   barrel.set_meta("shot_time",sim.clock)
@@ -338,7 +338,7 @@ func trace(a,b,gun,source=null):
   effects.append([a,sim.clock,source!=null and source.get("k","")=="ART",aerial,height])
   audio.play("wreck",focus.distance_to(world(a)))
   return
- var rotary=source!=null and source.get("minigun",false) and gun=="MG"
+ var rotary=source!=null and (source.get("minigun",false) or source.get("k","")=="TH") and gun=="MG"
  audio.play("MINI" if rotary else "HT" if gun=="RAIL" else gun,focus.distance_to(world(a)))
  if gun in ["AT","MTR"]:return
  var start=world(a,(1.48 if gun in ["LT","HT","IFV","RAIL"] else .85)+(.26 if not sim.ash and sim.surface(a)>0 else 0))
@@ -880,11 +880,34 @@ func map_order(button):
   sim.order(selected,p)
   message("Advance order issued to %d units"%selected.size())
 
+func transport_at(pos,u):
+ if u.retreat or u.hp<=0 or (u.tank and u.k!="TH"):return []
+ if u.k=="TH" and u.cargo!=null:
+  if pos.distance_to(screen(u.p,u.altitude))<24 or pos.distance_to(screen(u.p))<17:
+   return ["unload",u] if not u.moving else ["hover",u]
+  return []
+ var best=[]
+ var radius=21.0
+ for v in sim.army:
+  if v.side!=u.side or v.hp<=0 or v.retreat:continue
+  var heli=u if u.k=="TH" else v
+  var squad=v if u.k=="TH" else u
+  if heli.k!="TH" or heli.cargo!=null or not sim.Air.eligible(heli,squad):continue
+  var point=screen(v.p,v.altitude if v.air else 1)
+  var dist=minf(pos.distance_to(point),pos.distance_to(point-Vector2(0,15)))
+  if dist<radius:
+   radius=dist
+   best=["load",heli,squad]
+ return best
+
 func order_at(pos,shift=false):
  var p=ground(pos)
  for site in sim.points+sim.supply.depots:
   if screen(site.p).distance_to(pos)<26 or screen(site.p,3).distance_to(pos)<22:p=site.p
  if shift:return ["aim",p]
+ if selected.size()==1:
+  var cargo=transport_at(pos,selected[0])
+  if cargo:return cargo
  if selected.size()==1 and selected[0].k in ["RIF","MG","ENG","SNP","AT","HVI"]:
   var radius=minf(34,cam_scale()*1.65)
   for i in sim.walls.size():
@@ -905,7 +928,8 @@ func pointer_kind():
  if action in [64,66]:return "aid"
  if action==60:return "attack"
  if action>=0:return "aim"
- return order_at(mouse,Input.is_key_pressed(KEY_SHIFT))[0]
+ var kind=order_at(mouse,Input.is_key_pressed(KEY_SHIFT))[0]
+ return "blocked" if kind=="hover" else kind
 
 func _exit_tree():
  pointers.show("")
@@ -1049,6 +1073,13 @@ func _input(e):
    return
   var context=order_at(mouse,e.shift_pressed)
   var p=context[1]
+  if context[0]=="load":
+   selected=[p]
+   message(sim.Air.request_pickup(sim,p,context[2]))
+   return
+  if context[0] in ["unload","hover"]:
+   message(sim.Air.cargo_action(sim,p))
+   return
   if context[0]=="aim":
    var result="Select an MG, mortar or artillery crew"
    for u in selected:

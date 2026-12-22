@@ -155,6 +155,7 @@ func spawn(s,i,k,slot):
  u.gauss=false
  u.minigun=false
  u.air=k in ["AH","TH"]
+ if k=="TH":u.merge({"pickup":0,"doors":[null,null],"door_cd":[0.0,0.0],"door":0})
  if u.air:
   u.merge({"velocity":Vector2.ZERO,"pitch":0.0,"bank":0.0,"lift_time":1.0,"flare_height":Air.HEIGHT})
   u.merge({"altitude":Air.HEIGHT,"missiles":Air.MISSILES if k=="AH" else 0,"service_at":-1.0,"turnaround":0.0,"departing":false,"gun_target":null,"flares":Air.CAPACITY,"flare_ready":0.0,"flare_time":-10.0,"flare_pos":p,"cargo":null})
@@ -253,6 +254,7 @@ func order(group,dest):
  var i=0
  for u in group:
   if u.forced_return:continue
+  if u.k=="TH":u.pickup=0
   u.wall=-1
   u.work=0
   u.mark=null
@@ -469,7 +471,7 @@ func fire(u,t,secondary=false):
  if not secondary and u.get("gauss",false):gun="GAUSS"
  var bonus=position_bonus(u)
  if not secondary and u.has("id"):u.fired=clock
- var power=1.5 if secondary else u.stats.damage
+ var power=(.65 if u.k=="TH" else 1.5) if secondary else u.stats.damage
  if smg:
   u.mg=.34
   power=.65*max(0,ceili(u.hp*u.stats.troops/100)-2)
@@ -1090,8 +1092,9 @@ func step(dt):
  if victor>=0:return
  if clock>=visibility_due:spot()
  fixed_step(dt)
- for u in army:
-  if u.hp<=0:continue
+ # A transport may board a squad mid-tick. Keep the iteration order stable.
+ for u in army.duplicate():
+  if u.hp<=0 or u.has("aboard"):continue
   var before=u.p
   var stationary=u.still
   think(u,dt)
@@ -1606,7 +1609,7 @@ func focus_fire(group,enemy):
  var count=0
  for u in group:
   if u.forced_return:continue
-  if u.k=="TH" and (enemy.has("i") or enemy.k in ["LT","HT"]):continue
+  if u.k=="TH" and (u.cargo==null or enemy.has("i") or enemy.k in ["LT","HT"]):continue
   if (enemy.get("air",false) and u.k!="AT") or u.k=="MED" or (u.k=="SNP" and (enemy.tank or enemy.has("i"))):continue
   order([u],enemy.p)
   u.silent=false

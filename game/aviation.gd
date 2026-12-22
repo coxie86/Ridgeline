@@ -7,14 +7,25 @@ const MISSILES=6
 const LANDED=1.36
 const SERVICE_SECONDS=5.0
 
-static func cargo_action(b,u):
+static func eligible(u,v):
+ return not v.tank and v.side==u.side and not v.retreat and not v.forced_return and v.hp>0 and v.wall<0
+
+static func request_pickup(b,u,v):
+ if u.cargo!=null or u.retreat or not eligible(u,v):return "Pickup unavailable"
+ if not u.moving and u.p.distance_to(v.p)<8:return cargo_action(b,u,v)
+ b.order([u],v.p)
+ u.pickup=v.id
+ return "Picking up "+v.k
+
+static func cargo_action(b,u,requested=null):
  if u.k!="TH" or u.hp<=0 or u.retreat:return "Select an available transport"
  if u.moving:return "Hover before loading or unloading"
+ if requested!=null and u.cargo!=null:return "Transport full"
  if u.cargo==null:
   var nearest=null
   var reach=8.0
   for v in b.army:
-   if v.tank or v.side!=u.side or v.retreat or v.hp<=0 or v.wall>=0:continue
+   if (requested!=null and requested!=v) or not eligible(u,v):continue
    var d=u.p.distance_to(v.p)
    if d<reach:
     reach=d
@@ -24,6 +35,8 @@ static func cargo_action(b,u):
   b.order([nearest],null)
   b.disband(nearest)
   b.army.erase(nearest)
+  nearest.aboard=true
+  b.order([u],u.p)
   u.cargo=nearest
   return "Boarded "+nearest.k
  for j in 16:
@@ -33,12 +46,15 @@ static func cargo_action(b,u):
   if (b.bases+b.posts+b.walls+b.supply.yards[0]+b.supply.yards[1]).any(func(a):return a.p.distance_to(p)<3):continue
   var v=u.cargo
   u.cargo=null
+  u.doors=[null,null]
+  u.pursuit=0
   v.p=p
   v.lane=b.closest_lane(p.y)
   v.seen=b.visible_at(p,1-v.side)
   v.moving=false
   v.still=0
   v.deployed=false
+  v.erase("aboard")
   b.army.append(v)
   b.enlist(v)
   b.order([v],p)
@@ -131,6 +147,61 @@ static func service(b,u,dt):
   u.flare_ready=b.clock
   u.departing=true
 
+static func crew(u):
+ if u.cargo==null:return 0
+ return mini(2,ceili(u.cargo.hp*u.cargo.stats.troops/100))
+
+# Door 0 covers port and door 1 starboard. A lone gunner takes the nearer threat.
+static func door_fire(b,u,lock,dt):
+ u.doors=[null,null]
+ var count=crew(u)
+ if count==0:return
+ var targets=[null,null]
+ var scores=[INF,INF]
+ for v in b.army:
+  if v.side==u.side or v.hp<=0 or not v.seen or v.air or v.k in ["LT","HT"]:continue
+  var offset=v.p-u.p
+  if offset.length_squared()>144:continue
+  var across=u.dir.cross(offset)
+  if absf(across)<1.4:continue
+  var side=1 if across>0 else 0
+  var score=offset.length_squared()-(200 if v==lock else 0)
+  if score<scores[side]:
+   scores[side]=score
+   targets[side]=v
+ if count==1:u.door=1 if scores[1]<scores[0] else 0
+ for i in 2:
+  u.door_cd[i]=maxf(0,u.door_cd[i]-dt)
+  if targets[i]==null or (count==1 and i!=u.door):continue
+  u.doors[i]=targets[i].p
+  if u.door_cd[i]<=0:
+   u.door=i
+   b.fire(u,targets[i],true)
+   u.door_cd[i]=.1
+
+static func transport(b,u,lock,dt):
+ var dest=u.target if u.target!=null and not u.hold else u.p
+ if u.pickup:
+  var squad=null
+  for v in b.army:
+   if v.id==u.pickup and eligible(u,v):squad=v
+  if squad==null:
+   b.order([u],u.p)
+   dest=u.p
+  else:
+   u.task="Pickup"
+   travel(b,u,u.p if u.p.distance_to(squad.p)<6 else squad.p,dt)
+   if not u.moving and u.p.distance_to(squad.p)<8:cargo_action(b,u,squad)
+   return
+ var face=Vector2.ZERO
+ if lock!=null and crew(u)>0:
+  var bearing=u.p.direction_to(lock.p)
+  face=bearing.rotated(-PI/2 if u.dir.cross(bearing)>=0 else PI/2)
+  dest=u.p if u.p.distance_to(lock.p)<10 else lock.p
+ travel(b,u,dest,dt,face)
+ door_fire(b,u,lock,dt)
+ u.task="Flying" if u.moving else "Covering" if u.doors!=[null,null] else "Hover"
+
 static func update(b,u,dt):
  u.cd-=dt
  u.mg-=dt
@@ -138,10 +209,16 @@ static func update(b,u,dt):
  u.gun_target=null
  if u.hp<=35 or (u.k=="AH" and u.missiles==0):u.retreat=true
  if u.retreat:
+  if u.k=="TH":
+   u.pickup=0
+   u.doors=[null,null]
   service(b,u,dt)
   return
  var lock=b.contact(u)
  if u.pursuit and lock==null:u.pursuit=0
+ if u.k=="TH":
+  transport(b,u,lock,dt)
+  return
  var dest=lock.p if lock!=null else u.target
  if u.hold:dest=u.p
  elif dest==null:dest=b.points[u.lane].p if u.k=="AH" else u.p
@@ -154,7 +231,7 @@ static func update(b,u,dt):
   if v.has("i") and (v.i not in [1,2,3,4,10] or v.progress<1):continue
   var distance=u.p.distance_to(v.p)
   var priority=distance-(100 if v==lock else 0)
-  if not v.has("i") and v.k not in ["HT","LT"] and distance<=(18 if u.k=="AH" else 12) and priority<nearest:
+  if not v.has("i") and v.k not in ["HT","LT"] and distance<=18 and priority<nearest:
    soft=v
    nearest=priority
   if u.k=="AH" and (v.tank or v.has("i")) and distance<=u.stats.range and priority<best:
@@ -176,7 +253,7 @@ static func update(b,u,dt):
   u.gun_target=soft.p
   if u.mg<=0:
    b.fire(u,soft,true)
-   u.mg=.14 if u.k=="AH" else .24
+   u.mg=.14
  travel(b,u,dest,dt,u.p.direction_to(victim.p) if victim!=null else Vector2.ZERO)
  if u.moving:u.task="Flying"
 

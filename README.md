@@ -16,7 +16,13 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.49.0
+## Field guide for v0.50.0
+
+Select a transport and right-click a friendly squad in the open, or select a squad and right-click an empty transport. The cyan up arrow orders pickup. The helicopter approaches and boards just that squad. A new movement order cancels pickup.
+
+Right-click a destination to fly there. Once hovering, right-click the helicopter or the ground directly below it under the amber down arrow to unload. The Load nearest squad and Unload buttons still work.
+
+Each transport carries one squad. Two passengers man independent 12 m door miniguns against infantry and light vehicles on their respective sides. One survivor can operate one gun at a time. Empty transports are unarmed.
 
 Attack and transport helicopters now cruise 13 m above terrain. They pitch forward as they accelerate, bank through turns and raise the nose to brake. Order a short move directly behind a hovering helicopter (up to 12 m) to back up while facing forward. Wait for a full hover before unloading troops.
 
@@ -28,7 +34,7 @@ Both modes skip distant scenery in smaller sections, share infantry meshes, batc
 
 Build one powered Airfield within 42 m of HQ using Strategy > Production > Build or an engineer. Select the airfield or open Production > Air to order attack and transport helicopters. The airfield trains aircraft independently of ground vehicle depots. Automatic recruitment can order gunships. Transports remain manual.
 
-Gunships carry six missiles for vehicles and emplacements. Their separate 18 m machine gun targets infantry and light vehicles. Transports have a defensive 12 m machine gun and carry one squad.
+Gunships carry six missiles for vehicles and emplacements. Their separate 18 m machine gun targets infantry and light vehicles.
 
 At 35% health or less, both types return automatically. Gunships also return after firing their last missile. Press R for an early refit. Helicopters wait their turn to land, keep their passengers and repair 10 HP per second on the pad. Service takes at least five seconds and restores all missiles and flares before takeoff.
 
