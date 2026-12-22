@@ -177,8 +177,7 @@ func pose(game,u,a):
  a.position=Vector3(u.p.x,game.ground_level(u.p),u.p.y)
  if u.air:
   a.position.y+=u.altitude+(.12*sin(game.sim.clock*3+u.id) if u.altitude==game.sim.Air.HEIGHT else 0.0)
-  a.rotation.y=-heading
-  a.rotation.z=-.09 if u.moving else 0.0
+  a.basis=game.sim.Air.frame(u)
   var gun=a.get_node("RoofMG")
   if u.gun_target!=null:aim_gun(gun,game.target_height(u.gun_target),true)
   else:

@@ -16,7 +16,11 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.48.0
+## Field guide for v0.49.0
+
+Attack and transport helicopters now cruise 13 m above terrain. They pitch forward as they accelerate, bank through turns and raise the nose to brake. Order a short move directly behind a hovering helicopter (up to 12 m) to back up while facing forward. Wait for a full hover before unloading troops.
+
+Airfield approaches now use the same braking behaviour, with gradual vertical takeoff and touchdown. Missile launches follow the tilted weapon pod, and flare trails and aerial impacts follow the aircraft's height.
 
 For slower GPUs, open Options, change Graphics to Performance and choose Apply and save. This renders the 3D scene at 75% width and height, disables multisample anti-aliasing and sun shadows, and keeps the HUD at full resolution. Standard remains the default. Enable Show FPS to compare on your machine.
 

@@ -333,7 +333,9 @@ func target_height(p):
 func trace(a,b,gun,source=null):
  if gun=="wreck":
   if not blast_visible(a,source):return
-  effects.append([a,sim.clock,source!=null and source.get("k","")=="ART",source.get("aerial",false) if source!=null else false])
+  var aerial=source!=null and source.get("aerial",false)
+  var height=source.impact.y-sim.surface(a) if aerial else 0.0
+  effects.append([a,sim.clock,source!=null and source.get("k","")=="ART",aerial,height])
   audio.play("wreck",focus.distance_to(world(a)))
   return
  var rotary=source!=null and source.get("minigun",false) and gun=="MG"

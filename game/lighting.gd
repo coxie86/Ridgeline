@@ -69,7 +69,7 @@ func update(g):
   var big=hit.size()>2 and hit[2]
   var life=.62 if big else .36
   if age<0 or age>=life:continue
-  var pos=g.world(hit[0],g.sim.Air.HEIGHT if hit.size()>3 and hit[3] else 2.25 if big else 1.3)
+  var pos=g.world(hit[0],(hit[4] if hit.size()>4 else g.sim.Air.HEIGHT) if hit.size()>3 and hit[3] else 2.25 if big else 1.3)
   if not Rect2(-280,-280,1920,1360).has_point(g.cam.unproject_position(pos)):continue
   var light=bursts[n]
   light.visible=true

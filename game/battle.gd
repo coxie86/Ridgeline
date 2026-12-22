@@ -156,6 +156,7 @@ func spawn(s,i,k,slot):
  u.minigun=false
  u.air=k in ["AH","TH"]
  if u.air:
+  u.merge({"velocity":Vector2.ZERO,"pitch":0.0,"bank":0.0,"lift_time":1.0,"flare_height":Air.HEIGHT})
   u.merge({"altitude":Air.HEIGHT,"missiles":Air.MISSILES if k=="AH" else 0,"service_at":-1.0,"turnaround":0.0,"departing":false,"gun_target":null,"flares":Air.CAPACITY,"flare_ready":0.0,"flare_time":-10.0,"flare_pos":p,"cargo":null})
   u.sight=27
  for tech in supply.unlocked[s]:supply.apply_tech(u,tech)
@@ -1209,8 +1210,7 @@ func launch(u,p,k,power,tube=0,lock=null):
  var origin=Vector3(u.p.x,surface(u.p)+muzzle,u.p.y)
  var impact=Vector3(p.x,surface(p)+(.65 if k=="AT" else .06),p.y)
  if u.get("air",false):
-  var pod=u.p+u.dir*.9+u.dir.orthogonal()*1.23
-  origin=Vector3(pod.x,surface(u.p)+Air.HEIGHT-.22,pod.y)
+  origin=Vector3(u.p.x,surface(u.p)+u.altitude,u.p.y)+Air.frame(u)*Vector3(.95,-.22,-1.23)
  if u.get("i",-1)==10:
   var tube_end=u.p+u.p.direction_to(p)*1.17+u.p.direction_to(p).orthogonal()*.76
   origin=Vector3(tube_end.x,surface(u.p)+3.23,tube_end.y)

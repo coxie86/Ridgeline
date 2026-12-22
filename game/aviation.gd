@@ -1,6 +1,6 @@
 extends RefCounted
 
-const HEIGHT=6.5
+const HEIGHT=13.0
 const RANGE=46
 const CAPACITY=2
 const MISSILES=6
@@ -45,22 +45,54 @@ static func cargo_action(b,u):
   return "Deployed "+v.k
  return "Move over clear ground"
 
-static func travel(u,dest,dt):
- if u.p.distance_to(dest)<=.05:return
- u.dir=u.p.direction_to(dest)
- u.p=u.p.move_toward(dest,u.stats.speed*dt)
- u.moving=true
+# Local +X is the nose, +Z is starboard. Share the pose with the missile pods.
+static func frame(u):
+ return Basis(Vector3.UP,-u.dir.angle())*Basis(Vector3.BACK,u.pitch)*Basis(Vector3.RIGHT,u.bank)
+
+static func travel(b,u,dest,dt,face=Vector2.ZERO):
+ if dt<=0:return
+ var offset=dest-u.p
+ var distance=offset.length()
+ var course=offset.normalized()
+ var old=u.velocity
+ var brake=9.0 if u.k=="AH" else 8.0
+ # Leave braking margin and ease through the last metre to a stable hover.
+ var speed=minf(u.stats.speed,minf(sqrt(1.5*brake*distance),distance*3.5))
+ var wanted=course*speed
+ var limit=6.0 if u.k=="AH" else 5.5
+ if old.dot(wanted-old)<0:limit=brake
+ u.velocity=old.move_toward(wanted,limit*dt)
+ if distance<.08 and u.velocity.length()<.4:
+  u.velocity=Vector2.ZERO
+  u.p=dest
+ else:
+  u.p=(u.p+(old+u.velocity)*(.5*dt)).clamp(-b.extent,b.extent)
+ if face==Vector2.ZERO and distance>.4 and (distance>12 or u.dir.dot(course)>-.7):
+  face=course
+ if face!=Vector2.ZERO:
+  u.dir=Vector2.from_angle(rotate_toward(u.dir.angle(),face.angle(),dt*1.7))
+ var accel=(u.velocity-old)/dt
+ var pitch=clampf(-.032*accel.dot(u.dir)-.008*u.velocity.dot(u.dir),-.29,.26)
+ var bank=clampf(.04*u.dir.cross(accel)+.012*u.dir.cross(u.velocity),-.30,.30)
+ var blend=1.0-exp(-5*dt)
+ u.pitch=lerpf(u.pitch,pitch,blend)
+ u.bank=lerpf(u.bank,bank,blend)
+ u.moving=u.velocity.length()>.1
+
+static func lift(u,target,dt):
+ u.lift_time=move_toward(u.lift_time,target,dt/2.6)
+ u.altitude=lerpf(LANDED,HEIGHT,smoothstep(0,1,u.lift_time))
 
 # Reserve the pad on approach, keeping it occupied through climb-out.
 static func service(b,u,dt):
  var field=b.supply.yards[u.side][b.supply.AIRFIELD]
  if not b.supply.ready_site(u.side,field.index):
   u.task="Await airfield"
-  travel(u,b.bases[u.side].p,dt)
+  travel(b,u,b.bases[u.side].p,dt)
   return
  if u.departing:
   u.task="Taking off"
-  u.altitude=move_toward(u.altitude,HEIGHT,dt*2.5)
+  lift(u,1.0,dt)
   if u.altitude>=HEIGHT:
    u.departing=false
    u.service_at=-1.0
@@ -70,7 +102,7 @@ static func service(b,u,dt):
   return
  if u.service_at<0 and u.p.distance_to(field.p)>14:
   u.task="Return to airfield"
-  travel(u,field.p,dt)
+  travel(b,u,field.p,dt)
   return
  if u.service_at<0:u.service_at=b.clock
  var ahead=0
@@ -79,17 +111,16 @@ static func service(b,u,dt):
   if other.service_at<u.service_at or (other.service_at==u.service_at and other.id<u.id):ahead+=1
  if ahead:
   u.task="Await pad"
-  travel(u,(field.p+Vector2.from_angle(ahead*2.4)*12).clamp(-b.extent,b.extent),dt)
+  travel(b,u,(field.p+Vector2.from_angle(ahead*2.4)*12).clamp(-b.extent,b.extent),dt)
   return
- if u.p.distance_to(field.p)>.05:
+ if u.p.distance_to(field.p)>.05 or u.velocity!=Vector2.ZERO:
   u.task="Approach"
-  travel(u,field.p,dt)
+  travel(b,u,field.p,dt)
   return
- u.p=field.p
- u.dir=Vector2(1-2*u.side,0)
+ travel(b,u,field.p,dt,Vector2(1-2*u.side,0))
  if u.altitude>LANDED:
   u.task="Landing"
-  u.altitude=move_toward(u.altitude,LANDED,dt*2.5)
+  lift(u,0.0,dt)
   return
  u.task="Repair and reload"
  u.hp=minf(100,u.hp+dt*10)
@@ -135,7 +166,6 @@ static func update(b,u,dt):
  if victim!=null:
   if (u.k=="AH" and u.target==null) or lock==victim:dest=u.p
   u.task="Strike"
-  u.dir=u.p.direction_to(victim.p)
  if missile!=null and u.cd<=0:
   b.launch(u,missile.p,"AT",u.stats.damage,0,missile if not missile.has("i") else null)
   u.missiles-=1
@@ -147,11 +177,8 @@ static func update(b,u,dt):
   if u.mg<=0:
    b.fire(u,soft,true)
    u.mg=.14 if u.k=="AH" else .24
- if u.p.distance_to(dest)>.2:
-  if victim==null:u.dir=u.p.direction_to(dest)
-  u.p=u.p.move_toward(dest,u.stats.speed*dt)
-  u.moving=true
-  u.task="Flying"
+ travel(b,u,dest,dt,u.p.direction_to(victim.p) if victim!=null else Vector2.ZERO)
+ if u.moving:u.task="Flying"
 
 static func guide(b,r):
  var v=r.lock
@@ -163,6 +190,7 @@ static func guide(b,r):
   v.flares-=1
   v.flare_ready=b.clock+6
   v.flare_time=b.clock
+  v.flare_height=v.altitude
   v.flare_pos=v.p
   point+=Vector3(-v.dir.x*4,-2,-v.dir.y*4)
   r.decoy=true

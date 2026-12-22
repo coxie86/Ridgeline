@@ -155,7 +155,7 @@ func _draw():
    if age<1.15:
     for j in 7:
      var delta=Vector2.from_angle(j*.91)*(age*4)
-     var pt=game.screen(u.flare_pos+delta,b.Air.HEIGHT-age*3)
+     var pt=game.screen(u.flare_pos+delta,u.flare_height-age*3)
      draw_line(pos,pt,Color(1,.66,.33,.35*(1-age/1.15)),2)
      draw_circle(pt,4,Color(1,.79,.37,1-age/1.15))
   var p=pos-Vector2(0,15)
@@ -195,7 +195,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.48.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.49.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -598,7 +598,7 @@ func tactical(b):
  for hit in game.effects:
   if hit.size()>3 and hit[3]:
    var age=b.clock-hit[1]
-   if age<.6:game.damage.puff(self,game.screen(hit[0],b.Air.HEIGHT),maxf(6,game.cam_scale())*(1+age*3),Color(1,.55,.16,1-age/.6))
+   if age<.6:game.damage.puff(self,game.screen(hit[0],hit[4] if hit.size()>4 else b.Air.HEIGHT),maxf(6,game.cam_scale())*(1+age*3),Color(1,.55,.16,1-age/.6))
   elif hit.size()>2 and hit[2]:artillery_blast(hit[0],b.clock-hit[1])
   else:burst(hit[0],b.clock-hit[1])
 
