@@ -16,7 +16,9 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.54.0
+## Field guide for v0.55.0
+
+Riverbend performance update. Squads retain long city routes as they move. Large armies use local collision and sight checks. Distant infantry skip off-camera posing. In dense crowds, routine limb animation is staggered and small contact shadows are reduced at wide zoom. Selected squads, weapon crews and firing animations keep their normal cadence. Population limits and the 20 Hz simulation are unchanged.
 
 Rifle volleys now show each living shooter aiming and firing. Damage is still calculated per volley. Stranded soldiers regroup and MG range checks prevent shots across the battlefield.
 

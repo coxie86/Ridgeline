@@ -208,6 +208,8 @@ func steer(u,g):
  while not u.path.is_empty() and u.p.distance_to(u.path.front())<1.2:u.path.pop_front()
  if u.path.is_empty():return u.p
  for i in range(mini(3,u.path.size()-1),0,-1):
+  # Never skip beyond the 20 m stale-route check on the next tick.
+  if u.p.distance_squared_to(u.path[i])>16*16:continue
   if clear_run(u.p,u.path[i],false):
    u.path=u.path.slice(i)
    break

@@ -9,6 +9,8 @@ var flashes=[]
 var dust=[]
 var last=0.0
 var dt=0.0
+var crowded=false
+var pose_frame=0
 
 func setup(game):
  setup_contacts(game)
@@ -30,6 +32,8 @@ func setup(game):
 func tick(game):
  contact_count=0
  prepare_feet(game)
+ pose_frame+=1
+ crowded=game.sim.city and cells.size()>300
  var now=game.sim.clock
  dt=maxf(0,now-last)
  last=now
@@ -132,7 +136,7 @@ func footstep(sim,man,origin,goal,speed,reset):
   man.set_meta("velocity",Vector2.ZERO)
  else:
   var velocity=man.get_meta("velocity",Vector2.ZERO)
-  var steps=maxi(1,ceili(dt/.05))
+  var steps=maxi(1,ceili(dt/.05-.00001))
   var h=dt/steps
   for j in steps:
    var delta=goal-point
@@ -240,6 +244,10 @@ func pose(game,u,a):
   if a.visible:contact(game,u.p,forward,(7.1 if u.k=="ART" else 6.0 if u.k=="IFV" else 5.3)*a.scale.x,3.2*a.scale.x)
   trail(game,a,u.p,u.k not in ["RKT","IFV"],1.09 if u.k=="IFV" else .98 if u.k=="ART" else .88*a.scale.x)
   return
+ # Keep squad simulation and world transforms live outside the camera.
+ if game.sim.city and not game.sim.on_roof(u) and not Rect2(-200,-200,1760,1200).has_point(game.cam.unproject_position(a.position)):
+  a.remove_meta("posed")
+  return
  var rooftop=game.sim.on_roof(u)
  if rooftop:
   a.position+=Vector3(0,game.sim.walls[u.wall].roof+.14,-10)
@@ -250,6 +258,10 @@ func pose(game,u,a):
  # need periodic refreshes, except when aiming or deploying a crew weapon.
  var animate=fresh or u.k in ["AT","MG","MTR"] or last-u.fired<.25 or (roundi(last*20)+u.id)%4==0
  if not animate:animate=Rect2(-280,-280,1920,1360).has_point(game.cam.unproject_position(a.position))
+ # In dense street scenes, stagger routine limb animation. Keep movement,
+ # firing and crew setup at the full simulation rate.
+ if crowded and not fresh and last-u.fired>.25 and u.k not in ["AT","MG","MTR"] and not game.selected.has(u):
+  animate=(pose_frame+u.id)%3==0
  var span=.89 if u.covered else 1.13
  for i in a.get_child_count():
   var man=a.get_child(i)
@@ -282,6 +294,11 @@ func pose(game,u,a):
   var walking=stride>.001
   var face=from.angle_to_point(point) if walking else heading+.09*cos(seed)
   man.rotation.y=-face if reset else rotate_toward(man.rotation.y,-face,dt*8)
+  man.position=Vector3(point.x-u.p.x,game.ground_level(point)-a.position.y,point.y-u.p.y)
+  if rooftop:man.position=Vector3(offset.x*2.5,0,offset.y*2.5)
+  if not animate and not reset and not u.prone and man.get_meta("prone",0.0)==0:
+   contact(game,point,Vector2.RIGHT,1.18,1.07)
+   continue
   var swing=sin(phase)*.52 if walking and close else 0.0
   var ready=0.0
   if u.k in ["MG","MTR"]:
@@ -297,9 +314,6 @@ func pose(game,u,a):
   var flinch=maxf(0,1-(last-man.get_meta("struck",-10.0))/.36)
   var prone=move_toward(man.get_meta("prone",0.0),1.0 if u.prone and not walking else 0.0,dt*2.45)
   man.set_meta("prone",prone)
-  man.position=Vector3(point.x-u.p.x,game.ground_level(point)-a.position.y,point.y-u.p.y)
-  if rooftop:man.position=Vector3(offset.x*2.5,0,offset.y*2.5)
-  if not animate and not reset and prone==0:continue
   var drop=lerpf(stance*.33+.071*abs(swing)+.09*flinch+.055*work,.565,prone)
   for j in 2:
    var leg=man.get_child(j)
@@ -378,7 +392,7 @@ func setup_contacts(game):
  game.add_child(batch)
 
 func contact(game,p,axis,length,width):
- if contact_count>=contacts.instance_count or game.cam.size>150:return
+ if contact_count>=contacts.instance_count or game.cam.size>150 or (crowded and game.cam.size>95):return
  var across=axis.orthogonal()
  var along_y=game.ground_level(p+axis*.45)-game.ground_level(p-axis*.45)
  var cross_y=game.ground_level(p+across*.45)-game.ground_level(p-across*.45)

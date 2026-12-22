@@ -1,4 +1,6 @@
-RIDGELINE 3D     /     0.54.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.55.0     /     ASHFALL CRATER
+
+Riverbend performance update. Squads retain long city routes as they move. Large armies use local collision and sight checks. Distant infantry skip off-camera posing. In dense crowds, routine limb animation is staggered and small contact shadows are reduced at wide zoom. Selected squads, weapon crews and firing animations keep their normal cadence. Population limits and the 20 Hz simulation are unchanged.
 
 Rifle volleys now show each living shooter aiming and firing. Damage is still calculated per volley. Stranded soldiers regroup and MG range checks prevent shots across the battlefield.
 

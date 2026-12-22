@@ -797,7 +797,7 @@ func think_unit(u,dt):
  var best=INF
  var grenade=null
  var closest=INF
- for v in army:
+ for v in (spotted[1-s] if indexed_count and indexed_count==army.size() else army):
   if v.side==s or v.hp<=0 or (v.air and u.k!="AT"):continue
   if not v.seen:continue
   var r=u.p.distance_to(v.p)
@@ -976,8 +976,11 @@ func think_unit(u,dt):
  # Commit at most one automatic rifle squad per outer lane to the flank.
  var raid=false
  if u.k=="RIF" and u.target==null and u.lane!=1 and not (s==0 and priorities.get(p.p,1)>1):
-  var scout=army.filter(func(v):return v.side==s and v.k=="RIF" and v.lane==u.lane and v.target==null and v.hp>0)
-  if scout.size()>=2 and scout[1]==u:
+  var ahead=0
+  for v in army:
+   if v.id==u.id or ahead==2:break
+   if v.side==s and v.k=="RIF" and v.lane==u.lane and v.target==null and v.hp>0:ahead+=1
+  if ahead==1:
    var near=facilities[u.lane+s]
    var far=facilities[u.lane+1-s]
    var site=near if near.owner!=s or near.busy else far
@@ -1088,7 +1091,7 @@ func yield_space(u,v,step_vec):
   var p=v.p+direction.normalized()*minf(.16,maxf(.075,step_vec.length()))
   if not passable(p) or not in_bounds(p,0):continue
   var ok=true
-  for other in army:
+  for other in nearby(p,8):
    if p.distance_squared_to(other.p)>25 or other.air or other.id==v.id or other.id==u.id or other.hp<=0:continue
    if p.distance_to(other.p)<minf(clearance(v,other),v.p.distance_to(other.p)):
     ok=false
@@ -1105,7 +1108,7 @@ func yield_space(u,v,step_vec):
 func resolve_motion(u,start):
  var step_vec=u.p-start
  var proposed=u.p
- for v in army:
+ for v in nearby(start,9):
   if v.air or v.id==u.id or v.hp<=0:continue
   if start.distance_squared_to(v.p)>36:continue
   var radius=clearance(u,v)
@@ -1135,7 +1138,7 @@ func resolve_motion(u,start):
    var slide=start+direction*step_vec.length()*(1.0 if near_home else .85)
    if not passable(slide,u.tank):continue
    var free=true
-   for other in army:
+   for other in nearby(slide,8):
     if slide.distance_squared_to(other.p)>25 or other.air or other.id==u.id or other.hp<=0:continue
     var limit=(2.35 if u.tank else 1.32)+(2.35 if other.tank else 1.32)
     if slide.distance_squared_to(other.p)<minf(limit*limit,start.distance_squared_to(other.p)):
@@ -1153,6 +1156,39 @@ func resolve_motion(u,start):
   break
  u.p=proposed
  u.moving=u.p!=start
+
+# Per-tick broad phase for crowded city battles. Retain exact range and
+# line-of-sight checks. Outside a step, commands always use the live army.
+var sector_units={}
+var spotted=[[],[]]
+var indexed_count=0
+var max_sight=0.0
+
+func index_army():
+ if not city or army.size()<36:return
+ indexed_count=army.size()
+ max_sight=0.0
+ for u in army:
+  var key=Vector2i((u.p/20).floor())
+  if not sector_units.has(key):sector_units[key]=[]
+  sector_units[key].append(u)
+  max_sight=maxf(max_sight,u.sight)
+
+func nearby(p,radius):
+ if not indexed_count or army.size()!=indexed_count:return army
+ var local=[]
+ var first=Vector2i(((p-Vector2.ONE*radius)/20).floor())
+ var end=Vector2i(((p+Vector2.ONE*radius)/20).floor())
+ for x in range(first.x,end.x+1):
+  for y in range(first.y,end.y+1):
+   var bucket=sector_units.get(Vector2i(x,y))
+   if bucket!=null:local.append_array(bucket)
+ return local
+
+func clear_index():
+ indexed_count=0
+ sector_units.clear()
+ for group in spotted:group.clear()
 
 func step(dt):
  if victor>=0:return
@@ -1174,7 +1210,11 @@ func step(dt):
  if victor>=0:return
  resolve()
  if victor>=0:return
+ index_army()
  if clock>=visibility_due:spot()
+ if indexed_count:
+  for u in army:
+   if u.seen:spotted[u.side].append(u)
  fixed_step(dt)
  # A transport may board a squad mid-tick. Keep the iteration order stable.
  for u in army.duplicate():
@@ -1185,7 +1225,10 @@ func step(dt):
   if before!=u.p and not u.air:
    resolve_motion(u,before)
    if not u.moving:u.still=stationary+dt
-  if victor>=0:return
+  if victor>=0:
+   clear_index()
+   return
+ clear_index()
  medical_step(dt)
  for u in army.duplicate():
   if u.hp>0:continue
@@ -1262,7 +1305,7 @@ func visible_at(p,s=0,limit=100):
   if mast.i==8 and mast.side==s and mast.hp>0 and mast.progress>=1 and mast.p.distance_to(p)<min(limit,REACH[8]) and not blocked(mast.p,p):return true
  var h=bases[s].p
  if p.distance_squared_to(h)<min(12,limit)**2 and not blocked(h,p):return true
- for u in army:
+ for u in nearby(p,minf(limit,max_sight)+3):
   if u.side!=s or u.hp<=0 or u.retreat:continue
   if u.p.distance_squared_to(p)<min(limit,u.sight)**2 and (on_roof(u) or not blocked(u.p,p)):return true
  return false
