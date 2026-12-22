@@ -244,9 +244,9 @@ static func update(b,u,dt):
  var soft=null
  var best=INF
  var nearest=INF
- for v in b.army+b.posts:
+ for v in b.army+b.targets_sites:
   if v.side==u.side or v.hp<=0 or not v.seen or v.get("air",false):continue
-  if v.has("i") and (v.i not in [1,2,3,4,10] or v.progress<1):continue
+  if v.has("i") and not b.targetable(v):continue
   var distance=u.p.distance_to(v.p)
   var priority=distance-(100 if v==lock else 0)
   if not v.has("i") and v.k not in ["HT","LT"] and distance<=18 and priority<nearest:

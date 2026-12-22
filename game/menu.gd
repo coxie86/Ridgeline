@@ -69,7 +69,7 @@ func _draw():
  var k=Pref.values[3]*.01
  draw_set_transform(Vector2(100,400)*(1-k),0,Vector2.ONE*k)
  if not options:
-  text_at(100,181,"F I E L D    C O M M A N D      /      0.53.0",15,GOLD)
+  text_at(100,181,"F I E L D    C O M M A N D      /      0.54.0",15,GOLD)
   text_at(93,280,"RIDGELINE",84)
   draw_line(Vector2(100,311),Vector2(188,311),GOLD,4)
   button(10,100,378,320,"New match                         ›",true)

@@ -256,6 +256,10 @@ func pose(game,u,a):
   var reset=fresh or not man.visible
   man.visible=i<count
   if not man.visible or not a.visible:continue
+  if u.k=="AT" and i<2:
+   var tube=man.get_node("Body/Tube")
+   tube.rotation.z=0 if last<u.get("tube_until",-1) else 1.26
+   tube.position=Vector3.ZERO if tube.rotation.z==0 else Vector3(-.31,.31,.06)-tube.basis*Vector3(.16,.55,.245)
   if dt==0 and not reset and travel.is_zero_approx():
    contact(game,u.p+Vector2(man.position.x,man.position.z),Vector2.RIGHT,1.18,1.07)
    continue
@@ -268,6 +272,8 @@ func pose(game,u,a):
   var goal=u.p+offset.rotated(axis)
   if not game.sim.passable(goal):goal=u.p
   var from=old+Vector2(man.position.x,man.position.z)
+  # Collision avoidance may strand a soldier on the wrong side of cover.
+  if from.distance_to(goal)>5.0:reset=true
   var pace=u.stats.speed*(1.32+.09*sin(seed))+minf(2.4,from.distance_to(goal)*.64)
   var point=footstep(game.sim,man,from,goal,pace,reset)
   var stride=0.0 if reset else from.distance_to(point)
@@ -287,7 +293,7 @@ func pose(game,u,a):
   if walking:crouch*=.26
   var stance=move_toward(man.get_meta("stance",crouch),crouch,dt*3)
   man.set_meta("stance",stance)
-  var recoil=maxf(0,1-(last-u.fired)/.16)
+  var recoil=maxf(0,1-(last-man.get_meta("fired",u.fired if u.k=="MTR" else -10.0))/.16)
   var flinch=maxf(0,1-(last-man.get_meta("struck",-10.0))/.36)
   var prone=move_toward(man.get_meta("prone",0.0),1.0 if u.prone and not walking else 0.0,dt*2.45)
   man.set_meta("prone",prone)

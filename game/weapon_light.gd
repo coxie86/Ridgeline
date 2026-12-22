@@ -65,19 +65,20 @@ func intercept(u,source,gun,full,g):
  if direct:
   direction=center.direction_to(g.world(source.p,1.55))
   if last_ray.get("source",-2)==source.get("id",-1) and last_ray.time==g.sim.clock and last_ray.target==u.p:
-   var f=last_ray.flash
-   delay=.14 if gun=="PULSE" else .13 if f.gun=="MINI" else 0.0
-   var delta=center-f.p
-   var along=delta.dot(f.dir)
-   var cross_sq=delta.length_squared()-along*along
-   if along>radius and cross_sq<radius*radius:
-    var contact=f.p+f.dir*(along-sqrt(radius*radius-cross_sq))
-    direction=center.direction_to(contact)
-    if full:f.end=contact
-    var beam=last_ray.beam
-    if is_instance_valid(beam):
-     beam.position=f.p.lerp(f.end,.5)
-     beam.mesh.size.z=f.p.distance_to(f.end)
+   for ray in last_ray.get("volley",[[last_ray.flash,last_ray.beam]]):
+    var f=ray[0]
+    delay=.14 if gun=="PULSE" else .13 if f.gun=="MINI" else 0.0
+    var delta=center-f.p
+    var along=delta.dot(f.dir)
+    var cross_sq=delta.length_squared()-along*along
+    if along>radius and cross_sq<radius*radius:
+     var contact=f.p+f.dir*(along-sqrt(radius*radius-cross_sq))
+     direction=center.direction_to(contact)
+     if full:f.end=contact
+     var beam=ray[1]
+     if is_instance_valid(beam):
+      beam.position=f.p.lerp(f.end,.5)
+      beam.mesh.size.z=f.p.distance_to(f.end)
  else:
   # A nearby blast pushes into the facing side. Direct impacts use the
   # approaching tangent of the projectile's arc, including overhead fire.

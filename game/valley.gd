@@ -305,8 +305,21 @@ func aim_direct(u,gun,goal,index):
  return aim_bore(body,tip,Vector3(.025,.409,0),goal,.97+.016*(index%4))
 
 func remember_shot(u,gun,goal,index):
- var key="roof_shot" if u.tank and gun=="MG" else "main_shot"
- if not u.tank:actors[u.id].set_meta(key,[gun,goal,index,sim.clock])
+ if not u.tank:
+  var actor=actors[u.id]
+  var man=actor.get_child(index)
+  var expected=world(u.p)
+  if sim.on_roof(u):expected+=Vector3(0,sim.walls[u.wall].roof+.14,-10)
+  if actor.position.distance_to(expected)>3:
+   actor.position=expected
+   actor.remove_meta("posed")
+  if man.position.length()>5.5:
+   man.position=Vector3.ZERO
+   actor.remove_meta("posed")
+  if gun=="AT":man.get_node("Body/Tube").transform=Transform3D.IDENTITY
+  man.set_meta("fired",sim.clock)
+  if not actor.has_meta("aims"):actor.set_meta("aims",{})
+  actor.get_meta("aims")[index]=[gun,goal,sim.clock]
  return aim_direct(u,gun,goal,index)
 
 func launch_anchor(u,kind):
@@ -351,13 +364,29 @@ func trace(a,b,gun,source=null):
  var start=world(a,(1.48 if gun in ["LT","HT","IFV","RAIL"] else .85)+(.26 if not sim.ash and sim.surface(a)>0 else 0))
  var finish=target_height(b)
  if source!=null and actors.has(source.get("id",-1)):
-  var actor=actors[source.id]
-  var count=maxi(1,ceili(source.hp*source.stats.troops/100))
-  var index=0 if source.tank or gun=="MG" else mini(2,count-1) if gun=="SMG" else int(sim.clock*13)%count
-  start=remember_shot(source,gun,finish,index)
+  if not source.tank:
+   var count=ceili(source.hp*source.stats.troops/100)
+   var rays=[]
+   var victims=actors.get(source.get("volley_target",-1))
+   var targets=[]
+   if victims!=null and victims.visible and victims.position.distance_to(finish)<4:
+    for soldier in victims.get_children():
+     if soldier.visible and soldier.position.length()<5:
+      targets.append(soldier.global_position+Vector3.UP*(1.04-.66*soldier.get_meta("prone",0.0)))
+   for index in range(sim.first_shooter(source,gun),1 if gun=="MG" else count):
+    if not targets.is_empty():finish=targets[(index+source.id)%targets.size()]
+    start=remember_shot(source,gun,finish,index)
+    draw_round(start,finish,rotary,gun,a,b,source)
+    rays.append([weapons.last_ray.flash,weapons.last_ray.beam])
+   weapons.last_ray.volley=rays
+   return
+  start=remember_shot(source,gun,finish,0)
  elif source!=null and source.get("i",-1)==1:
   source.heading=-a.angle_to_point(b)
   start=world(a+Vector2.from_angle(-source.heading)*2.5,1.72)
+ draw_round(start,finish,rotary,gun,a,b,source)
+
+func draw_round(start,finish,rotary,gun,a,b,source):
  motion.flash(start,finish,"MINI" if rotary else gun,sim.clock)
  weapons.last_ray={"source":source.get("id",-1) if source!=null else -1,"time":sim.clock,"target":b,"flash":motion.flashes.back(),"beam":null}
  if rotary or gun=="PULSE":return
@@ -523,7 +552,7 @@ func sync():
   if a.has("aim_frame"):
    fixed_models[i].get_node("Launcher").global_basis=a.aim_frame
   fixed_models[i].visible=a.hp>0 and (a.i not in [5,6,7] or a.progress<1) and (not fog or not a.side or (a.i!=0 and sim.visible_at(a.p)))
-  fixed_models[i].scale.y=max(.06,min(a.progress,1))
+  fixed_models[i].scale.y=max(.18,min(a.progress,1))
  while scar_count<sim.scars.size():
   var p=sim.scars[scar_count]
   scar_count+=1
@@ -558,7 +587,7 @@ func sync():
    pair[1].set_meta("cleared",true)
   pair[1].position=world(pair[0].p)
   pair[1].visible=pair[0].paid and (not fog or not pair[0].side or sim.visible_at(pair[0].p))
-  pair[1].scale.y=max(.04,pair[0].progress)
+  pair[1].scale.y=max(.18,pair[0].progress)
  var live={}
  for u in sim.army:
   live[u.id]=u
@@ -581,13 +610,14 @@ func sync():
    if not weapon.has_node("Barrels"):kit.rotary(weapon)
    weapon.get_node("Barrels").rotation.x=u.angle
   motion.pose(self,u,a)
-  for key in ["main_shot","roof_shot"]:
-   if not a.has_meta(key):continue
-   var shot=a.get_meta(key)
-   if sim.clock-shot[3]<.2 and not u.moving:
-    aim_direct(u,shot[0],shot[1],shot[2])
-   else:
-    a.remove_meta(key)
+  if a.has_meta("aims"):
+   var aims=a.get_meta("aims")
+   for index in aims.keys():
+    var shot=aims[index]
+    if sim.clock-shot[2]<.2 and a.get_child(index).visible:
+     aim_direct(u,shot[0],shot[1],index)
+    else:aims.erase(index)
+   if aims.is_empty():a.remove_meta("aims")
   sync_deployment(u,a)
   if not a.visible:a.remove_meta("posed")
  for id in breastworks.keys():
@@ -805,12 +835,12 @@ func _notification(what):
 func enemy_at(pos):
  var best=null
  var radius=21
- for v in sim.army+sim.posts:
+ for v in sim.army+sim.targets_sites:
   if not v.side or not v.seen or v.hp<=0:continue
-  if v.has("i") and (v.i not in [1,2,3,4,10] or v.progress<1):continue
+  if v.has("i") and not sim.targetable(v):continue
   var at_pos=unit_screen(v)
   var distance=min(pos.distance_to(at_pos),pos.distance_to(at_pos-Vector2(0,15)))
-  if v.has("i"):distance=min(distance,pos.distance_to(screen(v.p,[.5,2.6,7,3.6,4.5,0,0,0,0,0,4][v.i])-Vector2(0,9)))
+  if v.has("i"):distance=min(distance,pos.distance_to(screen(v.p,[.5,2.6,7,3.6,4.5,0,0,0,0,0,4,2][v.i])-Vector2(0,9)))
   if distance<radius:
    radius=distance
    best=v

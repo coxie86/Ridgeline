@@ -195,6 +195,7 @@ func build(s,i):
  var cost=split(price)
  if not afford(s,cost):return shortage(s,cost)
  stock[s]-=cost
+ b.merge({"id":-100000-2*i-s,"i":11,"k":"Construction","tank":false,"seen":false,"hp":180.0},true)
  b.paid=true
  return POSTS[b.kind]+" ordered"
 

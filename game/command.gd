@@ -196,7 +196,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.53.0",12,GREY)
+ text(Vector2(24,51),("RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.54.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -845,7 +845,7 @@ func strategic(b):
  for a in e.yards[0]+b.posts+b.hospitals:
   if a.side or not a.get("paid",true) or a.get("hp",1)<=0:continue
   var p=map_xy(a.p)
-  if a.has("i"):
+  if a.has("i") and not a.has("index"):
    var hover=game.mouse.distance_to(p)<16
    if hover and b.REACH[a.i]>0:
     map_ring(p,b.REACH[a.i],GOLD)

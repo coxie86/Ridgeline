@@ -533,11 +533,18 @@ func crew_ready(u):
 func miss_rate(u,bonus):
  return [.14,.07,0.0][bonus] if u.get("pulse",false) else [.24,.12,0.0][bonus]
 
+func first_shooter(u,gun):
+ if gun!="SMG":return 0
+ if u.k=="MG":return 1
+ return 2 if clock<u.get("tube_until",-1) else 0
+
 func fire(u,t,secondary=false):
- if u.get("minigun",false) and (u.spin<1 or not u.deployed or u.moving or u.pack>0):return
+ if not secondary and u.get("minigun",false) and (u.spin<1 or not u.deployed or u.moving or u.pack>0):return
  if u.get("k","")=="MTR" and not crew_ready(u):return
  if not secondary and u.stats.has("minimum") and not in_range(u,t.p):return
- var smg=secondary and u.k=="AT"
+ var smg=secondary and u.k in ["AT","MG"]
+ if smg and (t.get("tank",false) or u.p.distance_to(t.p)>9):return
+ if u.k=="MG" and not secondary and not u.has("i") and not in_range(u,t.p):return
  var gun="SMG" if smg else "MG" if secondary else u.k
  if not secondary and u.get("rail",false):gun="RAIL"
  if not secondary and u.get("pulse",false):gun="PULSE"
@@ -547,7 +554,7 @@ func fire(u,t,secondary=false):
  var power=(.65 if u.k=="TH" else 1.5) if secondary else u.stats.damage
  if smg:
   u.mg=.34
-  power=.65*max(0,ceili(u.hp*u.stats.troops/100)-2)
+  power=.65*max(0,ceili(u.hp*u.stats.troops/100)-first_shooter(u,gun))
   if power==0:return
  elif secondary:u.mg=0.23
  else:u.cd=u.stats.reload*(.85 if u.tank and supply.unlocked[u.side].has(3) else 1.0)
@@ -564,6 +571,7 @@ func fire(u,t,secondary=false):
   return
  if gun in ["MTR","AT","ART"]:
   var scatter=Vector2.ZERO
+  if gun=="AT":u.tube_until=clock+.45
   if gun=="AT" and t.get("tank",false):
    launch(u,t.p,gun,power,0,t)
    return
@@ -574,9 +582,13 @@ func fire(u,t,secondary=false):
  if gun=="SNP":
   events.SNP+=1
   u.reveal=clock+2.6
- if u.side==0 or u.seen:shot.emit(u.p,t.p,gun,u)
+ if u.side==0 or u.seen:
+  # Only pass the actor ID through the synchronous signal, never retain the target.
+  if not u.tank and not t.get("tank",true) and not t.has("i"):u.volley_target=t.get("id",-1)
+  shot.emit(u.p,t.p,gun,u)
+  u.erase("volley_target")
  if t.has("i"):
-  t.hp=max(0,t.hp-power*(1.0 if u.tank else .55))
+  damage_site(t,power*(1.0 if u.tank else .55))
   return
  if not t.has("k"):
   t.hp=max(0,t.hp-power)
@@ -792,11 +804,11 @@ func think_unit(u,dt):
   closest=min(closest,r)
   if r>u.stats.range:continue
   if not v.air and not on_roof(u) and not on_roof(v) and u.k not in ["MTR","ART","RKT"] and blocked(u.p,v.p):continue
+  if u.k in ["AT","MG"] and not v.tank and r<=9 and (soft==null or v==designated or (soft!=designated and r<u.p.distance_to(soft.p))):soft=v
   if u.k=="MG" and u.mark!=null and u.dir.dot(u.p.direction_to(v.p))<cos(.65):continue
   if u.k=="SNP" and (v.tank or u.silent):continue
-  if u.k=="AT" and not v.tank and r<=9 and (soft==null or r<u.p.distance_to(soft.p)):soft=v
   if r<u.stats.get("minimum",0):continue
-  if u.k=="AT" and not v.tank and v.k!="MTR" and v.id!=u.pursuit and not (v.covered and (v.k in ["MG","MTR"] or v.wall>=0)):continue
+  if u.k=="AT" and not v.tank and not (r>9 and v.covered and v.wall>=0):continue
   if u.k=="RIF" and not v.tank and not v.retreat and r<=10 and (grenade==null or v.k=="MG"):grenade=v
   if u.k in ["HT","LT"] and not v.tank and r<=14 and (soft==null or r<u.p.distance_to(soft.p)):soft=v
   var cost=r+(8 if v.retreat else 0)-(11 if u.tank and v.tank else 0)
@@ -811,12 +823,12 @@ func think_unit(u,dt):
    best=cost
    enemy=v
  if u.k not in ["MED","SNP"]:
-  for a in posts:
-   if a.side==s or a.hp<=0 or not a.seen or a.progress<1 or a.i not in [1,2,3,4,10]:continue
+  for a in targets_sites:
+   if a.side==s or not targetable(a):continue
    if not in_range(u,a.p):continue
    if u.k not in ["MTR","ART","RKT"] and blocked(u.p,a.p):continue
    if u.k=="MG" and u.mark!=null and u.dir.dot(u.p.direction_to(a.p))<cos(.65):continue
-   var cost=u.p.distance_to(a.p)-(65 if a.i in [3,4] else 8)
+   var cost=u.p.distance_to(a.p)-(4 if a.progress<1 else 65 if a.i in [3,4] else 8)
    if a.id==u.focus:cost-=1.75
    if a.id==u.pursuit:cost=-1000
    if cost<best:
@@ -832,8 +844,9 @@ func think_unit(u,dt):
  if u.k in ["LT","HT"] and soft!=null:
   u.roof_target=soft.p
   u.roof_time=clock
+ if u.k=="AT" and (enemy!=null or (soft==null and in_range(u,h.p))):u.tube_until=clock+.45
  if soft!=null:
-  if u.k=="AT":
+  if u.k in ["AT","MG"]:
    if u.mg<=0:fire(u,soft,true)
   else:
    var aim=u.p.angle_to_point(soft.p)
@@ -1150,12 +1163,7 @@ func step(dt):
   reorg=clock+2
   for side in 2:
    if not supply.auto_build[side] or supply.saving(side) or not supply.afford(side,supply.split(470)) or supply.online(side)<1:continue
-   for site in points:
-    if site.owner!=side or site.busy or posts.any(func(a):return a.side==side and a.hp>0 and a.p.distance_to(site.p)<11):continue
-    var type=[1,2,3,0,4,7,8,9][(points.find(site)+side*3+int(clock/90))%8]
-    if army.any(func(v):return v.air and v.side!=side) and not posts.any(func(a):return a.i==10 and a.side==side and a.hp>0):type=10
-    construct(site.p+Vector2((side*2-1)*8,4),side,type)
-    break
+   reinforce(side)
   for a in army:
    if a.k!="AT":continue
    var attached=teams.any(func(t):return t.id==a.team and t.role=="Armour")
@@ -1261,8 +1269,12 @@ func visible_at(p,s=0,limit=100):
 
 func spot():
  visibility_due=clock+.15
- for a in posts:
-  if a.i in [1,2,3,4,10]:a.seen=a.hp>0 and visible_at(a.p,1-a.side)
+ targets_sites=posts.duplicate()
+ for side in 2:
+  for yard in supply.yards[side]:
+   if yard.paid and yard.progress<1:targets_sites.append(yard)
+ for a in targets_sites:
+  a.seen=a.hp>0 and a.i!=0 and (a.progress<1 or a.i in [1,2,3,4,10]) and visible_at(a.p,1-a.side)
  for u in army:
   var limit=100
   if u.k=="SNP":limit=14 if clock<u.reveal else 7
@@ -1391,8 +1403,9 @@ func ground_impact(r):
  if r.k not in ["AT","IFV"]:
   scars.append(r.p)
   if ash:ash.shelter[r.p.round()]=true
- for a in posts:
-  if a.i!=6 and a.p.distance_to(r.p)<r.radius:a.hp-=r.power
+ for a in posts+supply.yards[0]+supply.yards[1]:
+  if a.has("index") and (not a.paid or a.progress>=1):continue
+  if (a.i!=6 or a.progress<1) and a.p.distance_to(r.p)<r.radius:damage_site(a,r.power)
  for w in walls:
   if w.p.distance_to(r.p)<r.radius:w.hp-=r.power*1.7
  shot.emit(r.p,r.p,"wreck",r)
@@ -1555,14 +1568,48 @@ const COST=[45,220,150,320,480,200,250,95,180,350,390]
 const MIN_REACH=[0,0,0,6,20,0,0,0,0,0,0]
 const REACH=[3,24,42,48,112,0,0,0,35,14,Air.RANGE]
 var posts=[]
+var targets_sites=[]
+
+func targetable(a):
+ return a.hp>0 and a.seen and a.i!=0 and (a.progress<1 or a.i in [1,2,3,4,10])
+
+func damage_site(a,amount):
+ # Low foundations expose less surface. Even late builds survive one full hit.
+ if a.progress<1:amount=minf(52,amount*lerpf(.32,1.0,a.progress))
+ a.hp=maxf(0,a.hp-amount)
+ if a.hp<=0 and a.has("index"):
+  a.paid=false
+  a.progress=0.0
+  a.worker=-1
+  a.seen=false
+
 var scars=[]
 var priorities={}
 var reserve_grenades=false
+func reinforce(side):
+ var friendly=posts.filter(func(a):return a.side==side and a.hp>0)
+ if friendly.filter(func(a):return a.progress<1).size()>=2:return
+ # Spread the first line across held objectives before adding a second layer.
+ for layer in 3:
+  for site in points:
+   if site.owner!=side or site.busy:continue
+   var local=friendly.filter(func(a):return a.p.distance_to(site.p)<13)
+   if local.size()!=layer:continue
+   var type=[1,3,1,4][(points.find(site)+side)%4]
+   if layer==1:type=7 if points.find(site)%2 else 5
+   if layer==2:type=[4,2,9,8][(points.find(site)+side)%4]
+   if army.any(func(v):return v.air and v.side!=side) and not friendly.any(func(a):return a.i==10):type=10
+   for j in 8:
+    var pos=site.p+Vector2(1-2*side,0).rotated((j+layer*3)*PI/4)*10
+    if (posts+walls+bases).any(func(a):return a.get("hp",1)>0 and a.p.distance_to(pos)<5):continue
+    if construct(pos,side,type).begins_with("Queued"):return
+
 func construct(p,s,i):
  if not passable(p) or not in_bounds(p,1):return "Outside build area"
  var cost=supply.split(COST[i])
  if not supply.afford(s,cost):return supply.shortage(s,cost)
  for a in points+supply.depots+posts:
+  if a.get("hp",1)<=0:continue
   if i==7 and a.p.distance_to(p)<7.2:return "Leave room for the trench"
   if a.p.distance_to(p)<(4.5 if a.has("cap") else 2):return "Choose open ground"
  supply.stock[s]-=cost
@@ -1600,6 +1647,7 @@ func work_post(u,dt):
     if a.i==7:
      walls.back().trench=true
      walls.back().hp=175
+    walls.back().hp*=a.hp/135.0
    if a.progress>=1 and a.i==6:
     hospitals.append({"p":a.p,"side":a.side})
     hospital.emit(a.p)
@@ -1679,7 +1727,8 @@ func aid_limit(u):
 
 func contact(u):
  if u.pursuit:
-  for enemy in (posts if u.pursuit<0 else army):
+  for enemy in (targets_sites if u.pursuit<0 else army):
+   if enemy.has("i") and not targetable(enemy):continue
    if enemy.id==u.pursuit and enemy.hp>0 and enemy.seen and enemy.side!=u.side:return enemy
  return null
 
@@ -1768,6 +1817,7 @@ func site_error(p,code):
  var radius=7.0 if code==16 else 3.0 if code>=10 or code==7 else 1.6
  var index=supply.AIRFIELD if code==16 else code-10
  for a in points+supply.depots+bases+posts+walls+hospitals:
+  if a.get("hp",1)<=0:continue
   if a.p.distance_to(p)<radius+(a.half_width if a.has("depot") else 4.2 if a.has("cap") or bases.has(a) else 1.5):return "Choose open ground"
  for s in 2:
   for yard in supply.yards[s]:

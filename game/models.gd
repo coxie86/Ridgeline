@@ -427,7 +427,10 @@ func unit(u):
    if u.k=="AT" and i<2:
     shaft(Vector3(-.57,.55,.245),Vector3(.89,.55,.245),.165,"545935")
     for x in [-.57,-.36,.55,.86]:shaft(Vector3(x,.55,.245),Vector3(x+.064,.55,.245),.199,INK)
-    flush(man.get_node("Body"))
+    var tube=Node3D.new()
+    tube.name="Tube"
+    man.get_node("Body").add_child(tube)
+    flush(tube)
    if u.k=="MG" and i==0:
     var weapon=Node3D.new()
     weapon.name="Gun"

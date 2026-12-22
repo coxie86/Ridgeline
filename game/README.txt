@@ -1,4 +1,10 @@
-RIDGELINE 3D     /     0.53.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.54.0     /     ASHFALL CRATER
+
+Rifle volleys now show each living shooter aiming and firing. Damage is still calculated per volley. Stranded soldiers regroup and MG range checks prevent shots across the battlefield.
+
+MG and minigun assistants defend the crew with SMGs within 9 m, including during setup. AT troops sling their launchers for close infantry fights. When engaging vehicles, the launcher pair handles missiles while the other soldiers can continue firing SMGs.
+
+Engineers can build up to three layers around a held point, with a limit of two unfinished automatic projects at once per side. Right-click a spotted enemy construction site to focus fire. Foundations take 32% damage initially, rising to full damage as construction finishes. Each hit is capped at 52 damage during construction. Destroyed sites must be ordered again. Concealed mines stay hidden.
 
 Capture supply yards, fuel terminals and power stations by moving infantry into the marked 4.2 m circle. The facilities have moved off the roads on all three maps. Open gates lead into the courtyard. Capture time, contested income and resource yields are unchanged. The fences and small props are decorative.
 

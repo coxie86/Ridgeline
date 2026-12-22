@@ -32,6 +32,7 @@ func run():
  assert(rifle.stats.range>original.stats.range and rifle.stats.range<heavy.stats.range)
  var hits=[]
  for shooter in [original,rifle,heavy,mg]:
+  enemy.p=shooter.p+Vector2(7,0)
   var count=0
   for i in 100:
    enemy.hp=100
