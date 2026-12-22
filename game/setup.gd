@@ -34,7 +34,7 @@ func _draw():
  for i in 35:draw_line(Vector2(i*40,0),Vector2(i*40,800),Color("19272d"))
  label(65,67,"RIDGELINE    /    3D",23,GOLD)
  option(13,942,25,195,"‹   Main menu")
- label(1175,67,"V  0.55.0",16,DIM)
+ label(1175,67,"V  0.56.0",16,DIM)
  draw_line(Vector2(65,95),Vector2(1290,95),Color("42545d"))
  var layout_map=City if Match.city else Ash
  label(65,162,"Riverbend" if Match.city else "Ashfall Crater" if Match.crater else "Kestrel Valley",42)
@@ -95,8 +95,14 @@ func _draw():
  option(23,1130,144,159,"Riverbend",Match.city)
  label(794,229,"02    STARTING ARMY",16,GOLD)
  for i in 4:option(2+i,794+i*126,243,116,["None","Small","Normal","Large"][i],Match.size_choice==i)
- var n=[0,7,18,28][Match.size_choice]
- label(794,319,"Empty HQ with power and barracks online." if n==0 else "%d infantry squads per side"%n,16,DIM)
+ label(794,331,"Population per side",15,GOLD)
+ for i in Match.CAPS.size():
+  var x=967+i*82
+  var rect=Rect2(x,302,77,36)
+  controls[24+i]=rect
+  var chosen=Match.cap==Match.CAPS[i]
+  draw_rect(rect,GOLD if chosen else Color("42585f" if hover==24+i else "23353e"))
+  label(x+15,326,str(Match.CAPS[i]),16,INK if chosen else PAPER)
  label(794,350,"03    STARTING MANPOWER  /  MATERIEL  /  ENERGY",16,GOLD)
  option(6,794,365,242,"Normal    260 / 430 / 160",not Match.quick)
  option(7,1047,365,242,"Quick    750 / 1250 / 500",Match.quick)
@@ -109,7 +115,7 @@ func _draw():
  option(12,1047,589,242,"Explored map    "+("ON" if Match.start_explored else "OFF"),Match.start_explored)
  label(794,666,("Enemies need spotting" if Match.start_fog else "All enemies visible")+"   /   "+("Terrain revealed" if Match.start_explored else "Scout to reveal terrain"),15,DIM)
  option(8,794,682,495,"Preparing terrain..." if busy else "Start match                                      ENTER",true)
- label(794,766,"N    Return to setup during a match",16,DIM)
+ label(794,766,"1,500+ population can slow large battles" if Match.cap>1000 else "N    Return to setup during a match",16,GOLD if Match.cap>1000 else DIM)
 func action(id):
  if busy:return
  if id==13:get_tree().change_scene_to_file("res://Menu.tscn")
@@ -123,6 +129,7 @@ func action(id):
  elif id==12:Match.start_explored=not Match.start_explored
  elif id>=14 and id<19:Match.weather=id-14
  elif id>=19 and id<23:Match.time_of_day=id-19
+ elif id>=24 and id<28:Match.cap=Match.CAPS[id-24]
  elif id==8:
   busy=true
   queue_redraw()

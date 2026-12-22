@@ -38,6 +38,7 @@ func _init():
  b.supply.yards[0][3].progress=1
  assert(b.supply.recruit(0,"RKT").contains("limit"))
  truck.hp=0
+ b.supply.elapsed=360
  for side in 2:
   for code in ["HVI","RKT"]:
    b.supply.yards[side][3].progress=1

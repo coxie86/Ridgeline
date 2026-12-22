@@ -186,6 +186,18 @@
       "seconds": 24,
       "pop": 22,
       "limit_per_1000": 2
+    },
+    "JET": {
+      "troops": 0,
+      "speed": 37,
+      "range": 48,
+      "damage": 58,
+      "reload": 2.1,
+      "armor": 0.85,
+      "cost": 880,
+      "seconds": 65,
+      "pop": 70,
+      "limit_per_1000": 2
     }
   },
   "population": 1000,

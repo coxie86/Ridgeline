@@ -14,6 +14,7 @@ func run():
  var b=g.sim
  g.audio.silent=true
  var e=b.supply
+ e.elapsed=360
  var ops=b.strikes
  g.fog=true
  var center=Vector2(-75,0)
@@ -56,14 +57,14 @@ func run():
  g.map_order(MOUSE_BUTTON_LEFT)
  g.mouse=g.hud.map_xy(center+Vector2(0,22))
  g.map_order(MOUSE_BUTTON_LEFT)
- assert(ops.active.dir.is_equal_approx(Vector2.DOWN) and ops.active.hits.size()==20)
+ assert(ops.active.dir.is_equal_approx(Vector2.DOWN) and ops.active.hits.size()==43)
  g.sync()
  assert(g.strike_jet!=null)
  var target=b.spawn(1,1,"RIF",0)
  target.p=center+Vector2(0,12)
- b.clock=65
+ b.clock=66
  ops.update(b)
- assert(target.hp<100 and b.scars.size()==8 and ops.wait_time(b,1)==175)
+ assert(target.hp<100 and b.scars.size()==31 and ops.wait_time(b,1)==174)
  b.clock=120
  ops.update(b)
  g.sync()
@@ -72,13 +73,13 @@ func run():
  g.command(47)
  g.mouse=g.hud.map_xy(center)
  g.map_order(MOUSE_BUTTON_LEFT)
- assert(ops.active.hits.size()==12 and ops.wait_time(b,2)==150)
+ assert(ops.active.hits.size()==24 and ops.wait_time(b,2)==150)
  b.clock=124
  ops.update(b)
- assert(b.scars.size()==10)
- b.clock=132
+ assert(b.scars.size()==33)
+ b.clock=137
  ops.update(b)
- assert(b.scars.size()==20 and ops.active==null)
+ assert(b.scars.size()==55 and ops.active==null)
  assert(e.stock[0]==funds-ops.SPECS[0].cost-ops.SPECS[1].cost-ops.SPECS[2].cost)
  print("PASS staggered barrage and cooldowns")
  quit()

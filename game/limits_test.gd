@@ -3,6 +3,7 @@ extends SceneTree
 func _init():
  var b=load("res://battle.gd").new(false,2,true)
  var e=b.supply
+ e.elapsed=360
  e.auto_build=[false,false]
  e.auto_train=[false,false]
  e.auto_research=[false,false]

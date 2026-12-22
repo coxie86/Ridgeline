@@ -58,6 +58,9 @@ func run():
  gun.p=tank.p+Vector2(12,0)
  b.spot()
  b.think(tank,.05)
+ assert(tank.focus==foe.id)
+ foe.hp=0
+ b.think(tank,.05)
  assert(tank.focus==gun.id)
  gun.hp=0
  b.construct(tank.p+Vector2(14,0),1,4)

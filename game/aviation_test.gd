@@ -108,7 +108,7 @@ func run():
  gunship.cd=0
  b.spot()
  b.think(gunship,.1)
- assert(b.rounds.is_empty() and gunship.missiles==6 and gunship.mg>0)
+ assert(b.rounds.size()==1 and b.rounds.back().lock==transport and gunship.missiles==5 and gunship.mg>0)
  b.clock+=1
  b.resolve()
  assert(squad.hp<100 and transport.hp==100)

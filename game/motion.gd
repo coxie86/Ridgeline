@@ -182,6 +182,7 @@ func pose(game,u,a):
  if u.air:
   a.position.y+=u.altitude+(.12*sin(game.sim.clock*3+u.id) if u.altitude==game.sim.Air.HEIGHT else 0.0)
   a.basis=game.sim.Air.frame(u)
+  if u.k=="JET":return
   if u.k=="TH":
    var crew=game.sim.Air.crew(u)
    for i in 2:
@@ -200,8 +201,8 @@ func pose(game,u,a):
    else:
     gun.rotation.y=rotate_toward(gun.rotation.y,0,dt*4)
     gun.get_node("Barrel").rotation.z=move_toward(gun.get_node("Barrel").rotation.z,0,dt*4)
-  a.get_node("Rotor").rotation.y=game.sim.clock*24
-  a.get_node("Tail").rotation=Vector3(PI/2,0,game.sim.clock*38)
+  a.get_node("Rotor").rotation.y=game.age*42
+  a.get_node("Tail").rotation=Vector3(PI/2,0,game.age*97)
   if a.visible:contact(game,u.p,u.dir,5.4,2.7)
   return
  if u.tank:

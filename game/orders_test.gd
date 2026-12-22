@@ -94,6 +94,7 @@ func run():
  assert(e.yards[0][3].paid)
  e.yards[0][0].progress=1
  e.yards[0][3].progress=1
+ e.elapsed=360
  g.command(24)
  assert(e.queues[0].size()==2 and e.queues[0][1].k=="HT")
  g.command(50)

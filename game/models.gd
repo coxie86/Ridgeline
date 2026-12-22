@@ -8,7 +8,7 @@ var base_foliage=[]
 
 func clear_pad(p):
  for item in base_foliage:
-  if item[0].distance_squared_to(p)<100:
+  if Rect2(p-Vector2(18,13),Vector2(36,21)).has_point(item[0]):
    item[1].set_instance_transform(item[2],Transform3D(Basis.IDENTITY,Vector3.DOWN*100))
 
 var painting_armour=false
@@ -289,6 +289,7 @@ func carrier(root,suit,col):
  fit_barrel(turret,Vector3(.4,2.12,0),IFV_MUZZLE,.08)
 
 func unit(u):
+ if u.k=="JET":return strike_aircraft()
  var root=Node3D.new()
  var col="4184a5" if not u.side else "bd5541"
  var suit="68745d" if not u.side else "866c53"
@@ -416,7 +417,11 @@ func unit(u):
    box(0,1.96,0,.44,.26,.26,INK)
    box(-.03,1.98,.24,.29,.25,.17,"56573a")
    flush(roof)
-   shaft(Vector3(.1,2.05,0),Vector3(1.05,2.05,0),.071,INK)
+   if u.k=="HT":
+    box(.58,2.05,0,.87,.17,.21,"363e49")
+    for j in 5:box(.32+j*.135,2.05,0,.046,.19,.24,"cc84ff")
+    box(1.0,2.05,0,.10,.12,.16,"f2cdff")
+   else:shaft(Vector3(.1,2.05,0),Vector3(1.05,2.05,0),.071,INK)
    fit_barrel(roof,Vector3(.16,2.05,0),Vector3(1.05,2.05,0),.035)
   painting_armour=false
  else:
@@ -545,6 +550,18 @@ func supply_site(parent,index,side):
   for j in 40:
    var angle=TAU*j/40
    box(4.18*cos(angle),.16,4.18*sin(angle),.23,.04,.64,"efc665",-angle)
+  # Short takeoff strip beside the helicopter pad.
+  box(0,.045,-9,34,.13,5.6,"38434a")
+  for j in 11:box(-15+3*j,.12,-9,1.55,.03,.13,"fff5d5")
+  for d in [-1,1]:
+   box(0,.12,-9+d*2.55,33,.03,.09,"eeeacf")
+   for j in 6:box(15*d,.13,-11+j*.78,2.3,.03,.29,"eeeacf")
+   for j in 12:box(-16+j*2.9,.18,-9+d*2.73,.15,.13,.15,"8fdcff")
+  box(-11,2,0,9,4,10,"65737a")
+  box(-11,4.14,0,9.4,.33,10.3,"97a4a7")
+  box(-11,1.83,-5.05,8,3.6,.18,INK)
+  box(-11,3.82,-5.14,8,.24,.16,trim)
+  for j in 8:box(-15+j*1.14,4.35,0,.1,.11,10,"526169")
   # Low fuel station and operations hut clear of the rotor disc.
   box(4.45,1.1,5.24,3.2,2,1.64,"89938a")
   box(4.45,1.65,5.24,3.25,.51,1.69,"233743")
@@ -889,7 +906,7 @@ func helicopter(root,transport,suit,col):
    box(-.62,-.52,width*d,1.81,.09,.19,INK)
   else:
    box(.1,0,d*1.34,1.06,.16,1.62,suit)
-   for z in [1.23,1.88]:
+   for z in [1.23,1.62,2.01]:
     shaft(Vector3(-.78,-.22,d*z),Vector3(.88,-.22,d*z),.38,INK)
     shaft(Vector3(.88,-.22,d*z),Vector3(.95,-.22,d*z),.34,col)
   for x in [-1.18,1.14]:
@@ -945,6 +962,18 @@ func helicopter(root,transport,suit,col):
    shaft(dir*.1,dir*radius,.09 if tail else .135,INK)
    shaft(dir*radius*.92,dir*radius,.1 if tail else .15,"e1b754")
   flush(rotor)
+  var blur=MeshInstance3D.new()
+  var disc=CylinderMesh.new()
+  disc.top_radius=radius
+  disc.bottom_radius=radius
+  disc.height=.012
+  var film=StandardMaterial3D.new()
+  film.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+  film.albedo_color=Color(.19,.23,.26,.16)
+  blur.mesh=disc
+  blur.material_override=film
+  blur.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  rotor.add_child(blur)
 
 func rotary(weapon):
  # The original barrel becomes the central axle.

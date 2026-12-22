@@ -14,6 +14,7 @@ func run():
  var b=g.sim
  g.audio.silent=true
  var e=b.supply
+ e.elapsed=360
  var rifle=b.spawn(0,1,"RIF",0)
  var enemy=b.spawn(1,1,"RIF",0)
  var mg=b.spawn(0,1,"MG",0)
@@ -25,7 +26,7 @@ func run():
  g.command(39)
  g.command(39)
  g.sync()
- assert(e.stock[0]==Vector3(1960,1840,1800))
+ assert(e.stock[0]==Vector3.ONE*2000-e.split(e.PRICE[e.PULSE],"tech"))
  assert(rifle.pulse and b.spawn(0,1,"RIF",1).pulse and not enemy.pulse)
  assert(not heavy.pulse and not mg.pulse and b.cfg.units.RIF.damage==6)
  assert(g.actors[rifle.id].get_child(0).has_node("Body/Pulse"))

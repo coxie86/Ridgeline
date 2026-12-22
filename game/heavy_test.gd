@@ -27,6 +27,7 @@ func run():
  b.think(heavy,3)
  assert(heavy.morale==125 and not heavy.retreat)
  var e=b.supply
+ e.elapsed=360
  e.stock[0]=Vector3.ONE*3000
  for i in [0,4]:e.yards[0][i].progress=1
  var funds=e.stock[0]

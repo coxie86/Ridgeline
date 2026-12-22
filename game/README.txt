@@ -1,4 +1,21 @@
-RIDGELINE 3D     /     0.55.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.56.0     /     ASHFALL CRATER
+
+Choose 500, 1,000, 1,500 or 2,000 population per side. The default is 1,000. Larger battles can slow down, especially when hundreds of rifle squads gather in one place. Specialist limits scale with the cap. Rifles can use every remaining slot.
+
+Both teams start with automatic research enabled. Change it in Strategy > Production > Armory. The match clock unlocks four tiers. Buildings and resource costs still apply.
+
+* Early — infantry, light armour, helicopters and core upgrades.
+* Mid at 90 seconds — loader assist, composite armour and artillery barrages.
+* Late at 210 seconds — jets, mobile artillery, rocket trucks, miniguns and bombing runs.
+* Endgame at 360 seconds — heavy tanks, the upgraded tank reserve, energy weapons, shields and orbital strikes.
+
+Train jets from the airfield. Select a jet, choose Bomb or Napalm and click a ground position. Jets carry four interceptors, three ground payloads and two automatic flares. Napalm burns for eight seconds. Damaged or depleted jets return to the runway to repair and rearm. Attack helicopters can intercept aircraft with their six missiles.
+
+Heavy tanks use a 14 m heavy pulse mount against infantry. They close to pulse range unless holding position. The main gun favours armour and can fire at infantry when armour is absent. Squad members stagger their shots. Pulse bursts deliver three timed hits on a successful volley. Gauss infantry charge for 0.75 seconds against vehicles and deliver 2.5 times the usual damage with a longer reload.
+
+Choose a grenade or ground-fire target outside range to order an approach. Ordinary movement and attack orders allow travel time and expire after arrival or a prolonged engagement. Urgent objectives can intervene after 20 seconds. Hold, deploy and garrison orders persist. Retreating ground units move 30% faster while returning.
+
+On Riverbend, select one combat squad and right-click a building with the yellow garrison cursor. Most homes, shops and warehouses work this way. The entrance marker appears when assigned. District buildings keep their shared scenery meshes even if their garrison is destroyed. Only skyscrapers support rooftop deployment.
 
 Riverbend performance update. Squads retain long city routes as they move. Large armies use local collision and sight checks. Distant infantry skip off-camera posing. In dense crowds, routine limb animation is staggered and small contact shadows are reduced at wide zoom. Selected squads, weapon crews and firing animations keep their normal cadence. Population limits and the 20 Hz simulation are unchanged.
 
@@ -98,9 +115,9 @@ Press B and choose Strikes. Pick a strike and click its centre on the strategy m
 
 Prices are in manpower / materiel / energy. All strikes share a 60-second lockout in addition to their individual cooldowns. Timers use match time.
 
-* Orbital laser — 0 / 200 / 600. Hits a small area after 4 seconds. Recharges in 240 seconds.
-* Strafe and bomb — 60 / 360 / 200. An aircraft sweeps a 36-unit line with cannon fire and seven bombs after 3 seconds. Recharges in 180 seconds.
-* Artillery barrage — 40 / 450 / 100. Twelve staggered impacts begin after 3.5 seconds. Recharges in 150 seconds.
+* Orbital laser — 0 / 440 / 920. Sweeps a 10 m radius for four seconds after a four-second warning. Recharges in 240 seconds.
+* Strafe and bomb — 60 / 360 / 200. An aircraft sweeps a 60 m corridor with cannon fire and 22 bombs after 3 seconds. Recharges in 180 seconds.
+* Artillery barrage — 40 / 450 / 100. 24 staggered heavy impacts begin after 3.5 seconds. Recharges in 150 seconds.
 
 These player call-ins target ground positions. The flyover is off-map support and cannot be intercepted. Nearby cover and defences can be damaged.
 
@@ -117,7 +134,7 @@ Each side has its own limits. At 1,000 population the recruitment limits are as 
 * Anti-tank and medic squads have six slots each.
 * Engineers have five slots.
 * Light tanks, IFVs and mortar teams have three slots each.
-* Sniper teams, heavy tanks, mobile artillery, gunships and transport helicopters have two slots each.
+* Sniper teams, heavy tanks, mobile artillery, gunships, jets and transport helicopters have two slots each.
 * Rocket trucks have one slot.
 
 Starting units, transported squads and queued orders across all buildings count. Full means that additional orders are locked until a loss or refund frees a slot. A reinforcement package needs enough room for every unit in it. Rejected orders spend no resources and do not trigger a cooldown.
@@ -128,7 +145,7 @@ The limits scale with the match population ceiling. For each capped type, multip
 
 Pulse rifles
 
-Press B and open Production > Armory. Research Pulse rifles once for 40 manpower, 160 materiel and 200 energy. All current and future rifle squads receive the upgrade. Look for the PLS label and paired violet bolts. Both bolts represent one squad volley.
+Press B and open Production > Armory. Research Pulse rifles once for 76 manpower, 304 materiel and 380 energy. All current and future rifle squads receive the upgrade. Look for the PLS label and three-shot violet bursts.
 
 Base damage rises from 6 to 7.2, range from 12 to 13 and open-ground accuracy from 76% to 86%. Deployed accuracy rises from 88% to 93%. Garrisoned accuracy remains 100%. Reload time, armour penetration, grenades and smoke are unchanged. Heavy infantry and machine guns retain longer range and higher sustained damage.
 
@@ -138,11 +155,11 @@ Press B and choose Production > Armory, or use the Armory shortcut on an eligibl
 
 Prices are in manpower / materiel / energy.
 
-* Miniguns for MG squads — 36 / 144 / 180
-* Gauss rifles for heavy infantry — 48 / 192 / 240
-* Energy shields for ground vehicles — 60 / 240 / 300
-* Railguns for heavy tanks — 72 / 288 / 360
-* Pulse rifles for rifle squads — 40 / 160 / 200
+* Miniguns for MG squads — 42 / 168 / 210
+* Gauss rifles for heavy infantry — 82 / 328 / 410
+* Energy shields for ground vehicles — 98 / 392 / 490
+* Railguns for heavy tanks — 125 / 500 / 625
+* Pulse rifles for rifle squads — 76 / 304 / 380
 
 Auto research can buy these in order after the five existing technologies. The heavy tank reinforcement still arrives fully equipped. Its price includes a surcharge only for equipment your team has yet to research.
 
@@ -363,7 +380,7 @@ resources and population immediately. New units deploy to their lane. Manual
 orders go ahead of waiting automatic orders. Refund last cancels the final
 order and disables automatic recruitment if that order was automatic.
 Automatic recruitment keeps a construction reserve and prioritises missing roles.
-The population cap is 1,000. There is no ongoing upkeep.
+The default population cap is 1,000. There is no ongoing upkeep.
 
 CONTROLS
 Left click or drag     Select blue squads
@@ -502,7 +519,7 @@ Current and future units benefit immediately. Each upgrade is paid once.
   Trauma kits    Medics stabilise casualties in 2 seconds.
   Loader assist    Vehicle primary reload time drops by 15%.
   Composite armour    Vehicles take 15% less damage.
-Auto research starts off for you and on for the enemy. It is independent
+Auto research starts on for both teams. It is independent
 of Auto build and Auto recruit. Switch it on to buy upgrades in list order.
 
 BATTLE DAMAGE

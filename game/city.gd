@@ -18,6 +18,49 @@ const SHEDS=[]
 const STEP=4
 var grid=AStarGrid2D.new()
 var lots=[]
+var entrances={}
+var blocks={}
+
+# One spatial lookup per cursor ray. Keep the static district meshes batched.
+func index_doors():
+ var used={}
+ for lot in lots:used[lot]=true
+ for t in structures:
+  var p=t[0]
+  var door=null
+  for normal in [Vector2.DOWN,Vector2.UP,Vector2.RIGHT,Vector2.LEFT]:
+   var extent=t[3] if normal.y else t[1]
+   var q=p+normal*(ceili(extent/8.0)+1)*STEP
+   if open(q) and open(q+normal*STEP) and not used.has(q):
+    door=q
+    break
+  if door==null:continue
+  used[door]=true
+  var data={"p":door,"hp":185.0,"side":-1,"district":true,"occupant":-1,"contested":false}
+  entrances[door]=data
+  var size=Vector3(t[1],t[2],t[3])
+  var box=AABB(Vector3(p.x,0,p.y)-Vector3(size.x,0,size.z)*.5,size)
+  var key=Vector2i((p/48).floor())
+  if not blocks.has(key):blocks[key]=[]
+  blocks[key].append([box,data])
+
+func street_at(origin,ray,ground):
+ var key=Vector2i((ground/48).floor())
+ var best=INF
+ var found=null
+ for x in range(key.x-2,key.x+3):
+  for y in range(key.y-2,key.y+3):
+   var block=blocks.get(Vector2i(x,y))
+   if block==null:continue
+   for item in block:
+    var hit=item[0].intersects_ray(origin,ray)
+    if hit==null or item[1].hp<=0:continue
+    var d=hit.distance_squared_to(origin)
+    if d<best:
+     best=d
+     found=item[1]
+ return found
+
 var shelter={}
 var rubble={}
 var roads={}

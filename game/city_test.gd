@@ -16,6 +16,8 @@ func run():
  assert(b.city and b.extent==Vector2(1000,1000))
  assert(b.walls.size()==12 and b.points.size()==5 and b.supply.depots.size()==14)
  assert(b.ash.structures.size()>1000 and b.ash.trees.size()>7500)
+ print("Riverbend accessible entrances ",b.ash.entrances.size()," of ",b.ash.structures.size())
+ assert(b.ash.entrances.size()>1000)
  assert(b.surface(Vector2(-794,-830))>6 and b.surface(Vector2(853,410))< -12)
  assert(not b.passable(Vector2(853,410)) and not b.passable(Vector2(669,-615)))
  var scout=b.spawn(0,1,"RIF",0)
@@ -66,5 +68,24 @@ func run():
  g.sync()
  w.hp=0
  assert(not b.on_roof(squad) and not b.roof_free(5))
+ var lot=b.ash.blocks.values()[0][0]
+ var center3=lot[0].get_center()
+ g.focus=center3
+ g.cam.size=46
+ g.aim()
+ g.selected=[scout]
+ var click=InputEventMouseButton.new()
+ click.button_index=MOUSE_BUTTON_RIGHT
+ click.pressed=true
+ click.position=g.cam.unproject_position(center3)
+ var result=g.order_at(click.position)
+ assert(result[0]=="garrison" and result[1].has("district"))
+ g._input(click)
+ assert(scout.wall>=12 and scout.target==result[1].p)
+ scout.p=scout.target
+ b.think(scout,.05)
+ g.sync()
+ assert(b.inside(scout) and b.position_bonus(scout)==2)
+ print("PASS ordinary district building selection and garrison")
  print("PASS Riverbend, map transforms, rooftop drop, occupancy, street access and destruction")
  quit()

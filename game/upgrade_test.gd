@@ -26,6 +26,7 @@ func run():
  g.aim()
  g.sync()
  var e=b.supply
+ e.elapsed=360
  e.stock[0]=Vector3.ONE*4000
  var initial=e.stock[0]
  var full_price=b.reserve_price(0).cost

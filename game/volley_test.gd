@@ -22,6 +22,11 @@ func run():
  enemy.seen=true
  g.sync()
  b.fire(rifle,enemy)
+ assert(g.motion.flashes.size()==1 and g.pending_fire.size()==rifle.stats.troops-1)
+ for i in 6:
+  b.clock+=.05
+  g.sync()
+  if i==1:assert(g.motion.flashes.size()>1 and g.motion.flashes.size()<rifle.stats.troops)
  assert(g.motion.flashes.size()==rifle.stats.troops)
  var origins={}
  for f in g.motion.flashes:origins[f.p]=true
@@ -30,6 +35,8 @@ func run():
  b.supply.equip(mg,"minigun")
  mg.mg=0
  b.think(mg,.05)
+ b.clock+=.2
+ g.sync()
  assert(g.motion.flashes.size()==mg.stats.troops-1 and g.motion.flashes.back().gun=="SMG")
  mg.spin=1
  mg.deployed=true
@@ -46,6 +53,7 @@ func run():
  at.mg=0
  at.cd=0
  b.think(at,.05)
+ b.clock+=.2
  g.sync()
  assert(g.motion.flashes.size()==at.stats.troops and b.rounds.is_empty())
  assert(g.actors[at.id].get_child(0).get_node("Body/Tube").rotation.z>1)

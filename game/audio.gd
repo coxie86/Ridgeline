@@ -1,7 +1,7 @@
 extends Node
 # Original, offline-rendered 24 kHz mono clips. Keep movement independent
 # of the transient pool so sustained fire cannot steal rotor or engine voices.
-const MOTORS={"LT":"track","HT":"heavy","IFV":"truck","ART":"diesel","RKT":"truck","AH":"attack","TH":"lift"}
+const MOTORS={"JET":"attack","LT":"track","HT":"heavy","IFV":"truck","ART":"diesel","RKT":"truck","AH":"attack","TH":"lift"}
 const REACH={"boots":34,"gear":34,"truck":72,"diesel":84,"track":96,"heavy":108,"lift":140,"attack":140}
 const BIG=["HT","LT","ART","wreck","impact","collapse","RAIL","RKT","SAM"]
 var samples={}
@@ -37,7 +37,31 @@ func _ready():
    var player=voice()
    player.stream=clip
    motion[key]=player
+ samples["PULSE"]=pulse_burst()
  for i in 16:pool.append(voice())
+
+# Three descending oscillator sweeps over a short mechanical crack and a
+# quieter delayed reflection. Synthesised once when the sound bank loads.
+func pulse_burst():
+ var rng=RandomNumberGenerator.new()
+ rng.seed=56
+ var pcm=PackedByteArray()
+ pcm.resize(2*9600)
+ for i in 9600:
+  var value=0.0
+  for j in 3:
+   var t=i/24000.0-j*.055
+   if t<0:continue
+   var phase=TAU*(138*t+18*(1-exp(-82*t)))
+   value+=exp(-31*t)*(sin(phase)+.27*sin(phase*2.04))+.38*exp(-220*t)*rng.randf_range(-1,1)
+   value+=.36*sin(TAU*92*t)*exp(-19*t)
+   if t>.048:value+=.13*exp(-18*(t-.048))*sin(phase*.78)
+  pcm.encode_s16(i*2,int(27000*tanh(value)))
+ var clip=AudioStreamWAV.new()
+ clip.mix_rate=24000
+ clip.format=AudioStreamWAV.FORMAT_16_BITS
+ clip.data=pcm
+ return clip
 
 func pan_at(g,p):
  var half=get_viewport().get_visible_rect().size*.5

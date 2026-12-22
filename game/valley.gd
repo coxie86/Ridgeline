@@ -4,6 +4,8 @@ var pointers=preload("res://pointers.gd").new()
 
 static var crater=true
 static var city=false
+const CAPS=[500,1000,1500,2000]
+static var cap=1000
 static var size_choice=2
 static var weather=0
 static var time_of_day=1
@@ -287,7 +289,7 @@ func aim_bore(node,tip,pivot,goal,scale_factor=1.0):
 func aim_direct(u,gun,goal,index):
  var actor=actors[u.id]
  if u.tank:
-  var mount=actor.get_node("Door"+str(u.door) if u.k=="TH" else "RoofMG" if gun=="MG" else "Turret")
+  var mount=actor.get_node("Door"+str(u.door) if u.k=="TH" else "RoofMG" if gun in ["MG","PULSE"] else "Turret")
   var barrel=mount.get_node("Barrel")
   barrel.get_node("Slide").position=-barrel.position
   barrel.set_meta("shot_time",sim.clock)
@@ -344,10 +346,27 @@ func blast_visible(p,source):
  return false
 
 func target_height(p):
+ for aircraft in sim.army:
+  if aircraft.air and aircraft.p==p and (not aircraft.side or aircraft.seen):return world(p,aircraft.altitude)
  if city and sim.ash.towers.has(p):
   for u in sim.army:
    if u.p==p and sim.on_roof(u):return world(p+Vector2(0,-10),sim.walls[u.wall].roof+1)
  return world(p,1.0+(.26 if not sim.ash and sim.surface(p)>0 else 0))
+
+# Stagger the individual muzzle animations without duplicating combat damage.
+var pending_fire=[]
+func delayed_fire():
+ for i in range(pending_fire.size()-1,-1,-1):
+  var f=pending_fire[i]
+  if f.time>sim.clock:continue
+  pending_fire.remove_at(i)
+  if sim.clock-f.time>.26:continue
+  var u=f.unit
+  if u.hp<=0 or u.retreat or u.sup>=75 or not actors.has(u.id) or not actors[u.id].visible:continue
+  if f.index>=ceili(u.hp*u.stats.troops/100) or u.p.distance_to(f.origin)>3:continue
+  var end=f.ray.end
+  var start=remember_shot(u,f.gun,end,f.index)
+  draw_round(start,end,false,f.gun,u.p,f.target,u)
 
 func trace(a,b,gun,source=null):
  if gun=="wreck":
@@ -375,6 +394,16 @@ func trace(a,b,gun,source=null):
       targets.append(soldier.global_position+Vector3.UP*(1.04-.66*soldier.get_meta("prone",0.0)))
    for index in range(sim.first_shooter(source,gun),1 if gun=="MG" else count):
     if not targets.is_empty():finish=targets[(index+source.id)%targets.size()]
+    var first=sim.first_shooter(source,gun)
+    if index!=first:
+     var man=actors[source.id].get_child(index)
+     var muzzle=man.global_position+Vector3.UP
+     var ray={"p":muzzle,"dir":muzzle.direction_to(finish),"end":finish,"gun":gun}
+     var spread=.15 if gun=="SMG" else .28
+     var delay=spread*(index-first+fmod(index*.71+source.id*.33,1.0))/maxi(1,count-first)
+     pending_fire.append({"time":sim.clock+delay,"unit":source,"origin":a,"target":b,"index":index,"gun":gun,"ray":ray})
+     rays.append([ray,null])
+     continue
     start=remember_shot(source,gun,finish,index)
     draw_round(start,finish,rotary,gun,a,b,source)
     rays.append([weapons.last_ray.flash,weapons.last_ray.beam])
@@ -406,6 +435,8 @@ func draw_round(start,finish,rotary,gun,a,b,source):
  weapons.last_ray.beam=n
  beams.append([n,sim.clock+(1.0 if gun=="SNP" else .105),gun])
 func _ready():
+ sim.cfg.population=cap
+ if city:sim.ash.index_doors()
  sim.muzzle_provider=launch_anchor
  motion.setup(self)
  explored.fill(Color("081522ef"))
@@ -525,6 +556,7 @@ func sync_deployment(u,actor):
 
 func sync():
  motion.tick(self)
+ delayed_fire()
  var mission=sim.strikes.active
  if mission!=null and mission.kind==sim.strikes.AIR:
   if strike_jet==null:
@@ -692,6 +724,9 @@ func command(i):
    sync()
    message("Reinforcements selected   /   "+["North","Centre","South"][selected[0].lane])
   return
+ if i==53:
+  message(econ.recruit(0,"JET",lane,false,facility))
+  return
  if i==90:
   construction=not construction
   return
@@ -711,7 +746,7 @@ func command(i):
   strategy=0 if i==58 else i
   expiry=0
   return
- if i>=100:
+ if i>=100 and (strategy or i not in [160,161]):
   for t in sim.teams:
    if t.side==0 and t.id==i-100:
     selected=t.members.duplicate()
@@ -749,11 +784,11 @@ func command(i):
    u.target=u.p
   message("Holding fire" if u.silent else "Weapons free")
   return
- if i in [60,61,62,63,64,66]:
+ if i in [60,61,62,63,64,66,160,161]:
   if selected.is_empty():return
   caster=selected[0]
   action=i
-  message({60:"Click a spotted enemy",61:"Throw frag within gold ring",62:"Throw smoke within gold ring",63:"Left click to aim   /   Esc cancels",64:"Choose a wounded soldier",66:"Choose a damaged friendly vehicle"}[i])
+  message({160:"Choose bomb target",161:"Choose napalm target",60:"Click a spotted enemy",61:"Choose frag target • auto approach",62:"Choose smoke target • auto approach",63:"Left click to aim   /   Esc cancels",64:"Choose a wounded soldier",66:"Choose a damaged friendly vehicle"}[i])
   return
  if i==65:
   for u in selected:
@@ -990,6 +1025,11 @@ func order_at(pos,shift=false):
   var cargo=transport_at(pos,selected[0])
   if cargo:return cargo
  if selected.size()==1 and selected[0].k in ["RIF","MG","ENG","SNP","AT","HVI"]:
+  if city:
+   var lot=sim.ash.street_at(cam.project_ray_origin(pos),cam.project_ray_normal(pos),p)
+   if lot!=null:
+    if sim.army.any(func(a):return a.id!=selected[0].id and a.wall==lot.get("index",-2) and a.side==0 and a.hp>0):return ["blocked",lot]
+    return ["garrison",lot]
   var radius=minf(34,cam_scale()*1.65)
   for i in sim.walls.size():
    var w=sim.walls[i]
@@ -1177,7 +1217,15 @@ func _input(e):
    message("Friendly squad already assigned")
    return
   if context[0]=="garrison":
+   if p.has("district") and not p.has("index"):
+    p.index=sim.walls.size()
+    sim.walls.append(p)
+    var marker=at(p.p)
+    kit.box(0,.16,0,1.7,.3,.62,"d0a846")
+    kit.flush(marker)
+    barricades.append([marker,p.p,-1,null])
    sim.order(selected,p.p)
+   selected[0].wall=sim.walls.find(p)
    message("Assault position" if p.get("occupant",-1)==1 else "Occupy position")
    return
   if context[0]=="attack":

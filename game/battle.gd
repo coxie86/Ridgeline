@@ -176,12 +176,13 @@ func spawn(s,i,k,slot):
  u.pulse=false
  u.gauss=false
  u.minigun=false
- u.air=k in ["AH","TH"]
+ u.air=k in ["AH","TH","JET"]
+ if k=="JET":u.merge({"bombs":3,"missiles":4})
  if k=="TH":u.merge({"pickup":0,"doors":[null,null],"door_cd":[0.0,0.0],"door":0})
  if u.air:
   u.merge({"velocity":Vector2.ZERO,"pitch":0.0,"bank":0.0,"lift_time":1.0,"flare_height":Air.HEIGHT})
-  u.merge({"altitude":Air.HEIGHT,"missiles":Air.MISSILES if k=="AH" else 0,"service_at":-1.0,"turnaround":0.0,"departing":false,"gun_target":null,"flares":Air.CAPACITY,"flare_ready":0.0,"flare_time":-10.0,"flare_pos":p,"cargo":null})
-  u.sight=27
+  u.merge({"altitude":Air.HEIGHT,"missiles":Air.MISSILES if k=="AH" else 4 if k=="JET" else 0,"service_at":-1.0,"turnaround":0.0,"departing":false,"gun_target":null,"flares":Air.CAPACITY,"flare_ready":0.0,"flare_time":-10.0,"flare_pos":p,"cargo":null})
+  u.sight=52 if k=="JET" else 27
  for tech in supply.unlocked[s]:supply.apply_tech(u,tech)
  army.append(u)
  enlist(u)
@@ -219,6 +220,7 @@ func reserve_error(index):
   var limit=supply.unit_limit(k)
   if limit and supply.committed(0,k)+units.count(k)>limit:
    return "%s limit • need %d slots"%[k,units.count(k)]
+ if "HT" in units and supply.wait_for(3):return "Endgame in %ds"%supply.wait_for(3)
  return supply.shortage(0,price.cost)
 
 func call_reserves(index,lane):
@@ -277,6 +279,14 @@ func order(group,dest):
  for u in group:
   if u.forced_return:continue
   u.erase("roof_wall")
+  u.erase("mission")
+  u.erase("payload")
+  u.erase("charge_target")
+  u.erase("manual_until")
+  if dest!=null:
+   # Give slow vehicles time to complete a cross-map march.
+   u.manual_until=clock+45+1.5*u.p.distance_to(dest)/maxf(1,u.stats.speed)
+   u.manual_start=clock
   if u.k=="TH":
    u.pickup=0
    u.erase("drop")
@@ -546,6 +556,7 @@ func fire(u,t,secondary=false):
  if smg and (t.get("tank",false) or u.p.distance_to(t.p)>9):return
  if u.k=="MG" and not secondary and not u.has("i") and not in_range(u,t.p):return
  var gun="SMG" if smg else "MG" if secondary else u.k
+ if secondary and u.k=="HT":gun="PULSE"
  if not secondary and u.get("rail",false):gun="RAIL"
  if not secondary and u.get("pulse",false):gun="PULSE"
  if not secondary and u.get("gauss",false):gun="GAUSS"
@@ -556,8 +567,13 @@ func fire(u,t,secondary=false):
   u.mg=.34
   power=.65*max(0,ceili(u.hp*u.stats.troops/100)-first_shooter(u,gun))
   if power==0:return
- elif secondary:u.mg=0.23
+ elif secondary:
+  u.mg=.55 if u.k=="HT" else .23
+  if u.k=="HT":power=5.4
  else:u.cd=u.stats.reload*(.85 if u.tank and supply.unlocked[u.side].has(3) else 1.0)
+ if gun=="GAUSS" and t.get("tank",false):
+  power*=2.5
+  u.cd*=1.65
  if gun=="RKT":
   # Commit a ripple salvo to the original aim point.
   for j in 4:
@@ -609,6 +625,11 @@ func fire(u,t,secondary=false):
   dmg=absorb(t,dmg*resistance(t,gun),u,gun)
   if dmg<=0:return
  elif gun in ["LT","HT","RAIL"]:dmg*=0.53
+ # A burst uses one accuracy roll, with three independently timed impacts.
+ if gun=="PULSE":
+  dmg/=3.0
+  for j in [1,2]:
+   pulse_hits.append({"time":clock+j*.055,"victim":t,"amount":dmg,"source":u.get("record")})
  hit_unit(t,dmg,u.get("record"))
  var burst_weight=.25 if u.get("minigun",false) else 1.0
  t.morale-=dmg*(0.45 if t.tank else (1.65 if t.k=="ENG" else 1.12))+(1.1*burst_weight if gun=="MG" and not t.tank else 0)
@@ -660,6 +681,22 @@ func seek_shelter(u,dt):
  return true
 
 func think(u,dt):
+ if u.has("manual_until") and not u.hold and u.mark==null and not u.retreat and not inside(u) and not u.has("mission") and not u.get("pickup",0) and not u.has("drop"):
+  if u.target!=null and u.p.distance_to(u.target)<2 and not u.pursuit:
+   u.manual_until=minf(u.manual_until,clock+25)
+  var urgent=false
+  if clock-u.manual_start>20:
+   urgent=bases[u.side].hp<cfg.hq_health*.4 and army.any(func(v):return v.side!=u.side and v.seen and v.p.distance_to(bases[u.side].p)<30)
+   if not u.side and not urgent:
+    for obj in points+supply.depots:
+     if priorities.get(obj.p,1)>=4 and obj.owner!=0 and (u.target==null or u.target.distance_to(obj.p)>6):
+      urgent=true
+      break
+  if clock>=u.manual_until or urgent:
+   order([u],null)
+   if urgent and bases[u.side].hp<cfg.hq_health*.4:
+    order([u],bases[u.side].p)
+    u.manual_until=clock+25
  u.prone=false
  if not u.tank and u.morale<=0:retreat_to_hq(u)
  think_combat(u,dt)
@@ -745,7 +782,7 @@ func think_unit(u,dt):
   var rally=bases[s].p+Vector2(3*d,(u.lane-1)*3+u.slot*0.6)
   # The full HQ apron can service a formation, even with its entrance occupied.
   if u.p.distance_to(bases[s].p)>13:
-   move(u,bases[s].p if u.forced_return else rally,dt)
+   move(u,bases[s].p if u.forced_return else rally,dt*1.3)
   else:
    u.goal=u.p
    u.pace=0.0
@@ -758,6 +795,19 @@ func think_unit(u,dt):
   return
  if not in_tower(u) and evade(u,dt):return
  if fight_inside(u):return
+ if u.has("mission") and u.sup<75:
+  var job=u.mission
+  var distance=u.p.distance_to(job.p)
+  if distance>job.far or distance<job.near:
+   var direction=job.p.direction_to(u.p)
+   if direction.is_zero_approx():direction=Vector2.RIGHT
+   var goal=job.p+direction*(job.near+2 if distance<job.near else job.far-.8)
+   u.task="Approach ability"
+   move(u,goal.clamp(-extent,extent),dt)
+   return
+  u.erase("mission")
+  ability(u,job.action,job.p)
+  return
  if u.dig>=0 and u.sup<75:u.dig=min(4.0,u.dig+dt)
  if not in_tower(u) and seek_shelter(u,dt):return
  if u.k=="MED" and in_tower(u):return
@@ -793,6 +843,8 @@ func think_unit(u,dt):
   u.morale=max(0,u.morale-4*dt)
   return
  var enemy=null
+ var armour=null
+ var armour_score=INF
  var soft=null
  var best=INF
  var grenade=null
@@ -810,7 +862,7 @@ func think_unit(u,dt):
   if r<u.stats.get("minimum",0):continue
   if u.k=="AT" and not v.tank and not (r>9 and v.covered and v.wall>=0):continue
   if u.k=="RIF" and not v.tank and not v.retreat and r<=10 and (grenade==null or v.k=="MG"):grenade=v
-  if u.k in ["HT","LT"] and not v.tank and r<=14 and (soft==null or r<u.p.distance_to(soft.p)):soft=v
+  if u.k in ["HT","LT"] and not v.tank and r<=14 and (soft==null or v==designated or (soft!=designated and r<u.p.distance_to(soft.p))):soft=v
   var cost=r+(8 if v.retreat else 0)-(11 if u.tank and v.tank else 0)
   if v.k in ["MTR","ART","RKT"]:cost-=80 if u.k in ["ART","RKT","MTR","AT","HT","LT"] else 26
   if u.k in ["LT","HT"] and v.tank:cost-=18
@@ -819,6 +871,11 @@ func think_unit(u,dt):
   if u.k=="MTR" and army.any(func(a):return a.team==u.team and a.k=="MG" and a.focus==v.id):cost-=40
   if v.id==u.focus:cost-=1.75
   if v.id==u.pursuit:cost=-1000
+  if v.tank and u.k in ["HT","LT","AT"]:
+   var rank=cost-(120 if v.k in ["HT","LT","IFV"] else 0)
+   if rank<armour_score:
+    armour_score=rank
+    armour=v
   if cost<best:
    best=cost
    enemy=v
@@ -836,7 +893,13 @@ func think_unit(u,dt):
     enemy=a
  if designated!=null and enemy!=designated and u.k not in ["MTR","ART","RKT"] and u.incoming<=0:
   enemy=null
+ if armour!=null and (designated==null or not designated.has("i")):enemy=armour
  u.focus=enemy.id if enemy!=null else null
+ if u.gauss:
+  if enemy==null or not enemy.get("tank",false):u.erase("charge_target")
+  elif u.get("charge_target",null)!=enemy.id:
+   u.charge_target=enemy.id
+   u.charged_at=clock+.75
  if (s==1 or not reserve_grenades) and grenade!=null and u.frag<=clock and (grenade.k=="MG" or not army.any(func(v):return v.side!=s and v.seen and v.k=="MG" and v.p.distance_to(u.p)<16 and not v.retreat)):
   launch(u,grenade.p,"FRAG",48)
   for a in army:
@@ -856,7 +919,7 @@ func think_unit(u,dt):
   if u.k in ["ART","MTR","RKT"]:
    if visible_at(h.p,s):enemy=h
   elif not blocked(u.p,h.p) and (u.k!="MG" or u.mark==null or u.dir.dot(u.p.direction_to(h.p))>=cos(.65)):enemy=h
- # Traverse separately from motion. The roof MG keeps its own target.
+ # The secondary mount traverses independently.
  var aligned=true
  if u.k in ["LT","HT","IFV","ART"]:
   var desired=u.dir.angle()
@@ -1047,6 +1110,9 @@ func think_unit(u,dt):
  else:
   if u.target==null or u.wall<0 or g!=walls[u.wall].p:u.wall=-1
   u.morale=min(u.max_morale,u.morale+dt*3)
+ if u.k=="HT" and not u.hold and enemy!=null and enemy.has("wall") and not enemy.tank and u.p.distance_to(enemy.p)>13.5:
+  g=enemy.p
+  u.task="Close for pulse fire"
  g=g.clamp(-extent,extent)
  move(u,g,dt)
  u.covered=u.wall>=0 and u.p.distance_to(g)<0.6
@@ -1058,7 +1124,10 @@ func think_unit(u,dt):
   elif u.k=="MG" and u.still<(0.8 if u.covered else 2.2):
    u.task="Set %.1f"%((.8 if u.covered else 2.2)-u.still)
   elif u.minigun:engage_minigun(u,enemy,dt)
+  elif u.gauss and enemy.get("tank",false) and u.has("charge_target") and clock<u.charged_at:
+   u.task="Charging Gauss"
   elif aligned and u.cd<=0 and enemy.hp>0 and u.pack<=0:
+   if u.gauss:u.erase("charge_target")
    if u.k=="MG":u.deployed=true
    fire(u,enemy)
 
@@ -1344,7 +1413,9 @@ func launch(u,p,k,power,tube=0,lock=null):
  var origin=Vector3(u.p.x,surface(u.p)+muzzle,u.p.y)
  var impact=Vector3(p.x,surface(p)+(.65 if k=="AT" else .06),p.y)
  if u.get("air",false):
-  origin=Vector3(u.p.x,surface(u.p)+u.altitude,u.p.y)+Air.frame(u)*Vector3(.95,-.22,-1.23)
+  var rack=Air.MISSILES-u.missiles
+  var rail=Vector3(.95,-.22,(-1 if rack%2==0 else 1)*(1.23+floori(rack/2.0)*.39))
+  origin=Vector3(u.p.x,surface(u.p)+u.altitude,u.p.y)+Air.frame(u)*(Vector3(0,-.4,0) if k=="ART" else rail)
  if u.get("i",-1)==10:
   var tube_end=u.p+u.p.direction_to(p)*1.17+u.p.direction_to(p).orthogonal()*.76
   origin=Vector3(tube_end.x,surface(u.p)+3.23,tube_end.y)
@@ -1422,7 +1493,27 @@ func evade(u,dt):
   return true
  return false
 
+var pulse_hits=[]
 func resolve():
+ for i in range(pulse_hits.size()-1,-1,-1):
+  var hit=pulse_hits[i]
+  if hit.time>clock:continue
+  pulse_hits.remove_at(i)
+  var v=hit.victim
+  if v.hp<=0 or v.has("aboard"):continue
+  hit_unit(v,hit.amount,hit.source)
+  v.morale=maxf(0,v.morale-hit.amount*(.45 if v.tank else 1.89 if v.k=="ENG" else 1.36))
+ for zone in fires.duplicate():
+  if clock>=zone.until:
+   fires.erase(zone)
+  elif clock>=zone.next:
+   zone.next=clock+.5
+   for v in army:
+    if v.side!=zone.side and not v.air and v.p.distance_squared_to(zone.p)<49:
+     hit_unit(v,1.3 if v.tank else 7.0,zone.source)
+     v.morale=maxf(0,v.morale-4)
+     v.incoming=2
+
  while smoke.size()>0 and smoke[0].until<=clock:smoke.pop_front()
  for r in rounds.duplicate():
   if r.has("lock"):Air.guide(self,r)
@@ -1443,6 +1534,8 @@ func resolve():
   if victor>=0:return
 
 func ground_impact(r):
+ if r.get("napalm",false):
+  fires.append({"side":r.side,"p":r.p,"next":clock+.5,"until":clock+8,"source":r.source})
  if r.k not in ["AT","IFV"]:
   scars.append(r.p)
   if ash:ash.shelter[r.p.round()]=true
@@ -1610,6 +1703,7 @@ const WORKS=["Mine","Heavy MG","Tower","Missile pod","Battery","Bunker","Field h
 const COST=[45,220,150,320,480,200,250,95,180,350,390]
 const MIN_REACH=[0,0,0,6,20,0,0,0,0,0,0]
 const REACH=[3,24,42,48,112,0,0,0,35,14,Air.RANGE]
+var fires=[]
 var posts=[]
 var targets_sites=[]
 
@@ -1780,8 +1874,9 @@ func focus_fire(group,enemy):
  var count=0
  for u in group:
   if u.forced_return:continue
+  if u.k=="JET" and not enemy.get("air",false):continue
   if u.k=="TH" and (u.cargo==null or enemy.has("i") or enemy.k in ["LT","HT"]):continue
-  if (enemy.get("air",false) and u.k!="AT") or u.k=="MED" or (u.k=="SNP" and (enemy.tank or enemy.has("i"))):continue
+  if (enemy.get("air",false) and u.k not in ["AT","AH","JET"]) or u.k=="MED" or (u.k=="SNP" and (enemy.tank or enemy.has("i"))):continue
   order([u],enemy.p)
   u.silent=false
   u.pursuit=enemy.id
@@ -1794,6 +1889,11 @@ func deployment_action(group):
   if not u.tank and u.dig>=0:return "Undeploy"
  return "Deploy"
 
+func approach(u,action,p,near_range,far_range):
+ order([u],p)
+ u.mission={"action":action,"p":p,"near":near_range,"far":far_range}
+ return "Moving into range"
+
 func ability(u,action,p):
  if u.forced_return:return "Retreating to HQ"
  if action==69 and u.dig>=0:
@@ -1802,6 +1902,11 @@ func ability(u,action,p):
   return "Undeployed • automatic movement restored"
  if u.retreat or u.sup>=75:return "Unavailable while pinned or retreating"
  var dist=u.p.distance_to(p)
+ if action in [160,161] and u.k=="JET":
+  if u.bombs<=0:return "Returning to rearm"
+  order([u],p)
+  u.payload=action
+  return "Napalm run" if action==161 else "Bomb run"
  if action==69 and not u.tank:
   if position_bonus(u)==2:return "Already garrisoned"
   order([u],u.p)
@@ -1809,7 +1914,9 @@ func ability(u,action,p):
   u.dig=0.0
   return "Deployment ordered"
  if action in [61,62] and u.k=="RIF":
-  if dist>10:return "Move within the throw radius"
+  u.erase("mission")
+  if clock<(u.frag if action==61 else u.smoke_at):return "Grenade recharging"
+  if dist>10:return approach(u,action,p,0,10)
   if action==61:
    if clock<u.frag:return "Frag recharging"
    launch(u,p,"FRAG",48)
@@ -1823,7 +1930,7 @@ func ability(u,action,p):
    if a.team==u.team:a.smoke_at=clock+36
   return "Smoke thrown"
  if action==63 and u.k in ["MG","MTR","RKT","ART"]:
-  if u.k!="MG" and not in_range(u,p):return "Bombard range %d–%d"%[u.stats.minimum,u.stats.range]
+  if not in_range(u,p):return approach(u,action,p,u.stats.get("minimum",0),u.stats.range)
   order([u],u.p)
   u.mark=p
   return "Overwatch set" if u.k=="MG" else "Fire mission set"
@@ -1853,6 +1960,10 @@ func site_error(p,code):
  if not ash and abs(p.x)<5:return "Keep river crossings clear"
  if code==16:
   if p.distance_to(bases[0].p)>42:return "Place within 42 m of HQ"
+  for x in [-17,-8,0,8,17]:
+   for y in [-12,-9,-6]:
+    var edge=p+Vector2(x,y)
+    if not in_bounds(edge,1) or not passable(edge) or absf(surface(edge)-surface(p))>.75:return "Allow space for a level runway"
   if not in_bounds(p,9):return "Allow space around the helipad"
   for i in 8:
    var edge=p+Vector2.from_angle(i*PI/4)*6

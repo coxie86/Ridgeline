@@ -127,7 +127,7 @@ static func service(b,u,dt):
  if u.service_at<0:u.service_at=b.clock
  var ahead=0
  for other in b.army:
-  if not other.air or other.side!=u.side or other.hp<=0 or other.service_at<0:continue
+  if not other.air or other.k=="JET" or other.side!=u.side or other.hp<=0 or other.service_at<0:continue
   if other.service_at<u.service_at or (other.service_at==u.service_at and other.id<u.id):ahead+=1
  if ahead:
   u.task="Await pad"
@@ -216,6 +216,116 @@ static func transport(b,u,lock,dt):
  door_fire(b,u,lock,dt)
  u.task="Flying" if u.moving else "Covering" if u.doors!=[null,null] else "Hover"
 
+# The strip is aligned with world X on both teams. Use a separate landing
+# queue so a helicopter parked on the pad cannot hold up a jet on final.
+static func runway(b,u,dt):
+ var pad=b.supply.yards[u.side][b.supply.AIRFIELD]
+ var centre=pad.p+Vector2(0,-9)
+ var axis=Vector2(1-2*u.side,0)
+ var inbound=axis if b.in_bounds(centre-axis*36,1) else -axis
+ if not b.supply.ready_site(u.side,pad.index):
+  u.task="Await airfield"
+  travel(b,u,b.bases[u.side].p,dt)
+  return
+ if u.service_at<0:
+  var occupied=b.army.any(func(v):return v.side==u.side and v.k=="JET" and v.id!=u.id and v.service_at>=0 and v.hp>0)
+  var final=centre-inbound*36
+  u.task="Await runway" if occupied else "Final approach"
+  travel(b,u,final+Vector2(0,15) if occupied else final,dt,inbound)
+  if occupied or u.p.distance_to(final)>1.5:return
+  u.service_at=b.clock
+  u.turnaround=0
+  u.dir=axis
+  u.velocity=Vector2.ZERO
+  u.entry_height=u.altitude
+ u.bank=0.0
+ u.dir=axis
+ var previous=u.p
+ if u.departing:
+  u.task="Takeoff"
+  u.turnaround+=dt
+  var t=clampf(u.turnaround/2.6,0,1)
+  u.p=centre+axis*42*t*t
+  u.pitch=.23*sin(t*PI)
+  u.altitude=lerpf(LANDED,32,smoothstep(.4,1,t))
+  if t>=1:
+   u.retreat=false
+   u.departing=false
+   u.service_at=-1
+   u.turnaround=0
+ elif b.clock-u.service_at<3:
+  u.task="Landing"
+  var t=(b.clock-u.service_at)/3.0
+  u.dir=inbound
+  u.p=centre-inbound*36*(1-t)
+  u.altitude=lerpf(u.entry_height,LANDED,smoothstep(0,.74,t))
+  u.pitch=-.16*sin(t*PI)
+ else:
+  u.p=centre
+  u.pitch=0
+  u.altitude=LANDED
+  u.task="Repair and reload"
+  u.turnaround+=dt
+  u.hp=minf(100,u.hp+dt*10)
+  if u.turnaround>=SERVICE_SECONDS and u.hp>=100:
+   u.missiles=4
+   u.bombs=3
+   u.flares=CAPACITY
+   u.flare_ready=b.clock
+   u.turnaround=0
+   u.departing=true
+ u.p=u.p.clamp(-b.extent,b.extent)
+ u.velocity=(u.p-previous)/maxf(.001,dt)
+ u.moving=u.velocity.length()>.1
+
+static func jet(b,u,dt):
+ var lock=b.contact(u)
+ var dest=u.target if u.target!=null else b.points[u.lane].p
+ var victim=null
+ var best=INF
+ var ground=null
+ for v in b.army:
+  if v.side==u.side or not v.seen or v.hp<=0:continue
+  var r=u.p.distance_to(v.p)
+  if v.air and r<=u.stats.range and (r<best or v==lock):
+   victim=v
+   best=-1 if v==lock else r
+  elif not v.air and r<18 and (ground==null or v.tank):ground=v
+ if victim!=null and u.missiles>0 and u.cd<=0:
+  b.launch(u,victim.p,"AT",u.stats.damage,0,victim)
+  u.cd=u.stats.reload
+  u.missiles-=1
+  u.fired=b.clock
+ if lock!=null:dest=lock.p
+ elif u.pursuit:u.pursuit=0
+ if u.target==null and ground!=null and u.bombs>0:dest=ground.p
+ var attack=u.has("payload") or (u.target==null and ground!=null)
+ var distance=u.p.distance_to(dest)
+ if attack and distance<=15 and u.bombs>0 and u.mg<=0:
+  var incendiary=u.get("payload",160)==161
+  b.launch(u,dest,"ART",34 if incendiary else 110)
+  var bomb=b.rounds.back()
+  bomb.radius=7.0
+  bomb.napalm=incendiary
+  u.bombs-=1
+  u.mg=4.5
+  u.erase("payload")
+  u.target=null
+  u.task="Release"
+ elif attack:u.task="Attack run"
+ else:u.task="Air patrol"
+ # A moving orbit keeps the aircraft flying through the patrol point.
+ var desired=u.p.direction_to(dest)
+ if distance<28 and not attack:desired=desired.rotated(1.28)
+ var heading=u.dir.angle()
+ var turn=angle_difference(heading,desired.angle())
+ u.dir=Vector2.from_angle(rotate_toward(heading,desired.angle(),dt*2.25))
+ u.bank=move_toward(u.bank,clampf(turn,-.68,.68),dt*2.8)
+ u.velocity=u.dir*u.stats.speed*(.62 if attack and distance<38 else 1.0)
+ u.p=(u.p+u.velocity*dt).clamp(-b.extent,b.extent)
+ u.moving=true
+ if u.bombs<=0 or u.missiles<=0:u.retreat=true
+
 static func update(b,u,dt):
  u.cd-=dt
  u.mg-=dt
@@ -225,6 +335,13 @@ static func update(b,u,dt):
  if b.city and u.service_at<0 and not (u.has("drop") and u.p.distance_to(u.target)<.2):
   var cruise=maxf(HEIGHT,b.ash.skyline.get(Vector2i((u.p/24).round()),0))
   u.altitude=move_toward(u.altitude,cruise,dt*17)
+ if u.k=="JET":
+  if u.retreat:
+   runway(b,u,dt)
+   return
+  u.altitude=maxf(32,u.altitude)
+  jet(b,u,dt)
+  return
  if u.retreat:
   u.erase("drop")
   if u.k=="TH":
@@ -245,16 +362,18 @@ static func update(b,u,dt):
  var best=INF
  var nearest=INF
  for v in b.army+b.targets_sites:
-  if v.side==u.side or v.hp<=0 or not v.seen or v.get("air",false):continue
+  if v.side==u.side or v.hp<=0 or not v.seen:continue
   if v.has("i") and not b.targetable(v):continue
   var distance=u.p.distance_to(v.p)
-  var priority=distance-(100 if v==lock else 0)
-  if not v.has("i") and v.k not in ["HT","LT"] and distance<=18 and priority<nearest:
+  var priority=distance-(100 if v==lock else 0)-(65 if v.get("air",false) else 30 if v.tank else 0)
+  var gun_priority=distance+(25 if v.tank else 0)-(100 if v==lock else 0)
+  if not v.has("i") and not v.air and v.k not in ["HT","LT"] and distance<=18 and gun_priority<nearest:
    soft=v
-   nearest=priority
+   nearest=gun_priority
   if u.k=="AH" and (v.tank or v.has("i")) and distance<=u.stats.range and priority<best:
    missile=v
    best=priority
+ if missile==null and soft!=null and not soft.tank and soft.k in ["MG","MTR","AT","HVI"]:missile=soft
  var victim=missile if missile!=null else soft
  if lock!=null and (lock==missile or lock==soft):victim=lock
  u.task="Hover"

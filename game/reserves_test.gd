@@ -12,6 +12,7 @@ func run():
  g.audio.silent=true
  var b=g.sim
  var e=b.supply
+ e.elapsed=360
  e.stock[0]=Vector3.ZERO
  assert(b.call_reserves(1,1) is String and b.army.is_empty())
  e.stock[0]=Vector3.ONE*5000

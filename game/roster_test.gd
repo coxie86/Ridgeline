@@ -2,11 +2,12 @@ extends SceneTree
 
 func _init():
  var battle=load("res://battle.gd")
- var expected={"RIF":0,"MG":8,"ENG":5,"LT":3,"HT":2,"SNP":2,"MTR":3,"AT":6,"MED":6,"IFV":3,"ART":2,"HVI":8,"RKT":1,"AH":2,"TH":2}
+ var expected={"RIF":0,"MG":8,"ENG":5,"LT":3,"HT":2,"SNP":2,"MTR":3,"AT":6,"MED":6,"IFV":3,"ART":2,"HVI":8,"RKT":1,"AH":2,"TH":2,"JET":2}
  for scale in [1,2,4]:
   for k in expected:
    var b=battle.new(false,0,true)
    var e=b.supply
+   e.elapsed=360
    assert(e.TYPES.size()==expected.size() and k in e.TYPES)
    b.cfg.population=1000*scale
    var n=expected[k]*scale
@@ -24,7 +25,7 @@ func _init():
    assert(not e.at_limit(1,k))
    e.cancel(0)
    assert(e.recruit(0,k).contains("queued"))
- print("PASS all 15 recruitment types at 1000, 2000 and 4000 population")
+ print("PASS all 16 recruitment types at 1000, 2000 and 4000 population")
  for size in 4:
   var field=battle.new(false,size,true)
   for side in 2:
@@ -33,6 +34,7 @@ func _init():
  for pair in [[0,"HT"],[2,"AT"],[3,"ENG"],[3,"MED"],[3,"MG"]]:
   var b=battle.new(false,0,true)
   var e=b.supply
+  e.elapsed=360
   var k=pair[1]
   e.yards[0][3].progress=1
   e.stock[0]=Vector3.ONE*100000

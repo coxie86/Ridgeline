@@ -3,13 +3,15 @@ extends SceneTree
 func _init():
  var b=load("res://battle.gd").new(false,2,true)
  var e=b.supply
+ e.auto_research=[false,false]
+ e.elapsed=360
  e.auto_train=[false,false]
  e.auto_build=[false,false]
  var engineer=b.army[3]
  var rifle=b.army[0]
  var enemy=b.army.filter(func(u):return u.side==1)[0]
  for k in e.TYPES:
-  if e.vehicle(k):assert(e.recruit(0,k).contains("airfield" if k in ["AH","TH"] else "depot"))
+  if e.vehicle(k):assert(e.recruit(0,k).contains("airfield" if k in ["AH","TH","JET"] else "depot"))
  assert(e.research(0,0).contains("armory"))
  assert(e.stock[0].dot(Vector3.ONE)==2500 and e.queues[0].is_empty())
  for i in [0,1,3,4]:
@@ -32,7 +34,7 @@ func _init():
  print("PASS parallel training and vehicle depot deployment")
  e.stock[0]=Vector3.ZERO
  assert(e.research(0,0)=="Insufficient manpower")
- e.stock[0]=Vector3.ONE*2000
+ e.stock[0]=Vector3.ONE*5000
  for i in e.TECH.size():
   var before=e.stock[0]
   assert(e.research(0,i).ends_with("equipped"))
@@ -47,6 +49,6 @@ func _init():
  print("PASS team upgrades, existing units, reinforcements and duplicate purchases")
  var ai=load("res://battle.gd").new(false,2,true)
  for i in 1600:ai.step(.05)
- assert(ai.supply.vehicle_turn.min()>0 and not ai.supply.unlocked[1].is_empty() and ai.supply.unlocked[0].is_empty())
- print("PASS automatic depot training and enemy research")
+ assert(ai.supply.vehicle_turn.min()>0 and not ai.supply.unlocked[1].is_empty() and not ai.supply.unlocked[0].is_empty())
+ print("PASS automatic depot training and both teams researching")
  quit()

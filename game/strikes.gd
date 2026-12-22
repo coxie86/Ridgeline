@@ -4,11 +4,11 @@ const LASER=0
 const AIR=1
 const BARRAGE=2
 const SHARED=60
-const REACH=18.0
+const REACH=30.0
 const SPECS=[
- {"title":"Orbital laser","cost":Vector3(0,200,600),"cool":240,"delay":4.0,"radius":5.0,"detail":"Precision beam • armour and strongpoints"},
- {"title":"Strafe and bomb","cost":Vector3(60,360,200),"cool":180,"delay":3.0,"radius":4.2,"detail":"36-unit pass • cannon and seven bombs"},
- {"title":"Artillery barrage","cost":Vector3(40,450,100),"cool":150,"delay":3.5,"radius":15.0,"detail":"Twelve shells • wide area suppression"}
+ {"title":"Orbital laser","cost":Vector3(0,440,920),"cool":240,"delay":4.0,"radius":10.0,"detail":"Sustained beam • 4 seconds"},
+ {"title":"Strafe and bomb","cost":Vector3(60,360,200),"cool":180,"delay":3.0,"radius":6.5,"detail":"60 m pass • twin rows of 11 bombs"},
+ {"title":"Artillery barrage","cost":Vector3(40,450,100),"cool":150,"delay":3.5,"radius":27.0,"detail":"24 heavy shells • 11 seconds"}
 ]
 var ready=[0.0,0.0,0.0]
 var shared_ready=0.0
@@ -24,6 +24,8 @@ func problem(b,i,p=null,fog=true):
  if delay:return "Ready in %ds"%delay
  var shortage=b.supply.shortage(0,SPECS[i].cost)
  if shortage!="":return shortage
+ var tier=[3,2,1][i]
+ if b.supply.wait_for(tier):return b.supply.STAGES[tier]+" %ds"%b.supply.wait_for(tier)
  if p!=null:
   if not p.is_finite() or not b.in_bounds(p):return "Outside battlefield"
   if fog and not b.visible_at(p):return "Need sight of the target"
@@ -39,16 +41,17 @@ func request(b,i,p,axis=Vector2.RIGHT,fog=true):
  var hits=[]
  match i:
   LASER:
-   hits.append(impact(first,p,5,165,"RAIL"))
+   for j in 9:hits.append(impact(first+j*.5,p,10,180 if j==0 else 32,"RAIL"))
   AIR:
-   for j in 13:
+   for j in 21:
     var pos=p+dir*(j*3-REACH)
-    hits.append(impact(first+j*.1,pos,2.4,15,"IFV"))
-    if j%2==0:hits.append(impact(first+j*.1+.4,pos,spec.radius,62,"ART"))
+    hits.append(impact(first+j*.1,pos,3.5,25,"IFV"))
+    if j%2==0:
+     for side in [-1,1]:hits.append(impact(first+j*.1+.4,pos+dir.orthogonal()*5*side,spec.radius,95,"ART"))
   BARRAGE:
-   for j in 12:
-    var pos=p+Vector2.from_angle(j*2.4)*sqrt(j/11.0)*10
-    hits.append(impact(first+j*.43,pos,5,66,"ART"))
+   for j in 24:
+    var pos=p+Vector2.from_angle(j*2.4)*sqrt(j/23.0)*19
+    hits.append(impact(first+j*.47,pos,8,115,"ART"))
  b.supply.stock[0]-=spec.cost
  ready[i]=b.clock+spec.cool
  shared_ready=b.clock+SHARED

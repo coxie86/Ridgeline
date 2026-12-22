@@ -138,6 +138,11 @@ func _draw():
   elif game.action==60:
    var contact=game.enemy_at(game.mouse)
    if contact!=null:ring(contact.p,2.7,TEAM[1])
+ for zone in b.fires:
+  if not game.fog or not zone.side or b.visible_at(zone.p):
+   for j in 9:
+    var loc=zone.p+Vector2.from_angle(j*2.4)*sqrt(j)*2
+    game.damage.burn(self,loc,.25,.9,true,j)
  for u in game.selected:
   var foe=b.contact(u)
   if foe!=null:
@@ -196,7 +201,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.55.0",12,GREY)
+ text(Vector2(24,51),("RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.56.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -280,7 +285,10 @@ func _draw():
    button(83,1080,723,250,"Armory   /   Miniguns")
  elif vehicle:
   if single.air:
-   if single.k=="TH":
+   if single.k=="JET":
+    button(160,710,723,110,"Bomb")
+    button(161,825,723,118,"Napalm")
+   elif single.k=="TH":
     button(36,720,723,220,"Load nearest squad" if single.cargo==null else "Unload "+single.cargo.k)
     ring(single.p,8,GOLD)
    else:
@@ -371,6 +379,8 @@ func unit_stats(u,b):
  if u.k=="RIF":weapon="%s   Dmg %.1f   Range %d   Accuracy %d%%"%["Pulse" if u.pulse else "Rifle",stats.damage,stats.range,roundi(100*(1-b.miss_rate(u,b.position_bonus(u))))]
  if u.minigun:weapon="Damage %.2f    Range %s    20 rounds/s"%[stats.damage,reach]
  if u.k=="TH":weapon="0/1 squad  •  Right-click infantry to load" if u.cargo==null else "1/1  %s  •  %d/2 miniguns  •  12 m"%[u.cargo.k,b.Air.crew(u)]
+ if u.k=="HT":weapon=("Railgun" if u.rail else "AP cannon")+" %d m  /  Heavy pulse 14 m"%stats.range
+ if u.k=="JET":weapon="Interceptor  •  %d missiles / %d bombs"%[u.missiles,u.bombs]
  if u.k=="AH":weapon="MG 18 m   /   Missiles 22 m   /   Damage 32"
  if u.k=="MED":weapon="Stabilise %ds    •    Treat on site 3s"%(2 if b.supply.unlocked[u.side].has(2) else 3)
  text(Vector2(21,788),people,14,WHITE)
@@ -453,11 +463,12 @@ func panel(e):
   var ready=e.ready_site(0,4)
   text(Vector2(996,217),"Armory online" if ready else "Needs power + armory",14,WHITE if ready else GOLD)
   button(84,1175,194,155,"Auto research "+("ON" if e.auto_research[0] else "OFF"),e.auto_research[0])
-  text(Vector2(998,249),"ALL CURRENT AND FUTURE UNITS",13,GOLD)
+  text(Vector2(998,249),"TIER  "+e.STAGES[e.stage()].to_upper()+"   /   ALL UNITS",13,GOLD)
   var detail="Research once per match   •   MP / MAT / EN"
   for i in e.TECH.size():
    var owned=e.unlocked[0].has(i)
    var status="Equipped" if owned else e.label(e.split(e.PRICE[i],"tech"))
+   if e.wait_for(e.TECH_STAGE[i]):status=e.STAGES[e.TECH_STAGE[i]]+" %ds"%e.wait_for(e.TECH_STAGE[i])
    var id=RESEARCH_IDS[i]
    button(id,995,256+i*39,336,e.TECH[i]+"    /    "+status,owned)
    if buttons[id].has_point(game.mouse):detail=e.BENEFIT[i]
@@ -482,8 +493,8 @@ func panel(e):
   var row=0
   for i in e.TYPES.size():
    var k=e.TYPES[i]
-   if (k in ["AH","TH"])!=aviation or (not aviation and e.vehicle(k)!=vehicles):continue
-   var title=["Rifle","MG","Engineer","Light tank","Heavy tank","Sniper","Mortar","AT","Medic","IFV","Artillery","Heavy inf","Rocket truck","Gunship","Transport"][i]
+   if (k in ["AH","TH","JET"])!=aviation or (not aviation and e.vehicle(k)!=vehicles):continue
+   var title=["Rifle","MG","Engineer","Light tank","Heavy tank","Sniper","Mortar","AT","Medic","IFV","Artillery","Heavy inf","Rocket truck","Gunship","Transport","Jet"][i]
    var spec=e.cfg.units[k]
    var limit=e.unit_limit(k)
    var label="%s   %ds"%[title,spec.seconds]
@@ -495,7 +506,9 @@ func panel(e):
     label="%s  %d/%d  %s"%[title,used,limit,"Full" if full else "%ds"%spec.seconds]
     if ThemeDB.fallback_font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x>157:
      label="%s  %d/%d  %s"%[k,used,limit,"Full" if full else "%ds"%spec.seconds]
-   button(20+i,995+(row%2)*171,294+floor(row/2.0)*60,165,label,full)
+   var tier=e.unit_stage(k)
+   if e.wait_for(tier):label="%s • %ds"%[title,e.wait_for(tier)]
+   button(53 if k=="JET" else 20+i,995+(row%2)*171,294+floor(row/2.0)*60,165,label,full)
    text(Vector2(1000+(row%2)*171,346+floor(row/2.0)*60),e.label(e.unit_cost(k))+"   •   %d pop"%spec.pop,13,GREY)
    row+=1
  var q=[]
@@ -1044,10 +1057,10 @@ func weapon_effects():
     continue
   if f.gun=="PULSE":
    var elapsed=age+game.accumulator
-   if elapsed>.23:continue
+   if elapsed>.30:continue
    var end=game.cam.unproject_position(f.end)
-   # A split pulse represents one squad volley.
-   for j in 2:
+   # Three bolts share one burst damage calculation.
+   for j in 3:
     var t=(elapsed-j*.055)/.16
     if t<0 or t>1:continue
     var head=pos.lerp(end,minf(1,t+.11))
@@ -1142,7 +1155,7 @@ func strike_outline(ops,i,p,axis,tint):
  var center=map_xy(p)
  var radius=ops.SPECS[i].radius
  if i==ops.AIR:
-  var wing=axis.orthogonal()*radius
+  var wing=axis.orthogonal()*(radius+5)
   var half=axis*ops.REACH
   for d in [-1,1]:
    draw_line(map_xy(p-half+wing*d),map_xy(p+half+wing*d),tint,2)
@@ -1182,7 +1195,7 @@ func strike_effects(b):
   text(center+Vector2(0,-28),ops.SPECS[m.kind].title+"   %.1fs"%(-elapsed),15,GOLD,true)
  if m.kind==ops.LASER:
   var top=game.screen(m.p,1800)
-  var strength=clampf(1.0-maxf(0,elapsed)/1.1,0,1)
+  var strength=clampf(1.0-maxf(0,elapsed-4)/1.1,0,1)
   var w=clampf(game.cam_scale()*.6,5,32)*strength
   if elapsed<0:
    draw_line(top,center,Color(1,.25,.1,.7),2,true)
