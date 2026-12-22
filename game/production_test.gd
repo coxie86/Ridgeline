@@ -9,7 +9,7 @@ func _init():
  var rifle=b.army[0]
  var enemy=b.army.filter(func(u):return u.side==1)[0]
  for k in e.TYPES:
-  if e.vehicle(k):assert(e.recruit(0,k).contains("depot"))
+  if e.vehicle(k):assert(e.recruit(0,k).contains("airfield" if k in ["AH","TH"] else "depot"))
  assert(e.research(0,0).contains("armory"))
  assert(e.stock[0].dot(Vector3.ONE)==2500 and e.queues[0].is_empty())
  for i in [0,1,3,4]:

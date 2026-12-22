@@ -155,7 +155,7 @@ func draw(hud):
   if not u.tank or engine_state(u.hp)==0 or (g.fog and u.side and not u.seen):continue
   if not g.actors.has(u.id):continue
   var rear=u.p-Vector2.from_angle(-g.actors[u.id].rotation.y)*1.15
-  burn(hud,rear,b.Air.HEIGHT if u.air else 1.35,1-u.hp*.01,engine_state(u.hp)==2,u.id*.17)
+  burn(hud,rear,u.altitude if u.air else 1.35,1-u.hp*.01,engine_state(u.hp)==2,u.id*.17)
  for w in wrecks:
   if w.visible:burn(hud,w.p,.89,minf(1,(24-b.clock+w.time)/17),b.clock-w.time<8,w.time)
  for base in b.bases:

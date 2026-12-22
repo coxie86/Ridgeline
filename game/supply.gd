@@ -1,7 +1,8 @@
 extends RefCounted
 
 const TYPES=["RIF","MG","ENG","LT","HT","SNP","MTR","AT","MED","IFV","ART","HVI","RKT","AH","TH"]
-const POSTS=["Power plant","Barracks","Barracks","Vehicle depot","Armory"]
+const POSTS=["Power plant","Barracks","Barracks","Vehicle depot","Armory","Airfield"]
+const AIRFIELD=5
 const TECH=["Ceramic plates","Thermal sights","Trauma kits","Loader assist","Composite armour","Miniguns","Gauss rifles","Energy shields","Railguns","Pulse rifles"]
 const BENEFIT=["Infantry take 15% less damage","Infantry sight +4, excluding snipers","Medics stabilise in 2 seconds instead of 3","Vehicle primary reload time −15%","Vehicles take 15% less damage","MG squads • 20 rounds/s after spin-up","Heavy infantry • range 17, 14 damage","Ground vehicles • 60 rechargeable HP","Heavy tanks • range 30, 68 damage","RIF • 7.2 damage, 13 range, 86% accuracy"]
 const PRICE=[260,220,150,330,380,360,480,600,720,400]
@@ -35,7 +36,7 @@ func _init(config,forces):
   for z in [-67,67]:
    depots.append({"p":Vector2(d*108,z),"owner":-1,"cap":0.0,"busy":false,"depot":true})
   for i in POSTS.size():
-   yards[s].append({"p":Vector2(d*[214,200,214,200,210][i],[-8,8,8,-9,17][i]),"index":i,"kind":1 if i==2 else i,"progress":0.0,"paid":false,"worker":-1,"side":s})
+   yards[s].append({"p":Vector2(d*[214,200,214,200,210,205][i],[-8,8,8,-9,17,-24][i]),"index":i,"kind":1 if i==2 else i,"progress":0.0,"paid":false,"worker":-1,"side":s})
 
 # Components are manpower, materiel and energy, in HUD order.
 func split(amount,category="works"):
@@ -127,7 +128,7 @@ func add_site(s,kind,p):
  return "Placed "+title(next)
 
 func price(i):
- return [cfg.plant_cost,cfg.barracks_cost,cfg.barracks_cost,cfg.depot_cost,cfg.armory_cost][i]
+ return [cfg.plant_cost,cfg.barracks_cost,cfg.barracks_cost,cfg.depot_cost,cfg.armory_cost,cfg.airfield_cost][i]
 
 func ready_site(s,i):
  return yards[s][0].progress>=1 and yards[s][i].progress>=1
@@ -250,7 +251,8 @@ func at_limit(s,k):
  return limit>0 and committed(s,k)>=limit
 
 func recruit(s,k,lane=-1,automatic=false,site=-1):
- var kind=3 if vehicle(k) else 1
+ var kind=AIRFIELD if k in ["AH","TH"] else 3 if vehicle(k) else 1
+ if kind==AIRFIELD and not ready_site(s,AIRFIELD):return "Complete the airfield and power first"
  if site>=0 and (site>=yards[s].size() or yards[s][site].kind!=kind or not ready_site(s,site)):return "Choose a compatible powered building"
  if kind==3 and online(s,3)==0:return "Complete the vehicle depot and power first"
  if at_limit(s,k):
@@ -308,8 +310,9 @@ func saving(s):
 
 func plan(s):
  if auto_build[s]:
-  for i in [0,1,3,4,2]:
+  for i in [0,1,3,4,2,AIRFIELD]:
    if yards[s][i].paid:continue
+   if i==AIRFIELD and (saving(s) or (auto_research[s] and unlocked[s].is_empty())):break
    if i in [4,2] and saving(s) and not afford(s,split(price(i))+unit_cost("LT")):break
    if i<2 or (online(s)>0 and afford(s,split(price(i)))):build(s,i)
    break
@@ -330,10 +333,11 @@ func plan(s):
  var armour=0
  for q in queues[s]:
   count[q.k]+=1
+  if q.site==AIRFIELD:continue
   if vehicle(q.k):armour+=1
   else:pending+=1
  while armour<online(s,3) and count.ENG>0 and count.RIF>=2:
-  var types=["LT","AH","IFV","ART","HT","RKT"]
+  var types=["LT","IFV","ART","HT","RKT"]
   # Skip saturated types even when several depots order in the same tick.
   var k=types[vehicle_turn[s]%types.size()]
   var skipped=0
@@ -347,6 +351,8 @@ func plan(s):
    vehicle_turn[s]+=1
    armour+=1
   else:break
+ if ready_site(s,AIRFIELD) and count.ENG>0 and count.RIF>=2 and not queues[s].any(func(q):return q.site==AIRFIELD):
+  if afford(s,unit_cost("AH")+split(100)):recruit(s,"AH",-1,true,AIRFIELD)
  var mix=["AT","MED","SNP","MTR","HVI","MED","MG","ENG","RIF"]
  while pending<online(s):
   if count.ENG>0 and count.RIF>=2:
@@ -390,6 +396,9 @@ func update(battle,dt):
    queue.remove_at(i)
    var slot={"RIF":produced[s]%2,"MG":2,"ENG":3,"LT":4,"HT":4,"SNP":1,"MTR":2,"AT":3,"ART":2,"HVI":0,"RKT":2,"MED":3,"IFV":4,"AH":4,"TH":4}[q.k]
    var u=battle.spawn(s,q.lane,q.k,slot)
-   u.p=battle.exit_position(u,yards[s][active[i]].p+Vector2((1-2*s)*(4 if vehicle(q.k) else 2),0))
+   if u.air:
+    u.p=yards[s][AIRFIELD].p+Vector2(0,-10)
+    if u.k=="TH":u.target=u.p+Vector2(11*(1-2*s),0)
+   else:u.p=battle.exit_position(u,yards[s][active[i]].p+Vector2((1-2*s)*(4 if vehicle(q.k) else 2),0))
    produced[s]+=1
  if review<=0:review=1

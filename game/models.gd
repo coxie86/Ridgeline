@@ -1,6 +1,15 @@
 extends RefCounted
 # Batch each model's parts by primitive. The same soldier mesh is shared by its squad.
 var batches={}
+# Keep each nearby tree's pieces together when an engineer clears the pad.
+var plant_origin=null
+var base_foliage=[]
+
+func clear_pad(p):
+ for item in base_foliage:
+  if item[0].distance_squared_to(p)<100:
+   item[1].set_instance_transform(item[2],Transform3D(Basis.IDENTITY,Vector3.DOWN*100))
+
 var painting_armour=false
 var finish_texture
 var rng=RandomNumberGenerator.new()
@@ -11,7 +20,7 @@ const GAUSS_TIP=1.49
 const INK="273239"
 func part(p,size,col,kind=0,rot=0.0):
  if not batches.has(kind):batches[kind]=[]
- batches[kind].append([Transform3D(Basis(Vector3.UP,rot)*Basis.from_scale(size),p),Color(col).srgb_to_linear()])
+ batches[kind].append([Transform3D(Basis(Vector3.UP,rot)*Basis.from_scale(size),p),Color(col).srgb_to_linear(),plant_origin])
 func box(x,y,z,w,h,d,col,a=0.0):
  part(Vector3(x,y,z),Vector3(w,h,d),col,0,a)
 func flush(parent,override=null):
@@ -62,6 +71,8 @@ func flush(parent,override=null):
   for i in mesh.instance_count:
    mesh.set_instance_transform(i,batches[k][i][0])
    mesh.set_instance_color(i,batches[k][i][1])
+   if batches[k][i].size()>2 and batches[k][i][2]!=null:
+    base_foliage.append([batches[k][i][2],mesh,i])
   var view=MultiMeshInstance3D.new()
   view.multimesh=mesh
   parent.add_child(view)
@@ -454,15 +465,40 @@ func landscape(parent,lanes):
   if abs(x)<5 or abs(z)<5 or abs(abs(z)-200)<5 or abs(abs(z)-88)<5 or abs(abs(x)-180)<4:continue
   if abs(z)<260 and abs(x)<230 and sin(x*.38+z*.22)<.68:continue
   var h=rng.randf_range(1.6,4.4)
+  plant_origin=Vector2(x,z) if absf(x)>155 and absf(z)<54 else null
   box(x,h*.43,z,.14,h*.86,.14,"584334")
   part(Vector3(x,h*.5,z),Vector3(h*.46,h*.84,h*.46),"465338",1,i)
   for j in 4:
    var spread=h*(.71-j*.125)
    part(Vector3(x+.06*cos(i+j),h*(.35+j*.19),z+.06*sin(i+j)),Vector3(spread,h*.41,spread),["41583e","556944","62784d","798456","838d60"][i%2+j],5,i+j)
+ plant_origin=null
  flush(parent)
 
 func supply_site(parent,index,side):
  var trim=TEAM[side] if side>=0 else "e8ab44"
+ if index==5:
+  box(0,.03,0,12,.22,12,"505b5b")
+  for d in [-1,1]:
+   box(d*1.04,.16,0,.44,.034,3.8,"fff4cb")
+   box(d*5.65,.16,0,.18,.04,11.6,trim)
+   for j in 6:
+    box(d*5.65,.24,-5+j*2,.21,.16,.26,"ffe194")
+  box(0,.16,0,2.1,.04,.42,"fff4cb")
+  for j in 40:
+   var angle=TAU*j/40
+   box(4.18*cos(angle),.16,4.18*sin(angle),.23,.04,.64,"efc665",-angle)
+  # Low fuel station and operations hut clear of the rotor disc.
+  box(4.45,1.1,5.24,3.2,2,1.64,"89938a")
+  box(4.45,1.65,5.24,3.25,.51,1.69,"233743")
+  box(4.45,2.21,5.24,3.48,.22,1.89,trim)
+  shaft(Vector3(5,2.3,5),Vector3(5,4.4,5),.085,INK)
+  box(5,4.4,5,.17,.18,.17,"ff5435")
+  for j in 3:
+   var x=-5.1+j*.96
+   shaft(Vector3(x,.14,5.32),Vector3(x,1.63,5.32),.85,"a39a78")
+   shaft(Vector3(x,1.21,5.32),Vector3(x,1.44,5.32),.88,trim)
+  flush(parent)
+  return
  box(0,.10,0,5,.2,4.5,"454d4e")
  if index<0:
   for edge in [-1,1]:
@@ -552,14 +588,14 @@ func beam(a,b,width,color):
  var cross=axis.cross(Vector3.FORWARD if abs(axis.z)<.99 else Vector3.RIGHT).normalized()
  var basis=Basis(cross,axis,cross.cross(axis)) * Basis.from_scale(Vector3(width,length,width))
  if not batches.has(0):batches[0]=[]
- batches[0].append([Transform3D(basis,(a+b)*.5),Color(color).srgb_to_linear()])
+ batches[0].append([Transform3D(basis,(a+b)*.5),Color(color).srgb_to_linear(),plant_origin])
 # Orient the long axis of a round mesh between two points.
 func shaft(a,b,width,color,kind=2):
  var axis=a.direction_to(b)
  var right=axis.cross(Vector3.FORWARD if abs(axis.z)<.99 else Vector3.RIGHT).normalized()
  var frame=Basis(right,axis,right.cross(axis))*Basis.from_scale(Vector3(width,a.distance_to(b),width))
  if not batches.has(kind):batches[kind]=[]
- batches[kind].append([Transform3D(frame,(a+b)*.5),Color(color).srgb_to_linear()])
+ batches[kind].append([Transform3D(frame,(a+b)*.5),Color(color).srgb_to_linear(),plant_origin])
 
 func soldier(sample,u,col,suit):
  var cloth="777959" if not u.side else "88735c"
@@ -689,7 +725,7 @@ func soldier(sample,u,col,suit):
 
 func slope(pos,size,angle,col):
  if not batches.has(0):batches[0]=[]
- batches[0].append([Transform3D(Basis(Vector3.BACK,angle)*Basis.from_scale(size),pos),Color(col).srgb_to_linear()])
+ batches[0].append([Transform3D(Basis(Vector3.BACK,angle)*Basis.from_scale(size),pos),Color(col).srgb_to_linear(),plant_origin])
 
 func armour_finish():
  if finish_texture:return finish_texture
@@ -801,6 +837,15 @@ func helicopter(root,transport,suit,col):
    shaft(Vector3(x,-1,width*d*.85),Vector3(x,-1,width*d*1.14),.42,INK)
  shaft(Vector3(0,.66,0),Vector3(0,1.42,0),.2,INK)
  flush(root)
+ var chin=Node3D.new()
+ chin.name="RoofMG"
+ root.add_child(chin)
+ chin.position=Vector3(1.44 if transport else 1.12,-.63,0)
+ part(Vector3.ZERO,Vector3(.54,.48,.5),INK,3)
+ flush(chin)
+ shaft(Vector3.ZERO,Vector3(1.18,0,0),.084,INK)
+ shaft(Vector3(.93,0,0),Vector3(1.18,0,0),.119,"474c45")
+ fit_barrel(chin,Vector3.ZERO,Vector3(1.18,0,0),.045)
  for tail in [false,true]:
   var rotor=Node3D.new()
   rotor.name="Tail" if tail else "Rotor"

@@ -176,9 +176,14 @@ func pose(game,u,a):
  a.set_meta("posed",true)
  a.position=Vector3(u.p.x,game.ground_level(u.p),u.p.y)
  if u.air:
-  a.position.y+=game.sim.Air.HEIGHT+.12*sin(game.sim.clock*3+u.id)
+  a.position.y+=u.altitude+(.12*sin(game.sim.clock*3+u.id) if u.altitude==game.sim.Air.HEIGHT else 0.0)
   a.rotation.y=-heading
   a.rotation.z=-.09 if u.moving else 0.0
+  var gun=a.get_node("RoofMG")
+  if u.gun_target!=null:aim_gun(gun,game.target_height(u.gun_target),true)
+  else:
+   gun.rotation.y=rotate_toward(gun.rotation.y,0,dt*4)
+   gun.get_node("Barrel").rotation.z=move_toward(gun.get_node("Barrel").rotation.z,0,dt*4)
   a.get_node("Rotor").rotation.y=game.sim.clock*24
   a.get_node("Tail").rotation=Vector3(PI/2,0,game.sim.clock*38)
   if a.visible:contact(game,u.p,u.dir,5.4,2.7)
@@ -357,7 +362,7 @@ func contact(game,p,axis,length,width):
 # turret relative to its ring. The hinge sits forward of the yaw axis.
 func aim_gun(mount,goal,snap):
  var barrel=mount.get_node("Barrel")
- var local=mount.get_parent().to_local(goal)
+ var local=mount.get_parent().to_local(goal)-mount.position
  if snap:mount.rotation.y=-Vector2(local.x,local.z).angle()
  var distance=Vector2(local.x,local.z).length()-barrel.position.x
  var pitch=atan2(local.y-barrel.position.y,maxf(.01,distance))

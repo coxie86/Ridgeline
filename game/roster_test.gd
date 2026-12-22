@@ -12,6 +12,7 @@ func _init():
    var n=expected[k]*scale
    assert(e.unit_limit(k)==n)
    e.yards[0][3].progress=1
+   e.yards[0][5].progress=1
    e.stock[0]=Vector3.ONE*100000
    for i in n:
     assert(e.recruit(0,k).contains("queued"))

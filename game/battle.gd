@@ -156,7 +156,7 @@ func spawn(s,i,k,slot):
  u.minigun=false
  u.air=k in ["AH","TH"]
  if u.air:
-  u.merge({"flares":Air.CAPACITY,"flare_ready":0.0,"flare_time":-10.0,"flare_pos":p,"cargo":null})
+  u.merge({"altitude":Air.HEIGHT,"missiles":Air.MISSILES if k=="AH" else 0,"service_at":-1.0,"turnaround":0.0,"departing":false,"gun_target":null,"flares":Air.CAPACITY,"flare_ready":0.0,"flare_time":-10.0,"flare_pos":p,"cargo":null})
   u.sight=27
  for tech in supply.unlocked[s]:supply.apply_tech(u,tech)
  army.append(u)
@@ -1214,7 +1214,7 @@ func launch(u,p,k,power,tube=0,lock=null):
  if u.get("i",-1)==10:
   var tube_end=u.p+u.p.direction_to(p)*1.17+u.p.direction_to(p).orthogonal()*.76
   origin=Vector3(tube_end.x,surface(u.p)+3.23,tube_end.y)
- if lock!=null and lock.air:impact.y=surface(p)+Air.HEIGHT
+ if lock!=null and lock.air:impact.y=surface(p)+lock.altitude
  # Scaled gravity. Mortars take a steeper arc than guns at equal range.
  var lift=max(1.0,dist*.23)
  if k=="ART":lift=max(3.0,dist*.22)
@@ -1606,7 +1606,8 @@ func focus_fire(group,enemy):
  var count=0
  for u in group:
   if u.forced_return:continue
-  if (enemy.get("air",false) and u.k!="AT") or u.k in ["MED","TH"] or (u.k=="SNP" and (enemy.tank or enemy.has("i"))):continue
+  if u.k=="TH" and (enemy.has("i") or enemy.k in ["LT","HT"]):continue
+  if (enemy.get("air",false) and u.k!="AT") or u.k=="MED" or (u.k=="SNP" and (enemy.tank or enemy.has("i"))):continue
   order([u],enemy.p)
   u.silent=false
   u.pursuit=enemy.id
@@ -1672,19 +1673,26 @@ func ability(u,action,p):
   return "Rescue prioritised when safe"
  return "No compatible ability"
 
-# IDs 0..9 are field works. 10..14 are base buildings.
+# Code 15 is reserved for the SAM battery. 16 places a single base airfield.
 func site_error(p,code):
  if not in_bounds(p,4) or not passable(p):return "Outside build area"
  if not ash and abs(p.x)<5:return "Keep river crossings clear"
- var radius=3.0 if code>=10 or code==7 else 1.6
+ if code==16:
+  if p.distance_to(bases[0].p)>42:return "Place within 42 m of HQ"
+  if not in_bounds(p,9):return "Allow space around the helipad"
+  for i in 8:
+   var edge=p+Vector2.from_angle(i*PI/4)*6
+   if not passable(edge) or absf(surface(edge)-surface(p))>.75:return "Choose open, level terrain"
+ var radius=7.0 if code==16 else 3.0 if code>=10 or code==7 else 1.6
+ var index=supply.AIRFIELD if code==16 else code-10
  for a in points+supply.depots+bases+posts+walls+hospitals:
   if a.p.distance_to(p)<radius+(4.2 if a.has("cap") or bases.has(a) else 1.5):return "Choose open ground"
  for s in 2:
   for yard in supply.yards[s]:
-   if s==0 and yard.index==code-10 and code not in [11,13]:continue
-   if yard.paid and yard.p.distance_to(p)<radius+3:return "Too close to another building"
+   if s==0 and yard.index==index and code not in [11,13]:continue
+   if yard.paid and yard.p.distance_to(p)<radius+(7 if yard.kind==supply.AIRFIELD else 3):return "Too close to another building"
  if code>=10 and code!=15:
-  var yard=supply.yards[0][code-10]
+  var yard=supply.yards[0][index]
   if code not in [11,13] and yard.progress>0:return "Construction already started"
   if not passable(p+Vector2(4 if code==13 else 2,0)):return "Keep the deployment exit clear"
  return ""
@@ -1694,7 +1702,7 @@ func place(p,code):
  if error!="":return error
  if code==15:return construct(p,0,10)
  if code<10:return construct(p,0,code)
- var index=code-10
+ var index=supply.AIRFIELD if code==16 else code-10
  if index in [1,3]:return supply.add_site(0,index,p)
  var yard=supply.yards[0][index]
  if not yard.paid:

@@ -191,6 +191,7 @@
   "population": 1000,
   "plant_cost": 150,
   "depot_cost": 350,
+  "airfield_cost": 450,
   "armory_cost": 280,
   "barracks_cost": 250,
   "base_income": 3,

@@ -47,7 +47,7 @@ func inspect_site(index):
  construction=false
  placing=-1
  index=sim.supply.yards[0][index].kind
- production_tab=2 if index==3 else 3 if index==4 else 1 if index in [1,2] else 0
+ production_tab=4 if index==5 else 2 if index==3 else 3 if index==4 else 1 if index in [1,2] else 0
  if strategy:strategy=10
 
 func site_at(pos,on_map):
@@ -512,6 +512,9 @@ func sync():
  effects=effects.filter(func(e):return sim.clock-e[1]<(5.0 if e.size()>2 and e[2] else 2.6))
  sync_yards()
  for pair in buildings:
+  if pair[0].kind==sim.supply.AIRFIELD and pair[0].progress>0 and not pair[1].has_meta("cleared"):
+   kit.clear_pad(pair[0].p)
+   pair[1].set_meta("cleared",true)
   pair[1].position=world(pair[0].p)
   pair[1].visible=pair[0].paid and (not fog or not pair[0].side or sim.visible_at(pair[0].p))
   pair[1].scale.y=max(.04,pair[0].progress)
@@ -642,8 +645,8 @@ func command(i):
  if i==36 and selected.size()==1:
   message(sim.Air.cargo_action(sim,selected[0]))
   return
- if not strategy and construction and (i in [40,41,42,43,44,35] or (i>=70 and i<80)):
-  placing=15 if i==35 else i-30 if i<70 else i-70
+ if not strategy and construction and (i in [40,41,42,43,44,45,35] or (i>=70 and i<80)):
+  placing=16 if i==45 else 15 if i==35 else i-30 if i<70 else i-70
   caster=selected[0]
   construction=false
   action=90
@@ -689,11 +692,11 @@ func command(i):
  if i>=20 and i<20+econ.TYPES.size():
   message(econ.recruit(0,econ.TYPES[i-20],lane,false,facility))
   return
- if i>=80 and i<=83:
+ if i==95 or (i>=80 and i<=83):
   facility=-1
   queue_page=0
   if not strategy:strategy=10
-  production_tab=i-80
+  production_tab=4 if i==95 else i-80
   placing=-1
   expiry=0
   return
@@ -708,7 +711,7 @@ func command(i):
    message("Construction already started")
    return
   if not strategy:strategy=10
-  placing=i-30
+  placing=16 if i==45 else i-30
   message("Place "+econ.POSTS[i-40]+" on the map")
   return
  match i:
@@ -721,7 +724,7 @@ func command(i):
   5:
    for u in selected:
     sim.retreat_to_hq(u)
-   message("Retreat to HQ" if selected.any(func(v):return not v.tank) else "Returning to HQ for refit")
+   message("Returning to airfield" if selected.all(func(v):return v.air) else "Retreat to HQ" if selected.any(func(v):return not v.tank) else "Returning to HQ for refit")
   6:
    paused=not paused
   7:rate=1 if rate==4 else rate*2
@@ -759,7 +762,7 @@ func enemy_at(pos):
  for v in sim.army+sim.posts:
   if not v.side or not v.seen or v.hp<=0:continue
   if v.has("i") and (v.i not in [1,2,3,4,10] or v.progress<1):continue
-  var at_pos=screen(v.p,sim.Air.HEIGHT if v.get("air",false) else 1)
+  var at_pos=screen(v.p,v.altitude if v.get("air",false) else 1)
   var distance=min(pos.distance_to(at_pos),pos.distance_to(at_pos-Vector2(0,15)))
   if v.has("i"):distance=min(distance,pos.distance_to(screen(v.p,[.5,2.6,7,3.6,4.5,0,0,0,0,0,4][v.i])-Vector2(0,9)))
   if distance<radius:
@@ -969,7 +972,7 @@ func _input(e):
     var near=22
     for v in sim.army:
      if v.side or v.air or not v.tank or v.hp>=100:continue
-     var dist=(screen(v.p,sim.Air.HEIGHT if v.get("air",false) else 1)-Vector2(0,15)).distance_to(mouse)
+     var dist=(screen(v.p,v.altitude if v.get("air",false) else 1)-Vector2(0,15)).distance_to(mouse)
      if dist<near:
       point=v.p
       near=dist
@@ -986,7 +989,7 @@ func _input(e):
   var best=24.0
   for u in sim.army:
    if u.side:continue
-   var pp=screen(u.p,sim.Air.HEIGHT if u.air else 1)
+   var pp=screen(u.p,u.altitude if u.air else 1)
    if rect.size.length()>6:
     if rect.has_point(pp):choice.append(u)
    else:

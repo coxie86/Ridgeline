@@ -23,9 +23,19 @@ func run():
  g.strategy=10
  g.command(85)
  assert(e.unlocked[0].has(0))
+ assert(e.recruit(0,"AH").contains("airfield"))
+ assert(e.recruit(0,"TH").contains("airfield"))
+ g.command(45)
+ assert(g.placing==16)
+ assert(b.place(Vector2(-100,0),16).contains("HQ"))
+ assert(b.place(Vector2(-205,-24),16).begins_with("Placed"))
+ e.yards[0][5].progress=1
+ g.inspect_site(5)
+ assert(g.production_tab==4)
  g.command(33)
  g.command(34)
  assert(e.queues[0][0].k=="AH" and e.queues[0][1].k=="TH")
+ assert(e.queues[0].all(func(q):return q.site==5))
  g.command(50)
  g.command(35)
  assert(g.placing==15)
@@ -80,7 +90,13 @@ func run():
  assert(gunship.flares==0)
  gunship.p=b.bases[1].p
  b.think(gunship,.1)
- assert(gunship.flares==2)
+ assert(gunship.flares==0)
+ e.yards[1][5].progress=1
+ gunship.retreat=true
+ for i in 185:
+  b.clock+=.1
+  b.think(gunship,.1)
+ assert(gunship.flares==2 and gunship.hp==100 and not gunship.retreat)
  var tank=b.spawn(1,1,"LT",4)
  tank.p=at.p+Vector2(19,0)
  b.fire(at,tank)
@@ -92,7 +108,7 @@ func run():
  gunship.cd=0
  b.spot()
  b.think(gunship,.1)
- assert(b.rounds.size()==1 and b.rounds.back().p==squad.p)
+ assert(b.rounds.is_empty() and gunship.missiles==6 and gunship.mg>0)
  b.clock+=1
  b.resolve()
  assert(squad.hp<100 and transport.hp==100)

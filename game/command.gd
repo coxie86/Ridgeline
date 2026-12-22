@@ -148,7 +148,7 @@ func _draw():
    ring(u.target,.6,GOLD)
  for u in b.army:
   if game.fog and u.side and not u.seen:continue
-  var pos=game.screen(u.p,b.Air.HEIGHT if u.air else 1)
+  var pos=game.screen(u.p,u.altitude if u.air else 1)
   if u.air:
    var age=b.clock-u.flare_time
    if age<1.15:
@@ -194,7 +194,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.46.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.47.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -227,7 +227,7 @@ func _draw():
  var single=game.selected[0] if game.selected.size()==1 else null
  var vehicle=single!=null and single.tank
  if not game.selected.is_empty():
-  if game.selected.any(func(v):return v.k not in ["MED","TH"]):button(60,263,723,112,"Target",game.action==60)
+  if game.selected.any(func(v):return v.k!="MED"):button(60,263,723,112,"Target",game.action==60)
   button(4,384,723,102,"F  Auto")
   button(5,495,723,105,"R  Refit")
   if game.selected.all(func(v):return v.k!="MED"):button(65,609,723,100,"Hold",game.selected.all(func(v):return v.hold))
@@ -278,8 +278,10 @@ func _draw():
    if single.k=="TH":
     button(36,720,723,220,"Load nearest squad" if single.cargo==null else "Unload "+single.cargo.k)
     ring(single.p,8,GOLD)
+   else:
+    text(Vector2(726,746),"Missiles   %d / %d"%[single.missiles,b.Air.MISSILES],15,GOLD)
    var wait=maxi(0,ceili(single.flare_ready-b.clock))
-   text(Vector2(959,746),"Flares %d/2    "%single.flares+("Refit at HQ" if not single.flares else "%ds"%wait if wait else "Auto ready"),15,GOLD)
+   text(Vector2(959,746),"Flares %d/2    "%single.flares+(single.task if single.retreat else "Refit at airfield" if not single.flares else "%ds"%wait if wait else "Auto ready"),15,GOLD)
   elif single.shield:
    text(Vector2(932,740),"Shield %d / 60"%ceili(single.charge),14,TEAM[0])
    bar(Vector2(932,752),150,single.charge/b.supply.SHIELD_HP,Color("53effa"),4)
@@ -308,7 +310,8 @@ func _draw():
  if game.action==90:
   var point=game.ground(game.mouse)
   var tint=GOLD if b.site_error(point,game.placing)=="" else TEAM[1]
-  ring(point,3,tint)
+  ring(point,7 if game.placing==16 else 3,tint)
+  if game.placing==16:ring(b.bases[0].p,42,GOLD)
   if game.placing==15:ring(point,b.Air.RANGE,GOLD)
   if game.placing<10:
    if b.REACH[game.placing]:ring(point,b.REACH[game.placing],GOLD)
@@ -317,13 +320,14 @@ func _draw():
   section(panel_transform())
   draw_rect(Rect2(980,76,368,622),BG)
   text(Vector2(998,106),"ENGINEER   /   MP • MAT • EN",16,GOLD)
-  for i in 16:
+  for i in 17:
    if i==12:continue
-   var title=b.WORKS[10 if i==15 else i] if i<10 or i==15 else b.supply.POSTS[i-10]
-   var cost=b.COST[10 if i==15 else i] if i<10 or i==15 else b.supply.price(i-10)
+   var kind=5 if i==16 else i-10
+   var title=b.WORKS[10 if i==15 else i] if i<10 or i==15 else b.supply.POSTS[kind]
+   var cost=b.COST[10 if i==15 else i] if i<10 or i==15 else b.supply.price(kind)
    var price=b.supply.label(b.supply.split(cost))
-   if i in [10,14] and b.supply.yards[0][i-10].paid:price="Ordered"
-   button(35 if i==15 else i+70 if i<10 else i+30,997,117+(i-1 if i>12 else i)*38,334,title+"    "+price)
+   if i in [10,14,16] and b.supply.yards[0][kind].paid:price="Ordered"
+   button(45 if i==16 else 35 if i==15 else i+70 if i<10 else i+30,997,117+(i-1 if i>12 else i)*36,334,title+"    "+price)
  elif game.facility>=0:
   ring(b.supply.yards[0][game.facility].p,4,GOLD)
   section(panel_transform())
@@ -355,13 +359,14 @@ func _draw():
 
 func unit_stats(u,b):
  var stats=u.stats
- var people="Railgun" if u.rail else "Vehicle" if u.tank else "%d / %d troops"%[ceili(u.hp*stats.troops/100),stats.troops]
+ var people="Gunship" if u.k=="AH" else "Transport" if u.k=="TH" else "Railgun" if u.rail else "Vehicle" if u.tank else "%d / %d troops"%[ceili(u.hp*stats.troops/100),stats.troops]
  var reach="%d–%d"%[stats.get("minimum",0),stats.range]
  var reload=stats.reload*(.85 if u.tank and b.supply.unlocked[u.side].has(3) else 1.0)
  var weapon="Damage %.1f    Range %s    Reload %.2fs"%[stats.damage,reach,reload]
  if u.k=="RIF":weapon="%s   Dmg %.1f   Range %d   Accuracy %d%%"%["Pulse" if u.pulse else "Rifle",stats.damage,stats.range,roundi(100*(1-b.miss_rate(u,b.position_bonus(u))))]
  if u.minigun:weapon="Damage %.2f    Range %s    20 rounds/s"%[stats.damage,reach]
- if u.k=="TH":weapon="Hover within 8 to load one squad"
+ if u.k=="TH":weapon="MG 12 m   /   Hover within 8 m to load"
+ if u.k=="AH":weapon="MG 18 m   /   Missiles 22 m   /   Damage 32"
  if u.k=="MED":weapon="Stabilise %ds    •    Treat on site 3s"%(2 if b.supply.unlocked[u.side].has(2) else 3)
  text(Vector2(21,788),people,14,WHITE)
  text(Vector2(145,788),"Kills  %d"%u.record.kills,14,GOLD)
@@ -424,21 +429,21 @@ func panel(e):
  text(Vector2(1280,108),"%d / %d pop"%[e.pop(0),e.cfg.population],14,GOLD,true)
  var rates=e.income(0)
  text(Vector2(1000,135),"MP / MAT / EN   + %.1f / %.1f / %.1f per sec"%[rates.x,rates.y,rates.z],14,GREY)
- for i in 4:
-  button(80+i,992+i*86,151,83,["Build","Infantry","Vehicles","Armory"][i],game.production_tab==i)
+ for i in 5:
+  button(95 if i==4 else 80+i,991+i*70,151,68,["Build","Infantry","Vehicles","Armory","Air"][i],game.production_tab==i)
  var tab=game.production_tab
  if tab==0:
   button(11,995,201,162,"Auto build "+("ON" if e.auto_build[0] else "OFF"),e.auto_build[0])
   button(12,1165,201,166,"Auto recruit "+("ON" if e.auto_train[0] else "OFF"),e.auto_train[0])
   text(Vector2(999,263),"Choose a building, then click the map.",14,GREY)
-  for i in [0,1,3,4]:
+  for i in [0,1,3,4,5]:
    var yard=e.yards[0][i]
    var status=e.label(e.split(e.price(i)))
    if yard.paid and i not in [1,3]:
     status="Built" if yard.progress>=1 else ("Waiting for engineer" if yard.worker<0 else "%d%%"%int(yard.progress*100))
-   button(40+i,995,278+(i-1 if i>2 else i)*46,336,e.POSTS[i]+"    /    "+status,game.placing==10+i)
-  text(Vector2(999,494),"Each barracks and depot adds a queue.",14,GREY)
-  text(Vector2(999,518),"Power plant required for all production.",14,GREY)
+   button(40+i,995,278+(i-1 if i>2 else i)*46,336,e.POSTS[i]+"    /    "+status,game.placing==(16 if i==5 else 10+i))
+  text(Vector2(999,509),"Airfield must be within 42 m of HQ.",14,GREY)
+  text(Vector2(999,530),"Power plant required for all production.",14,GREY)
  elif tab==3:
   var ready=e.ready_site(0,4)
   text(Vector2(996,217),"Armory online" if ready else "Needs power + armory",14,WHITE if ready else GOLD)
@@ -454,11 +459,17 @@ func panel(e):
   text(Vector2(997,669),detail,14,WHITE)
   return
  else:
+  var aviation=tab==4
   var vehicles=tab==2
   var ready=e.ready_site(0,site) if site>=0 else e.online(0,3)>0 if vehicles else e.online(0)>0
   var status="Vehicle depot online" if vehicles else "%d barracks online"%e.online(0)
+  if aviation:
+   ready=e.ready_site(0,e.AIRFIELD)
+   status="Airfield online"
+   text(Vector2(999,394),"Gunships rearm after six missiles.",14,GREY)
+   text(Vector2(999,418),"Both types land for repairs at 35% HP.",14,GREY)
   if site>=0:status=e.title(e.yards[0][site])+" online"
-  if not ready:status="Build a powered vehicle depot" if vehicles else "Orders wait for powered barracks"
+  if not ready:status="Build a powered airfield" if aviation else "Build a powered vehicle depot" if vehicles else "Orders wait for powered barracks"
   if site>=0 and not ready:status="Finish construction and power first"
   text(Vector2(998,218),status,15,WHITE if ready else GOLD)
   button(12,995,237,162,"Auto recruit "+("ON" if e.auto_train[0] else "OFF"),e.auto_train[0])
@@ -466,7 +477,7 @@ func panel(e):
   var row=0
   for i in e.TYPES.size():
    var k=e.TYPES[i]
-   if e.vehicle(k)!=vehicles:continue
+   if (k in ["AH","TH"])!=aviation or (not aviation and e.vehicle(k)!=vehicles):continue
    var title=["Rifle","MG","Engineer","Light tank","Heavy tank","Sniper","Mortar","AT","Medic","IFV","Artillery","Heavy inf","Rocket truck","Gunship","Transport"][i]
    var spec=e.cfg.units[k]
    var limit=e.unit_limit(k)
@@ -848,6 +859,7 @@ func strategic(b):
   var problem=b.site_error(map_point(game.mouse),game.placing)
   var color=TEAM[1] if problem!="" else GOLD
   draw_circle(game.mouse,10,color,false,2,true)
+  if game.placing==16:map_ring(map_xy(b.bases[0].p),42,GOLD)
   if game.placing==15:map_ring(game.mouse,b.Air.RANGE,Color(color,.65))
   if game.placing<10 and b.REACH[game.placing]>0:map_ring(game.mouse,b.REACH[game.placing],Color(color,.65))
   if game.placing<10 and b.MIN_REACH[game.placing]:map_ring(game.mouse,b.MIN_REACH[game.placing],TEAM[1])
