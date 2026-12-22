@@ -230,6 +230,10 @@ func pose(game,u,a):
   return
  var count=ceili(u.hp*u.stats.troops/100)
  var close=game.cam.size<115
+ # Keep all footsteps and collisions live. Distant joint transforms only
+ # need periodic refreshes, except when aiming or deploying a crew weapon.
+ var animate=fresh or u.k in ["AT","MG","MTR"] or last-u.fired<.25 or (roundi(last*20)+u.id)%4==0
+ if not animate:animate=Rect2(-280,-280,1920,1360).has_point(game.cam.unproject_position(a.position))
  var span=.89 if u.covered else 1.13
  for i in a.get_child_count():
   var man=a.get_child(i)
@@ -271,6 +275,8 @@ func pose(game,u,a):
   var flinch=maxf(0,1-(last-man.get_meta("struck",-10.0))/.36)
   var prone=move_toward(man.get_meta("prone",0.0),1.0 if u.prone and not walking else 0.0,dt*2.45)
   man.set_meta("prone",prone)
+  man.position=Vector3(point.x-u.p.x,game.ground_level(point)-a.position.y,point.y-u.p.y)
+  if not animate and not reset and prone==0:continue
   var drop=lerpf(stance*.33+.071*abs(swing)+.09*flinch+.055*work,.565,prone)
   for j in 2:
    var leg=man.get_child(j)
@@ -293,7 +299,6 @@ func pose(game,u,a):
   var carry=(-.54+.16*swing if walking else -.13*stance)-.61*work+.12*recoil
   arms.rotation=Vector3(0,.15*swing,lerpf(carry,-.044,prone))
   arms.position=spine.position+spine.basis*shoulder-arms.basis*shoulder-Vector3.RIGHT*.072*recoil
-  man.position=Vector3(point.x-u.p.x,game.ground_level(point)-a.position.y,point.y-u.p.y)
   if prone>0:
    var facing_dir=Vector2.from_angle(-man.rotation.y)
    var support=maxf(game.ground_level(point-facing_dir*.75),game.ground_level(point+facing_dir*.75))

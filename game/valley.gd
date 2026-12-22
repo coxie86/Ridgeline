@@ -15,6 +15,7 @@ var sim=preload("res://battle.gd").new(crater,size_choice,quick,hq_only)
 var kit=preload("res://scenery.gd").new()
 var audio=preload("res://audio.gd").new()
 var cam=Camera3D.new()
+var sun=DirectionalLight3D.new()
 var hud=preload("res://command.gd").new()
 var focus=Vector3.ZERO
 var yaw=.33
@@ -68,6 +69,31 @@ var placing=-1
 var clinics=[]
 var fixed_models=[]
 var scar_count=0
+var scar_tiles={}
+const SCAR_BATCH=128
+
+func add_scar(p):
+ var cell=Vector2i((p/40.0).floor())
+ var mesh=scar_tiles.get(cell)
+ if not mesh or mesh.visible_instance_count==SCAR_BATCH:
+  mesh=MultiMesh.new()
+  mesh.transform_format=MultiMesh.TRANSFORM_3D
+  var cone=kit.primitive(1)
+  var mat=StandardMaterial3D.new()
+  mat.albedo_color=Color("3d3430")
+  cone.material=mat
+  mesh.mesh=cone
+  mesh.instance_count=SCAR_BATCH
+  mesh.visible_instance_count=0
+  var view=MultiMeshInstance3D.new()
+  view.multimesh=mesh
+  view.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  add_child(view)
+  scar_tiles[cell]=mesh
+ var index=mesh.visible_instance_count
+ mesh.set_instance_transform(index,Transform3D(Basis.from_scale(Vector3(1.7,.15,1.6)),world(p)))
+ mesh.visible_instance_count=index+1
+
 var page=0
 static var start_fog=true
 static var start_explored=false
@@ -361,14 +387,13 @@ func _ready():
  add_child(cam)
  cam.projection=Camera3D.PROJECTION_ORTHOGONAL
  cam.current=true
- var sun=DirectionalLight3D.new()
  sun.rotation_degrees=Vector3(-49,-33,0)
- sun.shadow_enabled=true
- sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
- sun.directional_shadow_blend_splits=true
+ sun.shadow_enabled=not Pref.values[6]
+ sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
+ # Orthographic projection keeps a constant pixel scale across depth.
  sun.shadow_normal_bias=.32
  sun.shadow_bias=.022
- sun.directional_shadow_max_distance=850
+ sun.directional_shadow_max_distance=540
  sun.light_energy=1.07
  sun.light_color=Color("ffe6c2")
  add_child(sun)
@@ -431,6 +456,7 @@ func aim():
  focus.z=clampf(focus.z,-sim.extent.y,sim.extent.y)
  cam.position=focus+Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*clampf(cam.size*1.6,36,540)
  cam.look_at(focus)
+ sun.directional_shadow_max_distance=cam.position.distance_to(focus)+cam.size*1.35+40
  conditions.advance(0)
  if paused:lighting.update(self)
 func survey(center,r):
@@ -486,9 +512,7 @@ func sync():
  while scar_count<sim.scars.size():
   var p=sim.scars[scar_count]
   scar_count+=1
-  var n=at(p)
-  kit.part(Vector3.ZERO,Vector3(1.7,.15,1.6),"3d3430",1)
-  kit.flush(n)
+  add_scar(p)
  if last_spot!=sim.visibility_due:
   last_spot=sim.visibility_due
   mask.fill(Color("12213486"))
@@ -518,7 +542,9 @@ func sync():
   pair[1].position=world(pair[0].p)
   pair[1].visible=pair[0].paid and (not fog or not pair[0].side or sim.visible_at(pair[0].p))
   pair[1].scale.y=max(.04,pair[0].progress)
+ var live={}
  for u in sim.army:
+  live[u.id]=u
   if not actors.has(u.id):
    actors[u.id]=kit.unit(u)
    add_child(actors[u.id])
@@ -548,12 +574,12 @@ func sync():
   sync_deployment(u,a)
   if not a.visible:a.remove_meta("posed")
  for id in breastworks.keys():
-  if not sim.army.any(func(u):return u.id==id and u.hp>0 and u.dig>0):
+  if not live.has(id) or live[id].hp<=0 or live[id].dig<=0:
    breastworks[id].queue_free()
    breastworks.erase(id)
  motion.contacts.visible_instance_count=motion.contact_count
  for id in actors.keys():
-  if not sim.army.any(func(u):return u.id==id):
+  if not live.has(id):
    actors[id].queue_free()
    actors.erase(id)
  lighting.update(self)
@@ -1055,19 +1081,25 @@ func _process(dt):
  if not paused and sim.victor<0:conditions.advance(dt*rate)
  if action>=0 and not selected.has(caster):action=-1
  if not strategy:
-  yaw+=dt*axis(KEY_E,KEY_Q)
-  pitch=clampf(pitch+dt*axis(KEY_T,KEY_G),.39,1.48)
-  pan(Vector2(axis(KEY_D,KEY_A),axis(KEY_S,KEY_W)).rotated(-yaw)*dt*cam.size*.72)
+  var turn=axis(KEY_E,KEY_Q)
+  var tilt=axis(KEY_T,KEY_G)
+  var move=Vector2(axis(KEY_D,KEY_A),axis(KEY_S,KEY_W))
+  if turn or tilt or not move.is_zero_approx():
+   yaw+=dt*turn
+   pitch=clampf(pitch+dt*tilt,.39,1.48)
+   pan(move.rotated(-yaw)*dt*cam.size*.72)
  if not paused and sim.victor<0:
   accumulator+=min(dt,.18)*rate
+  var advanced=accumulator>=.05
   while accumulator>=.05:
    sim.step(.05)
    accumulator-=.05
-  sync()
+  if advanced:sync()
   if strategy and sim.victor>=0:
    strategy=0
    placing=-1
    hud.buttons.clear()
+ if (cam.cull_mask==0)!=bool(strategy):cam.cull_mask=0 if strategy else 1048575
  pointers.show(pointer_kind(),Pref.values[3]*.01)
  hud.queue_redraw()
 

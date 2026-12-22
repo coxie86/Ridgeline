@@ -5,7 +5,7 @@ const WHITE=Color("f6f2dd")
 const GOLD=Color("ffca72")
 const DIM=Color("aec3bd")
 const INK=Color("0b1b22")
-const LABELS=["Display mode","Frame limit","Vertical sync","Interface scale","Show FPS","Sound"]
+const LABELS=["Display mode","Frame limit","Vertical sync","Interface scale","Show FPS","Sound","Graphics"]
 var options=false
 var pending=[]
 var buttons={}
@@ -69,7 +69,7 @@ func _draw():
  var k=Pref.values[3]*.01
  draw_set_transform(Vector2(100,400)*(1-k),0,Vector2.ONE*k)
  if not options:
-  text_at(100,181,"F I E L D    C O M M A N D      /      0.47.0",15,GOLD)
+  text_at(100,181,"F I E L D    C O M M A N D      /      0.48.0",15,GOLD)
   text_at(93,280,"RIDGELINE",84)
   draw_line(Vector2(100,311),Vector2(188,311),GOLD,4)
   button(10,100,378,320,"New match                         ›",true)
@@ -81,16 +81,17 @@ func _draw():
   text_at(104,139,"Options",37)
   text_at(104,173,"Display and audio",17,GOLD)
   for i in LABELS.size():
-   var y=198+i*63
+   var y=185+i*57
    text_at(105,y+34,LABELS[i],18)
    var value="On" if pending[i] else "Off"
    if i==0:value="Fullscreen" if pending[i] else "Windowed"
    if i==1:value="%d FPS"%pending[i] if pending[i] else "Unlimited"
+   if i==6:value="Performance" if pending[i] else "Standard"
    if i==3:value="%d%%"%pending[i]
    button(i*2,395,y,52,"‹")
    button(i*2+1,453,y,253,value)
    text_at(678,y+34,"›",19,INK if hover==i*2+1 else WHITE)
-  text_at(105,602,"Could not save preferences." if error else "VSync may limit FPS to your display refresh rate.",15,GOLD if error else DIM)
+  text_at(105,609,"Could not save preferences." if error else "Performance uses 75% 3D resolution, no sun shadows or MSAA.",15,GOLD if error else DIM)
   button(20,105,634,196,"Apply and save",true)
   button(21,315,634,174,"Defaults")
   button(22,503,634,203,"Back")
@@ -107,7 +108,7 @@ func choose(id):
     options=false
   elif id==21:pending=Pref.DEFAULTS.duplicate()
   elif id==22:options=false
-  elif id>=0 and id<12:
+  elif id>=0 and id<LABELS.size()*2:
    var i=id>>1
    var choices=Pref.VALUES[i]
    pending[i]=choices[posmod(choices.find(pending[i])+(1 if id%2 else -1),choices.size())]

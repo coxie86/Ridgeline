@@ -149,6 +149,7 @@ func _draw():
  for u in b.army:
   if game.fog and u.side and not u.seen:continue
   var pos=game.screen(u.p,u.altitude if u.air else 1)
+  if not Rect2(-100,-100,1560,1000).has_point(pos):continue
   if u.air:
    var age=b.clock-u.flare_time
    if age<1.15:
@@ -194,7 +195,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.47.0",12,GREY)
+ text(Vector2(24,51),("ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.48.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -535,7 +536,9 @@ func tactical(b):
  if game.cam.size<125:
   for w in b.walls:
    if not b.enterable(w) or w.hp<=0:continue
+   if not w.get("contested",false) and w.get("occupant",-1)<0 and w.side!=-1:continue
    var pos=game.screen(w.p,3.7)
+   if not Rect2(-80,-120,1520,1040).has_point(pos):continue
    var owner=w.get("occupant",-1)
    if w.get("contested",false):
     text(pos-Vector2(0,17),"CONTESTED",12,GOLD,true)
@@ -576,8 +579,9 @@ func tactical(b):
      var age=i*.020
      if age>elapsed:break
      var trail=b.flight_position(r,elapsed-age)
-     if game.fog and not (r.get("aerial",false) and r.side==0) and not b.visible_at(Vector2(trail.x,trail.z)):break
      var center=game.cam.unproject_position(trail)
+     if not Rect2(-120,-120,1600,1040).has_point(center):continue
+     if game.fog and not (r.get("aerial",false) and r.side==0) and not b.visible_at(Vector2(trail.x,trail.z)):break
      game.damage.cloud(self,center+Vector2(age*rad*.56,age*rad*.17*sin(i)),max(1.4,rad*(.16+age*.83)),Color(.92,.91,.89,(1-age*1.46)*(.83 if rocket else .34)),i)
     var tail=game.cam.unproject_position(b.flight_position(r,elapsed-.035))
     draw_line(tail,xy,Color("ffac44") if rocket else GOLD,3,true)
@@ -1003,14 +1007,17 @@ func weapon_effects():
  if scale_px>5:
   for puff in game.motion.dust:
    var age=now-puff.time
+   if not Rect2(-140,-140,1640,1080).has_point(game.screen(puff.p)):continue
    var drift=Vector2(age*.48,sin(puff.time*12)*age*.24)
    var center=game.screen(puff.p+drift,.25+age*.37)
    game.damage.cloud(self,center,scale_px*(.49+age*.89),Color(.78,.68,.51,.38*(1-age/1.5)),int(puff.time*10))
  for f in game.motion.flashes:
   var age=now-f.time
+  var pos=game.cam.unproject_position(f.p)
+  var visible_box=Rect2(-260,-260,1880,1320)
+  if not visible_box.has_point(pos) and not visible_box.intersects(Rect2(pos,game.cam.unproject_position(f.end)-pos).abs().grow(1)):continue
   if f.gun in ["HT","LT","RAIL","IFV"]:shell_wake(f,age,scale_px)
   var heavy=f.gun in ["HT","LT","ART","MTR","AT","RAIL"]
-  var pos=game.cam.unproject_position(f.p)
   var size=clampf(scale_px*(.38 if heavy else .14),3.6 if heavy else 2.2,19)
   if heavy and age<.68 and scale_px>6:
    var center=Vector2(f.p.x,f.p.z)

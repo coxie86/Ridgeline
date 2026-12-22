@@ -5,7 +5,7 @@ func _initialize():
 
 func run():
  var file="user://test-options-%d.cfg"%OS.get_process_id()
- var desired=[true,45,false,90,true,false]
+ var desired=[true,45,false,90,true,false,true]
  Pref.values=desired.duplicate()
  assert(Pref.save_settings(file)==OK)
  Pref.values=Pref.DEFAULTS.duplicate()

@@ -214,8 +214,15 @@ func steer(u,g):
  if not u.path.is_empty():return Vector2(u.path[0])
  return u.p if routes.is_point_solid(dest) else g
 func render(parent,kit):
- var st=SurfaceTool.new()
- st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ # 14 x 14 individually culled tiles. Duplicate only border vertices,
+ # sampling their attributes once so light and material match across seams.
+ const WIDTH=38
+ const COUNT=14
+ var tiles=[]
+ for i in COUNT*COUNT:
+  var tile=SurfaceTool.new()
+  tile.begin(Mesh.PRIMITIVE_TRIANGLES)
+  tiles.append(tile)
  var rng=RandomNumberGenerator.new()
  rng.seed=724
  # Share colour, normals and pavement masks along every triangle edge.
@@ -241,21 +248,30 @@ func render(parent,kit):
    elif paving.has(p):tint=Color("938978")
    elif heights[p]>1.25:tint=tint.lerp(Color("c29d76"),.34)
    elif heights[p]<-1.4:tint=tint.lerp(Color("3d3d40"),.16)
-   st.set_color(tint.srgb_to_linear())
    var paved=roads.has(p) or paving.has(p) or verge.has(p)
-   st.set_uv2(Vector2(float(paved),0.0 if paved else smoothstep(113,165,band)))
+   var weights=Vector2(float(paved),0.0 if paved else smoothstep(113,165,band))
    var dx=heights.get(p-Vector2.RIGHT,heights[p])-heights.get(p+Vector2.RIGHT,heights[p])
    var dz=heights.get(p-Vector2.DOWN,heights[p])-heights.get(p+Vector2.DOWN,heights[p])
-   st.set_normal(Vector3(dx,2,dz).normalized())
-   st.add_vertex(Vector3(x,heights[p],y))
- for x in 532:
-  for y in 532:
-   var i=x*533+y
-   for offset in [0,533,534,0,534,1]:st.add_index(i+offset)
- var node=MeshInstance3D.new()
- node.mesh=st.commit()
- node.material_override=preload("res://ground_finish.gd").material(parent.weather,true)
- parent.add_child(node)
+   var normal=Vector3(dx,2,dz).normalized()
+   var colour=tint.srgb_to_linear()
+   for tx in range(maxi(0,floori((x+265)/float(WIDTH))),mini(COUNT,floori((x+266)/float(WIDTH))+1)):
+    for ty in range(maxi(0,floori((y+265)/float(WIDTH))),mini(COUNT,floori((y+266)/float(WIDTH))+1)):
+     var st=tiles[tx*COUNT+ty]
+     st.set_color(colour)
+     st.set_uv2(weights)
+     st.set_normal(normal)
+     st.add_vertex(Vector3(x,heights[p],y))
+ var ground=preload("res://ground_finish.gd").material(parent.weather,true)
+ for tile in tiles:
+  for x in WIDTH:
+   for y in WIDTH:
+    var i=x*(WIDTH+1)+y
+    for offset in [0,WIDTH+1,WIDTH+2,0,WIDTH+2,1]:tile.add_index(i+offset)
+  var node=MeshInstance3D.new()
+  node.mesh=tile.commit()
+  node.material_override=ground
+  parent.add_child(node)
+ tiles.clear()
  for p in rocks:
   for i in 7:
    var v=p+Vector2.from_angle(i*2.4)*.95

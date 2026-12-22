@@ -23,23 +23,57 @@ func part(p,size,col,kind=0,rot=0.0):
  batches[kind].append([Transform3D(Basis(Vector3.UP,rot)*Basis.from_scale(size),p),Color(col).srgb_to_linear(),plant_origin])
 func box(x,y,z,w,h,d,col,a=0.0):
  part(Vector3(x,y,z),Vector3(w,h,d),col,0,a)
+func primitive(k):
+ var geo
+ if k==0:geo=BoxMesh.new()
+ elif k in [3,4]:
+  geo=SphereMesh.new()
+  geo.radial_segments=7
+  geo.rings=4
+  geo.height=1
+  geo.radius=.5
+ else:
+  geo=CylinderMesh.new()
+  geo.radial_segments=7 if k in [1,5] else 12
+  geo.rings=0
+  geo.height=1
+  geo.top_radius=0.05 if k in [1,5] else 0.5
+  geo.bottom_radius=0.5
+ return geo
+
+# Bake rigid details into one shared mesh per moving part. Preserve the
+# independent skeleton, muzzle nodes and upgrade attachments.
+var uniform_meshes={}
+func uniform_part(parent,key):
+ if not uniform_meshes.has(key):
+  var st=SurfaceTool.new()
+  st.begin(Mesh.PRIMITIVE_TRIANGLES)
+  for k in batches:
+   var data=primitive(k).get_mesh_arrays()
+   var vertices=data[Mesh.ARRAY_VERTEX]
+   var normals=data[Mesh.ARRAY_NORMAL]
+   for entry in batches[k]:
+    var transform=entry[0]
+    var normal_basis=transform.basis.inverse().transposed()
+    st.set_color(entry[1])
+    for idx in data[Mesh.ARRAY_INDEX]:
+     st.set_normal((normal_basis*normals[idx]).normalized())
+     st.add_vertex(transform*vertices[idx])
+  st.index()
+  var mat=StandardMaterial3D.new()
+  mat.vertex_color_use_as_albedo=true
+  mat.vertex_color_is_srgb=true
+  mat.roughness=.9
+  st.set_material(mat)
+  uniform_meshes[key]=st.commit()
+ var view=MeshInstance3D.new()
+ view.mesh=uniform_meshes[key]
+ parent.add_child(view)
+ batches.clear()
+
 func flush(parent,override=null):
  for k in batches:
-  var geo
-  if k==0:geo=BoxMesh.new()
-  elif k in [3,4]:
-   geo=SphereMesh.new()
-   geo.radial_segments=7
-   geo.rings=4
-   geo.height=1
-   geo.radius=.5
-  else:
-   geo=CylinderMesh.new()
-   geo.radial_segments=7 if k in [1,5] else 12
-   geo.rings=0
-   geo.height=1
-   geo.top_radius=0.05 if k in [1,5] else 0.5
-   geo.bottom_radius=0.5
+  var geo=primitive(k)
   var mat=StandardMaterial3D.new()
   mat.vertex_color_use_as_albedo=true
   mat.vertex_color_is_srgb=true
@@ -63,20 +97,36 @@ func flush(parent,override=null):
    mat.uv1_world_triplanar=true
    mat.uv1_scale=Vector3.ONE*.13
   geo.material=override if override else mat
-  var mesh=MultiMesh.new()
-  mesh.transform_format=MultiMesh.TRANSFORM_3D
-  mesh.use_colors=true
-  mesh.mesh=geo
-  mesh.instance_count=batches[k].size()
-  for i in mesh.instance_count:
-   mesh.set_instance_transform(i,batches[k][i][0])
-   mesh.set_instance_color(i,batches[k][i][1])
-   if batches[k][i].size()>2 and batches[k][i][2]!=null:
-    base_foliage.append([batches[k][i][2],mesh,i])
-  var view=MultiMeshInstance3D.new()
-  view.multimesh=mesh
-  parent.add_child(view)
+  # A map-wide MultiMesh has one bounding box. Split static scenery
+  # spatially so off-camera tiles can be culled in colour and shadow passes.
+  var entries=batches[k]
+  if entries.size()>500:
+   var tiles={}
+   for entry in entries:
+    var pos=entry[0].origin
+    var cell=Vector2i(floori(pos.x/32.0),floori(pos.z/32.0))
+    if not tiles.has(cell):tiles[cell]=[]
+    tiles[cell].append(entry)
+   for tile in tiles.values():emit_instances(parent,geo,tile)
+  else:emit_instances(parent,geo,entries)
  batches.clear()
+
+func emit_instances(parent,geo,entries):
+ var mesh=MultiMesh.new()
+ mesh.transform_format=MultiMesh.TRANSFORM_3D
+ mesh.use_colors=true
+ mesh.mesh=geo
+ mesh.instance_count=entries.size()
+ for i in entries.size():
+  var entry=entries[i]
+  mesh.set_instance_transform(i,entry[0])
+  mesh.set_instance_color(i,entry[1])
+  if entry.size()>2 and entry[2]!=null:
+   base_foliage.append([entry[2],mesh,i])
+ var view=MultiMeshInstance3D.new()
+ view.multimesh=mesh
+ parent.add_child(view)
+
 func wall(parent):
  for i in 3:
   box(0,.37,i*.92-.92,.65,.74,.88,"a8a291")
@@ -609,7 +659,7 @@ func soldier(sample,u,col,suit):
   shaft(Vector3(0,.08,0),Vector3(.07,-.46,0),.235,suit,3)
   box(.02,-.21,d*.097,.16,.16,.078,cloth)
   box(.114,-.363,0,.107,.158,.166,plate)
-  flush(leg)
+  uniform_part(leg,suit+"leg"+str(d))
   var shin=Node3D.new()
   shin.name="Shin"
   shin.position=Vector3(.067,-.37,0)
@@ -620,7 +670,7 @@ func soldier(sample,u,col,suit):
   box(-.016,-.411,0,.29,.041,.163,"262622")
   box(.041,-.114,0,.059,.17,.16,plate)
   for j in 3:box(.019,-.246-j*.032,0,.025,.016,.116,"736756")
-  flush(shin)
+  uniform_part(shin,cloth+"shin")
  var body=Node3D.new()
  body.name="Body"
  body.position.y=.8
@@ -660,7 +710,7 @@ func soldier(sample,u,col,suit):
  var spine=Node3D.new()
  spine.name="Spine"
  sample.add_child(spine)
- flush(spine)
+ uniform_part(spine,suit+u.k+"spine")
  # Supporting hand reaches across to the handguard.
  for d in [-1,1]:
   var shoulder=Vector3(.025,.409,d*.221)
@@ -672,7 +722,8 @@ func soldier(sample,u,col,suit):
   part(shoulder,Vector3(.241,.195,.194),plate if heavy else suit,3)
   box(.08,.36,d*.303,.135,.087,.021,col)
   if heavy:box(.065,.442,d*.287,.227,.155,.08,plate)
- flush(body)
+ var arms=batches
+ batches={}
  # Helmet rim, comms, goggles and chin guard.
  shaft(Vector3(.04,.45,0),Vector3(.092,.6,0),.18,cloth)
  part(Vector3(.102,.642,0),Vector3(.27,.322,.241),"b88966",3)
@@ -698,7 +749,8 @@ func soldier(sample,u,col,suit):
  var head=Node3D.new()
  head.name="Head"
  spine.add_child(head)
- flush(head)
+ uniform_part(head,suit+u.k+"head")
+ batches=arms
  var length=.78 if u.k in ["MG","AT","MED"] else 1.42 if u.k=="SNP" else 1.07
  box(.23,.448,.137,.31,.083,.071,"3b3e35")
  box(.475,.444,.137,.373,.099,.077,INK)
@@ -721,7 +773,7 @@ func soldier(sample,u,col,suit):
   shaft(Vector3(1.15,.453,.137),Vector3(HEAVY_TIP,.453,.137),.115,INK)
   box(.531,.37,.202,.167,.168,.13,"514d37")
  # Body coordinates are relative to the hips.
- flush(body)
+ uniform_part(body,suit+u.k+"body")
 
 func slope(pos,size,angle,col):
  if not batches.has(0):batches[0]=[]

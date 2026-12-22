@@ -1,4 +1,4 @@
-RIDGELINE 3D 0.47.0   /   TERRITORY COMPARISON WITH HTML 0.40
+RIDGELINE 3D 0.48.0   /   TERRITORY COMPARISON WITH HTML 0.40
 
 The Godot simulation uses its own distances, timing and balance. Coverage of
 all 11 recruitable roles does not imply identical decision-making.

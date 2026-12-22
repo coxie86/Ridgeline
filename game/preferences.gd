@@ -1,9 +1,9 @@
 extends RefCounted
 
 const PATH="user://preferences.cfg"
-const KEYS=["fullscreen","fps","vsync","scale","counter","sound"]
-const VALUES=[[false,true],[0,30,45,60,90,120,144,165,240],[false,true],[80,90,100,110],[false,true],[false,true]]
-const DEFAULTS=[false,0,true,100,false,true]
+const KEYS=["fullscreen","fps","vsync","scale","counter","sound","performance"]
+const VALUES=[[false,true],[0,30,45,60,90,120,144,165,240],[false,true],[80,90,100,110],[false,true],[false,true],[false,true]]
+const DEFAULTS=[false,0,true,100,false,true,false]
 static var values=DEFAULTS.duplicate()
 
 static func read_settings(path=PATH):
@@ -20,6 +20,8 @@ static func save_settings(path=PATH):
 
 static func apply(win):
  Engine.max_fps=values[1]
+ win.msaa_3d=Viewport.MSAA_DISABLED if values[6] else Viewport.MSAA_4X
+ win.scaling_3d_scale=.75 if values[6] else 1.0
  AudioServer.set_bus_mute(0,not values[5])
  if DisplayServer.get_name()=="headless":return
  var mode=Window.MODE_FULLSCREEN if values[0] else Window.MODE_WINDOWED

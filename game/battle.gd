@@ -708,8 +708,8 @@ func think_unit(u,dt):
  var closest=INF
  for v in army:
   if v.side==s or v.hp<=0 or (v.air and u.k!="AT"):continue
-  var r=u.p.distance_to(v.p)
   if not v.seen:continue
+  var r=u.p.distance_to(v.p)
   closest=min(closest,r)
   if r>u.stats.range:continue
   if not v.air and u.k not in ["MTR","ART","RKT"] and blocked(u.p,v.p):continue
@@ -923,8 +923,8 @@ func think_unit(u,dt):
    var reach=6.0
    for i in walls.size():
     var w=walls[i]
-    if w.hp<=0 or blocked(w.p,enemy.p):continue
-    if w.p.distance_to(enemy.p)>u.stats.range-0.4 or w.p.distance_to(u.p)>reach:continue
+    if w.hp<=0 or w.p.distance_to(u.p)>reach:continue
+    if w.p.distance_to(enemy.p)>u.stats.range-0.4 or blocked(w.p,enemy.p):continue
     if army.any(func(a):return a.wall==i and (a.side==s or not enterable(w))):continue
     reach=u.p.distance_to(w.p)
     u.wall=i
@@ -997,7 +997,7 @@ func yield_space(u,v,step_vec):
   if not passable(p) or not in_bounds(p,0):continue
   var ok=true
   for other in army:
-   if other.air or other.id==v.id or other.id==u.id or other.hp<=0:continue
+   if p.distance_squared_to(other.p)>25 or other.air or other.id==v.id or other.id==u.id or other.hp<=0:continue
    if p.distance_to(other.p)<minf(clearance(v,other),v.p.distance_to(other.p)):
     ok=false
     break
@@ -1015,8 +1015,8 @@ func resolve_motion(u,start):
  var proposed=u.p
  for v in army:
   if v.air or v.id==u.id or v.hp<=0:continue
-  var radius=clearance(u,v)
   if start.distance_squared_to(v.p)>36:continue
+  var radius=clearance(u,v)
   if u.wall>=0 and u.wall==v.wall and enterable(walls[u.wall]):continue
   if u.repair==v.id or v.repair==u.id:radius=2.55
   var gap=start.distance_to(v.p)
@@ -1044,7 +1044,7 @@ func resolve_motion(u,start):
    if not passable(slide,u.tank):continue
    var free=true
    for other in army:
-    if other.air or other.id==u.id or other.hp<=0:continue
+    if slide.distance_squared_to(other.p)>25 or other.air or other.id==u.id or other.hp<=0:continue
     var limit=(2.35 if u.tank else 1.32)+(2.35 if other.tank else 1.32)
     if slide.distance_squared_to(other.p)<minf(limit*limit,start.distance_squared_to(other.p)):
      free=false

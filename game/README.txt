@@ -1,4 +1,8 @@
-RIDGELINE 3D     /     0.47.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.48.0     /     ASHFALL CRATER
+
+For slower GPUs, open Options, change Graphics to Performance and choose Apply and save. This renders the 3D scene at 75% width and height, disables multisample anti-aliasing and sun shadows, and keeps the HUD at full resolution. Standard remains the default. Enable Show FPS to compare on your machine.
+
+Both modes skip distant scenery in smaller sections, share infantry meshes, batch impact marks, and avoid repeating animation updates between simulation ticks. The strategy screen hides the 3D scene while the simulation continues.
 
 Build one powered Airfield within 42 m of HQ using Strategy > Production > Build or an engineer. Select the airfield or open Production > Air to order attack and transport helicopters. The airfield trains aircraft independently of ground vehicle depots. Automatic recruitment can order gunships. Transports remain manual.
 
