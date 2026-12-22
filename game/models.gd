@@ -1,6 +1,7 @@
 extends RefCounted
 # Batch each model's parts by primitive. The same soldier mesh is shared by its squad.
 var batches={}
+var tile_span=32.0
 # Keep each nearby tree's pieces together when an engineer clears the pad.
 var plant_origin=null
 var base_foliage=[]
@@ -26,15 +27,18 @@ func box(x,y,z,w,h,d,col,a=0.0):
 func primitive(k):
  var geo
  if k==0:geo=BoxMesh.new()
+ elif k==6:
+  geo=PrismMesh.new()
+  geo.size=Vector3.ONE
  elif k in [3,4]:
   geo=SphereMesh.new()
-  geo.radial_segments=7
-  geo.rings=4
+  geo.radial_segments=5 if k==4 and tile_span>32 else 7
+  geo.rings=2 if k==4 and tile_span>32 else 4
   geo.height=1
   geo.radius=.5
  else:
   geo=CylinderMesh.new()
-  geo.radial_segments=7 if k in [1,5] else 12
+  geo.radial_segments=7 if k in [1,5] else 20 if tile_span>32 else 12
   geo.rings=0
   geo.height=1
   geo.top_radius=0.05 if k in [1,5] else 0.5
@@ -104,7 +108,7 @@ func flush(parent,override=null):
    var tiles={}
    for entry in entries:
     var pos=entry[0].origin
-    var cell=Vector2i(floori(pos.x/32.0),floori(pos.z/32.0))
+    var cell=Vector2i(floori(pos.x/tile_span),floori(pos.z/tile_span))
     if not tiles.has(cell):tiles[cell]=[]
     tiles[cell].append(entry)
    for tile in tiles.values():emit_instances(parent,geo,tile)

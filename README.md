@@ -16,7 +16,11 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.51.0
+## Field guide for v0.52.0
+
+Riverbend retains its 2 km square battlefield and twelve rooftop landing sites. Follow the curved outer roads and divided bypass to reach the suburbs, freight yards, water treatment works and stadium. The northwest ridge rises above the river and the southeast quarry has a recessed floor. The quarry core, pond and large circular tanks block ground movement.
+
+The revised strategic chart and minimap use the same road and building layout as the 3D map. For slower graphics hardware, Options > Graphics > Performance reduces the rendering resolution and disables sun shadows. The additional detail increases geometry and texture memory use.
 
 Riverbend is a 2 × 2 km city with five objectives, ten materiel depots and four fuel or power facilities. Look for cyan markers downtown on the strategic map and the yellow H on each of the twelve towers.
 

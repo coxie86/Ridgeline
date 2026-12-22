@@ -15,6 +15,13 @@ func run():
  var b=g.sim
  assert(b.city and b.extent==Vector2(1000,1000))
  assert(b.walls.size()==12 and b.points.size()==5 and b.supply.depots.size()==14)
+ assert(b.ash.structures.size()>1000 and b.ash.trees.size()>7500)
+ assert(b.surface(Vector2(-794,-830))>6 and b.surface(Vector2(853,410))< -12)
+ assert(not b.passable(Vector2(853,410)) and not b.passable(Vector2(669,-615)))
+ var scout=b.spawn(0,1,"RIF",0)
+ scout.p=Vector2(-794,-830)
+ g.sync()
+ assert(absf(g.actors[scout.id].position.y-b.surface(scout.p))<.01)
  for a in b.points+b.supply.depots+b.walls+b.bases:
   assert(b.passable(a.p))
   assert(g.hud.mini_world(g.hud.mini_xy(a.p)).distance_to(a.p)<.01)
