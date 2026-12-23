@@ -209,7 +209,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.66.0",12,GREY)
+ text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.67.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -366,6 +366,9 @@ func _draw():
   draw_rect(Rect2(450,652,460,35),BG)
   text(Vector2(680,675),msg,14,GOLD,true)
 
+ elif show_reports and not b.response.history.is_empty() and b.clock-b.response.history[0].time<3:
+  draw_rect(Rect2(450,652,460,35),BG)
+  text(Vector2(680,675),b.response.history[0].text,14,GOLD,true)
  if game.menu_open:
   buttons.clear()
   draw_rect(Rect2(0,0,1360,800),Color(0.02,.05,.07,.64))
@@ -1300,7 +1303,36 @@ func build_panel(b):
  text(Vector2(998,550),"Unfunded plans wait for supplies.",14,GREY)
  text(Vector2(998,577),"Right click to cancel placement.",14,GREY)
 
+var response_open=false
+var show_reports=true
+func response_panel(b):
+ var ai=b.response
+ draw_rect(Rect2(980,76,368,622),BG)
+ button(-73,996,89,125,"Back to stats")
+ text(Vector2(1140,113),"ARMY COMMAND",16,GOLD)
+ button(-74,996,146,335,"Automatic reinforcement   "+("ON" if ai.enabled[0] else "OFF"),ai.enabled[0])
+ button(-75,996,191,335,"Adaptive recruitment   "+("ON" if ai.adaptive[0] else "OFF"),ai.adaptive[0])
+ button(-76,996,236,335,"Battle reports   "+("ON" if show_reports else "OFF"),show_reports)
+ text(Vector2(997,299),"Auto recruit is off in Production." if not b.supply.auto_train[0] else "Manual orders and queues take priority.",14,GREY)
+ var active=0
+ var guards=0
+ for u in b.army:
+  if u.side:continue
+  if u.has("relief"):active+=1
+  if u.has("guard_site"):guards+=1
+ text(Vector2(997,333),"%d reinforcing    /    %d guarding"%[active,guards],16,WHITE)
+ text(Vector2(997,377),"RECENT DECISIONS",14,GOLD)
+ if ai.history.is_empty():text(Vector2(997,417),"No dispatches yet.",14,GREY)
+ for j in ai.history.size():
+  var item=ai.history[j]
+  var y=416+43*j
+  text(Vector2(997,y),"%02d:%02d"%[int(item.time/60),int(item.time)%60],12,GREY)
+  text(Vector2(1045,y),item.text,13,WHITE)
+
 func stats_panel(b):
+ if response_open:
+  response_panel(b)
+  return
  if intel_open:
   intel_panel(b)
   return
@@ -1315,7 +1347,7 @@ func stats_panel(b):
  var used=e.pop(0)
  draw_rect(Rect2(980,76,368,622),BG)
  button(-70,996,89,173,"Sector intelligence")
- text(Vector2(1246,114),"%d / %d"%[used,b.cfg.population],17,GOLD,true)
+ button(-73,1178,89,151,"Army command")
  bar(Vector2(1000,133),326,float(used)/b.cfg.population,TEAM[0],6)
  var rows=[
   ["Deployed population",used-queued],["Reserved in queues",queued],["Available population",b.cfg.population-used],

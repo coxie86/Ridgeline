@@ -788,6 +788,18 @@ func toggle_menu():
  hud.queue_redraw()
 
 func command(i):
+ if strategy==59 and i in [-73,-74,-75,-76] and not menu_open:
+  var ai=sim.response
+  if i==-73:hud.response_open=not hud.response_open
+  if i==-74:
+   ai.enabled[0]=not ai.enabled[0]
+   if not ai.enabled[0]:
+    for u in sim.army:
+     if u.side==0:ai.clear(u)
+  if i==-75:ai.adaptive[0]=not ai.adaptive[0]
+  if i==-76:hud.show_reports=not hud.show_reports
+  hud.queue_redraw()
+  return
  if strategy and not menu_open and i>=-86 and i<=-80:
   hud.layer=-80-i
   hud.queue_redraw()

@@ -414,6 +414,13 @@ func plan(s,battle=null):
    vehicle_turn[s]+=1
    k=types[vehicle_turn[s]%types.size()]
   if skipped==types.size():break
+  var counter=battle.response.counter(battle,s,{"armour":"LT","MG":"IFV","MTR":"ART"}) if battle!=null else ""
+  if counter!="":
+   var task=battle.response.requests[s]
+   if recruit(s,counter,battle.closest_lane(task.p.y),true).contains("queued"):
+    battle.response.record_training(battle,s)
+    armour+=1
+    continue
   if afford(s,unit_cost(k)+split(100)) and pop(s)+cfg.units[k].pop<=cfg.population:
    recruit(s,k,-1,true)
    vehicle_turn[s]+=1
@@ -421,7 +428,10 @@ func plan(s,battle=null):
   else:break
  if ready_site(s,AIRFIELD) and count.ENG>0 and count.RIF>=2 and not queues[s].any(func(q):return q.site==AIRFIELD):
   var air_type="JET" if elapsed>=210 and count.AH>count.JET else "AH"
-  if afford(s,unit_cost(air_type)+split(100)):recruit(s,air_type,-1,true,AIRFIELD)
+  var counter=battle.response.counter(battle,s,{"air":"JET"}) if battle!=null else ""
+  if counter!="" and recruit(s,counter,battle.closest_lane(battle.response.requests[s].p.y),true,AIRFIELD).contains("queued"):
+   battle.response.record_training(battle,s)
+  elif afford(s,unit_cost(air_type)+split(100)):recruit(s,air_type,-1,true,AIRFIELD)
  var mix=["AT","MED","SNP","MTR","HVI","MED","MG","ENG","RIF"]
  while pending<online(s):
   if count.ENG>0 and count.RIF>=2:
@@ -433,6 +443,15 @@ func plan(s,battle=null):
   elif count.MED<2 and count.RIF>=2:k="MED"
   elif count.RIF<5:k="RIF"
   elif count.MG<2:k="MG"
+  if battle!=null and count.ENG>=2 and count.RIF>=3:
+   var task=battle.response.training(battle,s)
+   if task!=null:
+    var lane=battle.closest_lane(task.p.y)
+    if recruit(s,task.k,lane,true).contains("queued"):
+     battle.response.record_training(battle,s)
+     count[task.k]+=1
+     pending+=1
+     continue
   if at_limit(s,k):k="RIF"
   if pop(s)+cfg.units[k].pop>cfg.population:
    k="RIF"
@@ -502,6 +521,9 @@ func update(battle,dt):
      u.service_at=battle.clock
     if u.k=="TH":u.target=u.p+Vector2(11*(1-2*s),0)
    else:u.p=battle.exit_position(u,yards[s][active[i]].p+Vector2((1-2*s)*(11 if vehicle(q.k) else 9),0))
+   if q.has("response_task") and battle.response.enabled[s] and battle.response.adaptive[s] and q.k in battle.response.MOBILE:
+    var task=battle.response.requests[s]
+    if task.get("index",-1)==q.response_task.index and task.k==q.response_task.k and (not battle.ocean or task.p.x*u.p.x>0):battle.response.assign(battle,u,task)
    produced[s]+=1
   if review<=0:plan(s,battle)
  if review<=0:review=1

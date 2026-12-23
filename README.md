@@ -16,7 +16,17 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.66.0
+## Field guide for v0.67.0
+
+Automatic reinforcement and adaptive recruitment
+
+Open Strategy (B) → Stats → Army command. Automatic reinforcement, adaptive recruitment and battle reports are independently switchable during the match. All three start enabled. The decision log keeps the six latest messages. The paid reinforcement packages remain under Reinforcements.
+
+Every three simulated seconds each army checks its own sector reports. Threatened and critical sectors can request assistance while held or being captured. Critical and Absolute player priorities can request help across lanes. With automatic reinforcement enabled, Absolute no longer redirects the entire army across lanes. Direct orders, holds, deployed cover positions, combat, retreat and ferry commitments restrict reassignment.
+
+Command looks for nearby suitable ground units and keeps a local infantry guard where available. It accounts for suitable units already travelling, limits dispatches to one or two per sector and gives returning units a reassignment cooldown. Same-shore reinforcement leaves ocean crossings to the existing ferry system. A shortfall appears in the decision log when command cannot dispatch suitable help.
+
+Adaptive recruitment uses available automatic production slots. Armour can prompt anti-tank teams or light tanks, aircraft can prompt anti-tank teams or interceptors, and infantry concentrations can prompt machine guns or IFVs. Heavy defences and losses can prompt artillery, mortars or medics. These are preferences. Training still requires resources, technology, capacity and appropriate buildings. A 25-second cooldown separates adaptive purchases. Disabling Auto recruit in Production stops new adaptive purchases. Existing queues continue.
 
 Strategy map layers
 

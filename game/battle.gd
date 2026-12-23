@@ -34,6 +34,7 @@ var supply=preload("res://supply.gd").new(cfg,army)
 var teams=[]
 var next_team=0
 var rounds=[]
+var response=preload("res://response.gd").new()
 var intel=preload("res://intelligence.gd").new()
 var strikes=preload("res://strikes.gd").new()
 var smoke=[]
@@ -330,6 +331,7 @@ func order(group,dest):
  var i=0
  for u in group:
   if u.forced_return:continue
+  response.clear(u)
   release_build(u)
   u.erase("cross_goal")
   if u.has("salvo"):u.erase("salvo")
@@ -779,7 +781,7 @@ func think(u,dt):
   var urgent=false
   if clock-u.manual_start>20:
    urgent=bases[u.side].hp<cfg.hq_health*.4 and army.any(func(v):return v.side!=u.side and v.seen and v.p.distance_to(bases[u.side].p)<30)
-   if not u.side and not urgent:
+   if not u.side and not urgent and not response.enabled[0]:
     for obj in points+supply.depots:
      if priorities.get(obj.p,1)>=4 and obj.owner!=0 and (u.target==null or u.target.distance_to(obj.p)>6):
       urgent=true
@@ -851,7 +853,7 @@ func think_unit(u,dt):
   var value=1
   for obj in points+supply.depots:
    var priority=priorities.get(obj.p,1)
-   if priority>value and (priority>=4 or closest_lane(obj.p.y)==u.lane):
+   if priority>value and ((priority>=4 and not response.enabled[0]) or closest_lane(obj.p.y)==u.lane):
     value=priority
     p=obj
  var h=bases[1-s]
@@ -867,6 +869,7 @@ func think_unit(u,dt):
     u.stats.range=REACH[2]
  if u.hp<(32 if u.tank else (46 if u.k=="ENG" else 24)) or u.morale<(12 if s else [24,12,9,6,2][priorities.get(p.p,1)]):u.retreat=true
  if u.retreat:
+  response.clear(u)
   release_build(u)
   u.dig=-1.0
   u.hold=false
@@ -1179,6 +1182,13 @@ func think_unit(u,dt):
   if held or u.p.x*d>75 or (clock>100 and u.slot in [1,4]):
    g=h.p
  u.task="Flank raid" if raid else ("Advance" if u.p.distance_to(g)>0.4 else "Hold")
+ if response.enabled[s] and u.target==null and not u.hold:
+  if u.has("relief"):
+   g=u.relief.p
+   u.task="Reinforce"
+  elif u.has("guard_site"):
+   g=u.guard_site
+   u.task="Guard"
  if u.k in ["MG","RIF","AT","ENG","SNP","HVI"] and u.target!=null:
   for i in walls.size():
    if walls[i].hp>0 and walls[i].p.distance_to(u.target)<1.8:
@@ -1421,6 +1431,7 @@ func step(dt):
  index_army()
  if clock>=visibility_due:spot()
  intel.tick(self)
+ response.tick(self)
  if indexed_count:
   for u in army:
    if u.seen:spotted[u.side].append(u)
