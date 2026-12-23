@@ -209,7 +209,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.64.0",12,GREY)
+ text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.65.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -1294,6 +1294,9 @@ func build_panel(b):
  text(Vector2(998,577),"Right click to cancel placement.",14,GREY)
 
 func stats_panel(b):
+ if intel_open:
+  intel_panel(b)
+  return
  var e=b.supply
  var queued=0
  for q in e.queues[0]:queued+=b.cfg.units[q.k].pop
@@ -1304,7 +1307,7 @@ func stats_panel(b):
   for v in e.passengers(u):totals[1 if v.tank else 0]+=1
  var used=e.pop(0)
  draw_rect(Rect2(980,76,368,622),BG)
- text(Vector2(1000,114),"BLUE FORCE",19)
+ button(-70,996,89,173,"Sector intelligence")
  text(Vector2(1246,114),"%d / %d"%[used,b.cfg.population],17,GOLD,true)
  bar(Vector2(1000,133),326,float(used)/b.cfg.population,TEAM[0],6)
  var rows=[
@@ -1336,3 +1339,48 @@ func preview_pad(point,tint,strategic_view):
   for p in [rect.position,Vector2(rect.end.x,rect.position.y),rect.end,Vector2(rect.position.x,rect.end.y),rect.position]:
    line.append(map_xy(p) if strategic_view else game.screen(p,.2))
   draw_polyline(line,Color(tint,.52 if border else 1.0),1.4 if border else 2.5,true)
+
+var intel_open=false
+var sector_index=0
+func intel_panel(b):
+ draw_rect(Rect2(980,76,368,622),BG)
+ button(-70,996,89,118,"Back to stats")
+ text(Vector2(1132,112),"INTEL   /   DEBUG",16,GOLD)
+ var rows=b.intel.views[0]
+ if rows.is_empty():
+  text(Vector2(1000,165),"Start the match to sample sectors.",15)
+  return
+ sector_index=wrapi(sector_index,0,rows.size())
+ var row=rows[sector_index]
+ var point=map_xy(row.p)
+ if MAP.has_point(point):
+  draw_circle(point,19,GOLD,false,2,true)
+  draw_circle(point,23,Color(GOLD,.6),false,1,true)
+ button(-71,996,143,46,"<")
+ button(-72,1284,143,46,">")
+ text(Vector2(1163,166),row.label,16,WHITE,true)
+ text(Vector2(1163,199),"%d / %d    •    %s"%[sector_index+1,rows.size(),row.value],14,GREY,true)
+ text(Vector2(1000,232),"CAPABILITY",13,GREY)
+ text(Vector2(1198,232),"BLUE",13,TEAM[0],true)
+ text(Vector2(1285,232),"EST. RED",13,TEAM[1],true)
+ var known=row.seen+row.stale>0
+ for j in 6:
+  var y=261+29*j
+  text(Vector2(1000,y),b.intel.NAMES[j],15)
+  text(Vector2(1198,y),"%.1f"%row.own[j],15,TEAM[0],true)
+  text(Vector2(1285,y),"%.1f"%row.enemy[j] if known else "?",15,TEAM[1],true)
+ draw_line(Vector2(1000,422),Vector2(1328,422),PANEL,2)
+ text(Vector2(1000,447),"Vs opposing mix",14)
+ text(Vector2(1198,447),"%.1f"%row.balance if known else "?",14,TEAM[0],true)
+ text(Vector2(1285,447),"%.1f"%row.opposition if row.units+row.forts>0 and known else "?",14,TEAM[1],true)
+ text(Vector2(1000,481),"%d friendly units   /   %d inbound   /   %d posts"%[row.units,row.incoming,row.forts],14)
+ text(Vector2(1000,509),"Infantry casualties in last 30 s     %d"%row.lost,14)
+ text(Vector2(1000,546),"CONTACTS     %d current    /    %d last known"%[row.seen,row.stale],14,GOLD)
+ if known:
+  var compass=["E","SE","S","SW","W","NW","N","NE"]
+  var bearing="—" if row.direction.length()<.05 else compass[posmod(roundi(row.direction.angle()*4/PI),8)]
+  text(Vector2(1000,574),"Latest  %ds    /    Confidence  %d%%    /    %s"%[int(row.age),roundi(100*row.confidence),bearing],14)
+ else:text(Vector2(1000,574),"No intelligence. Enemy strength unknown.",14,GREY)
+ text(Vector2(1000,618),"Relative scores near the sector centre.",14,GREY)
+ text(Vector2(1000,643),"Estimates fade as sightings age.",14,GREY)
+ text(Vector2(1000,668),"Monitoring only   •   No orders issued",14,GOLD)

@@ -16,7 +16,15 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.64.0
+## Field guide for v0.65.0
+
+Battlefield intelligence • first pass
+
+Start a match and open Strategy (B) → Stats → Sector intelligence. Use the arrows to inspect objectives, resource sites and HQs. A gold ring locates the selected site on the map. The display updates about once per simulated second for each side. This release observes the battle without changing orders or production.
+
+Each force contributes to its nearest site. The six scores estimate local capability, with a discount for distance from the sector centre. They are relative points, not damage or win probabilities. “Vs opposing mix” weights firepower by the opposing unit types. Inbound counts units moving towards a different sector. The compass shows the average bearing of enemy contacts from the site. A question mark means insufficient intelligence.
+
+Both sides use their own sightings even with display fog off. Snipers and destroyers improve confidence. Unseen mobile reports lose weight at 10, 30 and 60 seconds and expire at 120 seconds. Observing an empty last-known position clears the report earlier. Known weapon emplacements stay on record until the location is checked. Confidence is a tuning estimate.
 
 Heavy tanks start with a 210 m AP cannon and an independent 85 m machine gun. Railgun research replaces both weapons across the team with a 260 m railgun and a 100 m heavy pulse gun. The Heavy armour reserve retains its shield and uses the team's current weapons. Its price no longer includes a separate railgun surcharge.
 

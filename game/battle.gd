@@ -34,6 +34,7 @@ var supply=preload("res://supply.gd").new(cfg,army)
 var teams=[]
 var next_team=0
 var rounds=[]
+var intel=preload("res://intelligence.gd").new()
 var strikes=preload("res://strikes.gd").new()
 var smoke=[]
 var events={"ART":0,"MTR":0,"FRAG":0,"AT":0,"SMOKE":0,"SNP":0}
@@ -1419,6 +1420,7 @@ func step(dt):
  if victor>=0:return
  index_army()
  if clock>=visibility_due:spot()
+ intel.tick(self)
  if indexed_count:
   for u in army:
    if u.seen:spotted[u.side].append(u)
@@ -1857,6 +1859,7 @@ func medical_step(dt):
   var fallen=int((100-u.hp)*u.stats.troops/100)
   while u.casualties<fallen:
    u.casualties+=1
+   intel.losses.append({"time":clock,"side":u.side,"p":u.p})
    var offset=Vector2.from_angle(u.id+u.casualties*2.4)*(.45+.17*u.casualties)
    var death_pos=u.p+offset
    var source=u.losses.get(u.casualties)

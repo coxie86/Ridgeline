@@ -788,6 +788,11 @@ func toggle_menu():
  hud.queue_redraw()
 
 func command(i):
+ if strategy==59 and i in [-70,-71,-72] and not menu_open:
+  if i==-70:hud.intel_open=not hud.intel_open
+  else:hud.sector_index+=1 if i==-72 else -1
+  hud.queue_redraw()
+  return
  if menu_open:
   match i:
    -1:toggle_menu()
