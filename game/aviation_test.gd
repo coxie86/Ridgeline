@@ -28,7 +28,7 @@ func run():
  g.command(45)
  assert(g.placing==16)
  assert(b.place(Vector2(-100,0),16).contains("HQ"))
- assert(b.place(Vector2(-205,-24),16).begins_with("Placed"))
+ assert(b.place(Vector2(-208,-36),16).begins_with("Placed"))
  e.yards[0][5].progress=1
  g.inspect_site(5)
  assert(g.production_tab==4)

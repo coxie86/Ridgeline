@@ -80,12 +80,15 @@ func render(g,k):
    var x=coast(z)+rng.randf_range(14,4000-coast(z) if i>680 else 300)
    if x<790 and absf(z)<145:continue
    if absf(x-700)<5:continue
+   k.plant_origin=Vector2(x*d,z)
    var p=Vector3(x*d,0,z)
    k.part(p+Vector3.UP*1.4,Vector3(.45,3,.45),"574235",2)
    k.part(p+Vector3.UP*3.8,Vector3(3,6,3),"374932" if i%2 else "465637",1)
   for j in 200:
    var z=rng.randf_range(-340,340)
-   k.part(Vector3(d*(coast(z)+rng.randf_range(1,9)),.04,z),Vector3(.7,.34,.55),"897f71",3)
+   k.plant_origin=Vector2(d*(coast(z)+rng.randf_range(1,9)),z)
+   k.part(Vector3(k.plant_origin.x,.04,z),Vector3(.7,.34,.55),"897f71",3)
+ k.plant_origin=null
  k.flush(g.at(Vector2.ZERO))
 
 static func dock(root,k,side):

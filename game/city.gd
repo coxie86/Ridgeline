@@ -416,17 +416,19 @@ func districts(k):
   for sign_z in [-1,1]:
    for i in 9:
     var x=side*(810+i*8)
-    k.box(x,.84,sign_z*39,7.8,1.68,.26,"969182")
-    k.box(x,1,sign_z*39,.24,2,.36,"534f48")
+    k.box(x,.84,(39 if sign_z>0 else -70),7.8,1.68,.26,"969182")
+    k.box(x,1,(39 if sign_z>0 else -70),.24,2,.36,"534f48")
     if i%4==0:
-     k.box(x,3,sign_z*39,.2,6,.2,"545556")
-     k.box(x,6,sign_z*39,1,.3,1,"d6cf9c")
-   for i in 5:vehicle(k,Vector2(side*(852+i*5),sign_z*31),PI*.5,i)
+     k.box(x,3,(39 if sign_z>0 else -70),.2,6,.2,"545556")
+     k.box(x,6,(39 if sign_z>0 else -70),1,.3,1,"d6cf9c")
+   for i in 5:vehicle(k,Vector2(side*(852+i*5),(31 if sign_z>0 else -62)),PI*.5,i)
    for j in 10:
     var x=side*(772+13*j)
-    var z=sign_z*(50+sin(j)*6)
+    var z=sign_z*((50 if sign_z>0 else 82)+sin(j)*6)
+    k.plant_origin=Vector2(x,z)
     k.box(x,2,z,.4,4,.4,"6a5141")
     k.part(Vector3(x,6,z),Vector3(7,8,7),"72824a",4)
+    k.plant_origin=null
  for i in 5:
   var x=508+i*10
   k.part(Vector3(x,9,-691),Vector3(6,18,6),"adb2a8",2)
@@ -456,8 +458,10 @@ func districts(k):
     for j in 3:
      var tree=Vector2(x+side*11,z+18+j*19)
      if not open(tree) or roads.has(cell(tree)):continue
+     k.plant_origin=tree
      k.box(tree.x,1.9,tree.y,.29,3.8,.29,"635241")
      k.part(Vector3(tree.x,4.6,tree.y),Vector3(4.4,5.4,4.4),"64793b",4)
+     k.plant_origin=null
 
 func render(parent,k):
  # One mipmapped ground surface replaces thousands of road and marking meshes.
@@ -552,8 +556,10 @@ func render(parent,k):
  for d in [-1,1]:
   k.box(-120,.062,-120,3,.06,150,"c6b792",d*.39)
   for j in 11:
+   k.plant_origin=Vector2(-120+d*28,-185+j*13)
    k.box(-120+d*28,.94,-185+j*13,.7,1.8,.7,"584534")
    k.part(Vector3(-120+d*28,4,-185+j*13),Vector3(6,7,6),"465d2f",3)
+   k.plant_origin=null
  k.part(Vector3(-120,.35,-120),Vector3(18,.64,18),"cec6af",2)
  k.part(Vector3(-120,.7,-120),Vector3(16,.08,16),"428494",2)
  for p in trees:
@@ -561,7 +567,7 @@ func render(parent,k):
   var n=absi(hash(p))
   var h=4.8+(n%77)*.09
   var shade=["657a49","82944c","748a48","52663d","98a25b","708944"][n%6]
-  if abs(p.x)>730 and abs(p.y)<140:k.plant_origin=p
+  k.plant_origin=p
   var ground_y=height(p)
   k.box(p.x,ground_y+h*.26,p.y,.43,h*.52,.43,"554437")
   k.part(Vector3(p.x,ground_y+h*.74,p.y),Vector3(h*.76,h*.86,h*.76),shade,5 if n%5==0 else 4)

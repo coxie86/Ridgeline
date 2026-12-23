@@ -90,7 +90,7 @@ func run():
  assert(e.yards[0][1].paid and e.stock[0].dot(Vector3.ONE)==2100)
  g.command(20)
  g.command(43)
- click(g,g.hud.map_xy(Vector2(-108,-18)))
+ click(g,g.hud.map_xy(Vector2(-98,-18)))
  assert(e.yards[0][3].paid)
  e.yards[0][0].progress=1
  e.yards[0][3].progress=1

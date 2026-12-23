@@ -46,7 +46,20 @@ func _init(config,forces):
   for z in [-67,67]:
    depots.append({"p":Vector2(d*108,z),"owner":-1,"cap":0.0,"busy":false,"depot":true})
   for i in POSTS.size():
-   yards[s].append({"p":Vector2(d*[214,200,214,200,210,205][i],[-8,8,8,-9,17,-24][i]),"index":i,"kind":1 if i==2 else i,"progress":0.0,"paid":false,"worker":-1,"side":s})
+   yards[s].append({"p":Vector2.ZERO,"index":i,"kind":1 if i==2 else i,"progress":0.0,"paid":false,"worker":-1,"side":s})
+
+# Ground footprints in metres, including stairs, loading bays and the runway.
+const LANE=6.0
+static func footprint(p,kind):
+ if kind==5:return Rect2(p-Vector2(17,12),Vector2(34,18))
+ var half=Vector2(6,5) if kind==-1 else [Vector2(5,4),Vector2(5,4.5),Vector2(5,4.5),Vector2(6,4.5),Vector2(4.5,4),Vector2.ZERO,Vector2(17,5)][kind]
+ return Rect2(p-half,half*2)
+
+func layout(side,hq,crater):
+ # Leave the east-west approach open. Keep Ashfall's northwest fuel terminal clear.
+ var offsets=[Vector2(-10,-17),Vector2(10,17),Vector2(29,17),Vector2(12,-17),Vector2(-10,17),Vector2(2,40 if crater else -36)]
+ for i in offsets.size():
+  yards[side][i].p=hq+offsets[i]*Vector2(1-2*side,1)
 
 # Components are manpower, materiel and energy, in HUD order.
 func split(amount,category="works"):
@@ -350,13 +363,14 @@ func assignments(s):
 func saving(s):
  return auto_train[s] and vehicle_turn[s]==0 and yards[s][3].paid and not queues[s].any(func(q):return vehicle(q.k)) and not army.any(func(u):return u.side==s and u.tank)
 
-func plan(s):
+func plan(s,battle=null):
  if auto_build[s]:
   for i in [0,1,3,4,2,AIRFIELD]:
    if yards[s][i].paid:continue
    if i==AIRFIELD and (saving(s) or (auto_research[s] and unlocked[s].is_empty())):break
    if i in [4,2] and saving(s) and not afford(s,split(price(i))+unit_cost("LT")):break
-   if i<2 or (online(s)>0 and afford(s,split(price(i)))):build(s,i)
+   if i<2 or (online(s)>0 and afford(s,split(price(i)))):
+    if battle==null or battle.auto_pad(s,yards[s][i]):build(s,i)
    break
  assign(s)
  if auto_research[s] and ready_site(s,4) and not saving(s):
@@ -480,7 +494,7 @@ func update(battle,dt):
      u.retreat=true
      u.service_at=battle.clock
     if u.k=="TH":u.target=u.p+Vector2(11*(1-2*s),0)
-   else:u.p=battle.exit_position(u,yards[s][active[i]].p+Vector2((1-2*s)*(4 if vehicle(q.k) else 2),0))
+   else:u.p=battle.exit_position(u,yards[s][active[i]].p+Vector2((1-2*s)*(9 if vehicle(q.k) else 7),0))
    produced[s]+=1
-  if review<=0:plan(s)
+  if review<=0:plan(s,battle)
  if review<=0:review=1

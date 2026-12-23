@@ -510,6 +510,9 @@ func _ready():
  for base in sim.bases:
   var root=at(base.p)
   if base.side:root.rotation.y=PI
+  # Clear the route from the HQ apron through the starting formation.
+  kit.clear_ground(Rect2(base.p+Vector2(-48 if base.side else 0,-7),Vector2(48,14)))
+  kit.clear_ground(sim.supply.footprint(base.p,-1).grow(4))
   kit.base_site(root,-1,base.side)
  for w in sim.walls:wall(w.p,w.side)
  sim.hospital.connect(func(p):
@@ -659,6 +662,10 @@ func sync():
   fixed_models.append(n)
  for i in sim.posts.size():
   var a=sim.posts[i]
+  if a.i!=0 and a.hp>0 and not a.has("invoice") and not fixed_models[i].has_meta("cleared"):
+   var clearance=6 if a.i in [4,5,6,7,10] else 4
+   kit.clear_ground(Rect2(a.p,Vector2.ZERO).grow(clearance))
+   fixed_models[i].set_meta("cleared",true)
   if a.has("heading"):fixed_models[i].rotation.y=a.heading
   if a.has("aim_frame"):
    fixed_models[i].get_node("Launcher").global_basis=a.aim_frame
@@ -695,9 +702,10 @@ func sync():
  effects=effects.filter(func(e):return sim.clock-e[1]<(5.0 if e.size()>2 and e[2] else 2.6))
  sync_yards()
  for pair in buildings:
-  if pair[0].kind==sim.supply.AIRFIELD and pair[0].progress>0 and not pair[1].has_meta("cleared"):
-   kit.clear_pad(pair[0].p)
-   pair[1].set_meta("cleared",true)
+  var site=pair[0]
+  if site.paid and not site.has("invoice") and pair[1].get_meta("cleared_at",Vector2.INF)!=site.p:
+   kit.clear_ground(sim.supply.footprint(site.p,site.kind).grow(4))
+   pair[1].set_meta("cleared_at",site.p)
   pair[1].position=world(pair[0].p)
   pair[1].visible=pair[0].paid and (not fog or not pair[0].side or sim.visible_at(pair[0].p))
   paint_plan(pair[1],pair[0].has("invoice"))

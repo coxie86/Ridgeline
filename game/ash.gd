@@ -125,6 +125,10 @@ func _init():
    if [Vector2.ZERO,Vector2(5,0),Vector2(-5,0),Vector2(0,5),Vector2(0,-5)].any(func(d):return roads.has(p+d)):continue
    if radius(p)+parcel_rng.randf_range(-22,22)<137 or (x+y)%11==0:ruins.append(p)
    else:lots.append(p)
+ # Reserve the eastern HQ runway before generating rubble and obstacles.
+ for parcels in [lots,ruins]:
+  for parcel in parcels.duplicate():
+   if absf(parcel.x-208)<24 and absf(parcel.y-37)<16:parcels.erase(parcel)
  # Blasted foundations on the outer lip follow the old street alignments.
  for i in 64:
   var q=(CENTER+Vector2.from_angle(i*2.4)*parcel_rng.randf_range(95,122)).round()

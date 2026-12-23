@@ -74,14 +74,11 @@ func _init(crater=false,size=2,quick=false,hq_only=false,urban=false,sea=false):
  city=urban
  if ocean:
   base_x=700
-  for side in 2:
-   for pad in supply.yards[side]:pad.p.x+=(2*side-1)*490
   Navy.setup(self)
- if city:
-  base_x=840
-  for side in 2:
-   for pad in supply.yards[side]:
-    pad.p=Vector2((side*2-1)*[856,824,840,824,856,840][pad.index],[-14,14,14,-14,14,-29][pad.index])
+ if city:base_x=840
+ for side in 2:
+  supply.layout(side,Vector2((2*side-1)*base_x,-14 if city else 0),crater and not city and not ocean)
+  if not (crater or city or ocean):supply.yards[side][2].p.x=(2*side-1)*170
  annihilation=hq_only
  supply.sectors=points
  if quick:supply.stock=[Vector3(750,1250,500),Vector3(750,1250,500)]
@@ -193,11 +190,12 @@ func opening():
     u.goal=p
     break
   for type in [1,3,10]:
-   var offset={1:Vector2(16,15),3:Vector2(16,-15),10:Vector2(5,16)}[type]
+   var offset={1:Vector2(24,10),3:Vector2(26,-14),10:Vector2(-2,10)}[type]
    for j in 60:
     var pos=h+Vector2(offset.x*d,offset.y)+Vector2.from_angle(j*2.4)*sqrt(j)*1.6
     if not passable(pos) or not in_bounds(pos,3):continue
-    if (supply.yards[side]+posts+walls).any(func(a):return a.p.distance_to(pos)<5):continue
+    if supply.yards[side].any(func(a):return supply.footprint(a.p,a.kind).grow(3).has_point(pos)):continue
+    if (posts+walls).any(func(a):return a.p.distance_to(pos)<5):continue
     if army.any(func(a):return a.p.distance_to(pos)<3):continue
     var guard=post_data(pos,side,type)
     guard.progress=1.0
@@ -1228,6 +1226,7 @@ func exit_position(u,exit):
    var offset=[0,1,-1,2,-2][i%5]
    p=exit+Vector2(d*floori(i/5.0),flank*offset)*spacing
   if not in_bounds(p,2) or not passable(p):continue
+  if supply.yards[u.side].any(func(a):return a.paid and supply.footprint(a.p,a.kind).grow(1.5).has_point(p)):continue
   if not army.any(func(v):return not v.air and v.id!=u.id and v.hp>0 and p.distance_to(v.p)<clearance(u,v)+(.65 if i<15 else 0)):return p
  return exit
 
@@ -2093,12 +2092,23 @@ func ability(u,action,p):
   return "Rescue prioritised when safe"
  return "No compatible ability"
 
+# A custom building can occupy a future automation slot. Find another
+# serviced location before spending anything, keeping the original if free.
+func auto_pad(side,yard):
+ var code=16 if yard.kind==5 else 10+yard.kind
+ for j in 161:
+  var p=yard.p+Vector2.from_angle(j*2.4)*sqrt(j)*3.6
+  if site_error(p,code,side)!="":continue
+  yard.p=p
+  return true
+ return false
+
 # Code 15 is reserved for the SAM battery. 16 places a single base airfield.
-func site_error(p,code):
+func site_error(p,code,side=0):
  if not in_bounds(p,4) or not passable(p):return "Outside build area"
  if not ash and abs(p.x)<5:return "Keep river crossings clear"
  if code==16:
-  if p.distance_to(bases[0].p)>42:return "Place within 42 m of HQ"
+  if p.distance_to(bases[side].p)>42:return "Place within 42 m of HQ"
   for x in [-17,-8,0,8,17]:
    for y in [-12,-9,-6]:
     var edge=p+Vector2(x,y)
@@ -2109,17 +2119,25 @@ func site_error(p,code):
    if not passable(edge) or absf(surface(edge)-surface(p))>.75:return "Choose open, level terrain"
  var radius=7.0 if code==16 else 3.0 if code>=10 or code==7 else 1.6
  var index=supply.AIRFIELD if code==16 else code-10
+ var building=code>=10 and code!=15
+ var area=supply.footprint(p,index) if building else Rect2(p-Vector2.ONE*radius,Vector2.ONE*radius*2)
+ if building:
+  if not in_bounds(area.position,1) or not in_bounds(area.end,1):return "Keep the entire building on the map"
+  for base in bases:
+   if area.grow(supply.LANE).intersects(supply.footprint(base.p,-1)):return "Leave a 6 m lane around HQ"
  for a in points+supply.depots+bases+posts+walls+hospitals:
   if a.get("hp",1)<=0:continue
+  if building and area.grow(a.half_width if a.has("depot") else 3).has_point(a.p):return "Choose open ground"
   if a.p.distance_to(p)<radius+(a.half_width if a.has("depot") else 4.2 if a.has("cap") or bases.has(a) else 1.5):return "Choose open ground"
  for s in 2:
   for yard in supply.yards[s]:
-   if s==0 and yard.index==index and code not in [11,13]:continue
-   if yard.paid and yard.p.distance_to(p)<radius+(7 if yard.kind==supply.AIRFIELD else 3):return "Too close to another building"
- if code>=10 and code!=15:
-  var yard=supply.yards[0][index]
+   if building and s==side and yard.index==index and code not in [11,13]:continue
+   if yard.paid and area.grow(supply.LANE if building else 1).intersects(supply.footprint(yard.p,yard.kind)):
+    return "Leave a 6 m lane between buildings" if building else "Too close to another building"
+ if building:
+  var yard=supply.yards[side][index]
   if code not in [11,13] and yard.progress>0:return "Construction already started"
-  if not passable(p+Vector2(4 if code==13 else 2,0)):return "Keep the deployment exit clear"
+  if code in [11,13] and not passable(p+Vector2((1-2*side)*(9 if code==13 else 7),0)):return "Keep the deployment exit clear"
  return ""
 
 func place(p,code):

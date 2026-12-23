@@ -90,7 +90,7 @@ func landscape_detail(parent,sim):
   if ash and (ash.SHEDS.any(func(h):return abs(xy.x-h[0])<h[2]*.5+1 and abs(xy.y-h[1])<h[3]*.5+1) or ash.paving.has(xy.round()) or ash.radius(xy)<122 or ash.field(xy) or abs(xy.x+194+xy.y*.081)<4):continue
   if road or (not ash and abs(xy.x)<5) or not sim.passable(xy):continue
   if sites.any(func(a):return a.p.distance_squared_to(xy)<(2*a.half_width*a.half_width if a.has("depot") else 24)):continue
-  plant_origin=xy if absf(xy.x)>155 and absf(xy.y)<54 else null
+  plant_origin=xy
   var pos=parent.world(xy)
   if i%23==0 and not ash:
    collapse(pos)

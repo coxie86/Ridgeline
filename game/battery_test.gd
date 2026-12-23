@@ -16,7 +16,7 @@ func run():
  e.auto_build=[false,false]
  e.stock[0]=Vector3.ONE*10000
  for i in 4:
-  assert(b.place(Vector2(-140,20+i*12),11 if i<2 else 13).begins_with("Placed"))
+  assert(b.place(Vector2(-140,20+i*18),11 if i<2 else 13).begins_with("Placed"))
  for yard in e.yards[0]:
   if yard.paid:yard.progress=1
  g.sync()

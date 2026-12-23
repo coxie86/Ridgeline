@@ -1,4 +1,8 @@
-RIDGELINE 3D     /     0.60.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.61.0     /     ASHFALL CRATER
+
+Bases now leave at least 6 m between building footprints, including HQ. The inner placement outline shows the structure and the outer line shows the spacing allowance. Automatic builders look for another site if the preferred one is occupied. Recruits leave barracks and vehicle depots beyond their walls.
+
+Construction clears trees and minor scenery within 4 m of the building perimeter once funding is available. Unfunded plans leave the ground intact. Major terrain obstacles and permanent map structures remain.
 
 Choose Meridian in match setup for Meridian Strait, a 8 × 8 km battlefield. Two land masses face each other across a 1.24 km shipping lane at the ports. Four coastal objectives are captured by infantry. Bring ships within 60 m of the centre of B to capture the shipping lane. In Strategy, switch between Port view and Full ocean.
 

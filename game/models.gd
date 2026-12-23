@@ -2,14 +2,24 @@ extends RefCounted
 # Batch each model's parts by primitive. The same soldier mesh is shared by its squad.
 var batches={}
 var tile_span=32.0
-# Keep each nearby tree's pieces together when an engineer clears the pad.
+# Index decorative instances by their parent plant's position. Construction
+# touches only nearby tiles and leaves the shared terrain meshes intact.
 var plant_origin=null
-var base_foliage=[]
+var foliage_tiles={}
+const TILE=16.0
 
-func clear_pad(p):
- for item in base_foliage:
-  if Rect2(p-Vector2(18,13),Vector2(36,21)).has_point(item[0]):
-   item[1].set_instance_transform(item[2],Transform3D(Basis.IDENTITY,Vector3.DOWN*100))
+func clear_ground(area):
+ var first=Vector2i((area.position/TILE).floor())
+ var last=Vector2i((area.end/TILE).floor())
+ for x in range(first.x,last.x+1):
+  for z in range(first.y,last.y+1):
+   var tile=foliage_tiles.get(Vector2i(x,z))
+   if tile==null:continue
+   for i in range(tile.size()-1,-1,-1):
+    var item=tile[i]
+    if not area.has_point(item[0]):continue
+    item[1].set_instance_transform(item[2],Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO),Vector3.DOWN*100))
+    tile.remove_at(i)
 
 var painting_armour=false
 var finish_texture
@@ -126,7 +136,9 @@ func emit_instances(parent,geo,entries):
   mesh.set_instance_transform(i,entry[0])
   mesh.set_instance_color(i,entry[1])
   if entry.size()>2 and entry[2]!=null:
-   base_foliage.append([entry[2],mesh,i])
+   var cell=Vector2i((entry[2]/TILE).floor())
+   if not foliage_tiles.has(cell):foliage_tiles[cell]=[]
+   foliage_tiles[cell].append([entry[2],mesh,i])
  var view=MultiMeshInstance3D.new()
  view.multimesh=mesh
  parent.add_child(view)
@@ -528,7 +540,7 @@ func landscape(parent,lanes):
   if abs(x)<5 or abs(z)<5 or abs(abs(z)-200)<5 or abs(abs(z)-88)<5 or abs(abs(x)-180)<4:continue
   if abs(z)<260 and abs(x)<230 and sin(x*.38+z*.22)<.68:continue
   var h=rng.randf_range(1.6,4.4)
-  plant_origin=Vector2(x,z) if absf(x)>155 and absf(z)<54 else null
+  plant_origin=Vector2(x,z)
   box(x,h*.43,z,.14,h*.86,.14,"584334")
   part(Vector3(x,h*.5,z),Vector3(h*.46,h*.84,h*.46),"465338",1,i)
   for j in 4:

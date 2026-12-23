@@ -201,7 +201,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.60.0",12,GREY)
+ text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.61.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -332,7 +332,8 @@ func _draw():
  if game.action==90:
   var point=game.ground(game.mouse)
   var tint=GOLD if b.site_error(point,game.placing)=="" else TEAM[1]
-  ring(point,7 if game.placing==16 else 3,tint)
+  if game.placing>=10 and game.placing!=15:preview_pad(point,tint,false)
+  else:ring(point,3,tint)
   if game.placing==16:ring(b.bases[0].p,42,GOLD)
   if game.placing==6:ring(point,b.CLINIC_RADIUS,TEAM[0])
   if game.placing==15:ring(point,b.Air.RANGE,GOLD)
@@ -912,7 +913,8 @@ func strategic(b):
  if game.placing>=0 and MAP.has_point(game.mouse):
   var problem=b.site_error(map_point(game.mouse),game.placing)
   var color=TEAM[1] if problem!="" else GOLD
-  draw_circle(game.mouse,10,color,false,2,true)
+  if game.placing>=10 and game.placing!=15:preview_pad(map_point(game.mouse),color,true)
+  else:draw_circle(game.mouse,10,color,false,2,true)
   if game.placing==16:map_ring(map_xy(b.bases[0].p),42,GOLD)
   if game.placing==15:map_ring(game.mouse,b.Air.RANGE,Color(color,.65))
   if game.placing<10 and b.REACH[game.placing]>0:map_ring(game.mouse,b.REACH[game.placing],Color(color,.65))
@@ -1316,3 +1318,13 @@ func stats_panel(b):
   text(Vector2(1000,y),["Manpower","Materiel","Energy"][j],15)
   text(Vector2(1170,y),str(int(e.stock[0][j])),15,WHITE,true)
   text(Vector2(1287,y),"+%.1f"%income[j],15,GOLD,true)
+
+func preview_pad(point,tint,strategic_view):
+ var economy=game.sim.supply
+ var area=economy.footprint(point,5 if game.placing==16 else game.placing-10)
+ for border in [economy.LANE,0.0]:
+  var rect=area.grow(border)
+  var line=PackedVector2Array()
+  for p in [rect.position,Vector2(rect.end.x,rect.position.y),rect.end,Vector2(rect.position.x,rect.end.y),rect.position]:
+   line.append(map_xy(p) if strategic_view else game.screen(p,.2))
+  draw_polyline(line,Color(tint,.52 if border else 1.0),1.4 if border else 2.5,true)
