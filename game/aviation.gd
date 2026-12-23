@@ -1,7 +1,7 @@
 extends RefCounted
 
 const HEIGHT=13.0
-const RANGE=46
+const RANGE=250
 const CAPACITY=2
 const MISSILES=6
 const LANDED=1.36
@@ -165,11 +165,11 @@ static func door_fire(b,u,lock,dt):
  for v in b.army:
   if v.side==u.side or v.hp<=0 or (not v.seen and v!=lock) or v.air or v.k in ["LT","HT"]:continue
   var offset=v.p-u.p
-  if offset.length_squared()>144:continue
+  if offset.length_squared()>b.SECONDARY.TH**2:continue
   var across=u.dir.cross(offset)
   if absf(across)<1.4:continue
   var side=1 if across>0 else 0
-  var score=offset.length_squared()-(200 if v==lock else 0)
+  var score=offset.length_squared()-(10000 if v==lock else 0)
   if score<scores[side]:
    scores[side]=score
    targets[side]=v
@@ -367,7 +367,7 @@ static func update(b,u,dt):
   var distance=u.p.distance_to(v.p)
   var priority=distance-(100 if v==lock else 0)-(65 if v.get("air",false) else 30 if v.tank else 0)
   var gun_priority=distance+(25 if v.tank else 0)-(100 if v==lock else 0)
-  if not v.has("i") and not v.air and v.k not in ["HT","LT"] and distance<=18 and gun_priority<nearest:
+  if not v.has("i") and not v.air and v.k not in ["HT","LT"] and distance<=b.SECONDARY.AH and gun_priority<nearest:
    soft=v
    nearest=gun_priority
   if u.k=="AH" and (v.tank or v.has("i")) and distance<=u.stats.range and priority<best:

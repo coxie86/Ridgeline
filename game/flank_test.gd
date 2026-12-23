@@ -14,6 +14,7 @@ func _init():
    if not raiders.has(u):
     u.stats=u.stats.duplicate()
     u.stats.speed=0
+    u.silent=true # Stationary snipers can now cover the far approach.
   b.supply.auto_train=[false,false]
   b.supply.auto_build=[false,false]
   for i in 1800:

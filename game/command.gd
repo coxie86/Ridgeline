@@ -137,7 +137,15 @@ func _draw():
     ring(point,6.35 if a.k=="RKT" else 5.5 if a.k=="ART" else 4.2,GOLD)
   elif game.action==60:
    var contact=game.enemy_at(game.mouse)
-   if contact!=null:ring(contact.p,2.7,TEAM[1])
+   if contact!=null:
+    ring(contact.p,2.7,TEAM[1])
+    if a.k in ["RIF","HVI","SNP","MG","ENG","HT","LT","IFV"] and not contact.get("air",false):
+     var distance=a.p.distance_to(contact.p)
+     var aim="Beyond range"
+     if distance<=a.stats.range:
+      aim="Primary accuracy %d%%"%roundi(100*b.direct_accuracy(a,b.position_bonus(a),distance))
+      if not b.on_roof(a) and not (contact.has("wall") and b.on_roof(contact)) and b.blocked(a.p,contact.p):aim="Line of fire blocked"
+     text(Vector2(680,630),"%.0f m   /   %s"%[distance,aim],15,GOLD,true)
  for zone in b.fires:
   if not game.fog or not zone.side or b.visible_at(zone.p):
    for j in 9:
@@ -201,7 +209,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.62.0",12,GREY)
+ text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.63.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -379,12 +387,12 @@ func unit_stats(u,b):
  var reach="%d–%d"%[stats.get("minimum",0),stats.range]
  var reload=stats.reload*(.85 if u.tank and b.supply.unlocked[u.side].has(3) else 1.0)
  var weapon="Damage %.1f    Range %s    Reload %.2fs"%[stats.damage,reach,reload]
- if u.k=="RIF":weapon="%s   Dmg %.1f   Range %d   Accuracy %d%%"%["Pulse" if u.pulse else "Rifle",stats.damage,stats.range,roundi(100*(1-b.miss_rate(u,b.position_bonus(u))))]
+ if u.k=="RIF":weapon="%s   Dmg %.1f   %d m   Hit %d–%d%%"%["Pulse" if u.pulse else "Rifle",stats.damage,stats.range,roundi(100*b.direct_accuracy(u,b.position_bonus(u),0)),roundi(100*b.direct_accuracy(u,b.position_bonus(u),stats.range))]
  if u.minigun:weapon="Damage %.2f    Range %s    20 rounds/s"%[stats.damage,reach]
- if u.k=="TH":weapon="0/1 squad  •  Right-click infantry to load" if u.cargo==null else "1/1  %s  •  %d/2 miniguns  •  12 m"%[u.cargo.k,b.Air.crew(u)]
- if u.k=="HT":weapon=("Railgun" if u.rail else "AP cannon")+" %d m  /  Heavy pulse 14 m"%stats.range
+ if u.k=="TH":weapon="0/1 squad  •  Right-click infantry to load" if u.cargo==null else "1/1  %s  •  %d/2 miniguns  •  75 m"%[u.cargo.k,b.Air.crew(u)]
+ if u.k=="HT":weapon=("Railgun" if u.rail else "AP cannon")+" %d m  /  Heavy pulse 100 m"%stats.range
  if u.k=="JET":weapon="Interceptor  •  %d missiles / %d bombs"%[u.missiles,u.bombs]
- if u.k=="AH":weapon="MG 18 m   /   Missiles 22 m   /   Damage 32"
+ if u.k=="AH":weapon="MG 105 m   /   Missiles 175 m   /   Damage 32"
  if u.k=="MED":weapon="Stabilise %ds    •    Treat on site 3s"%(2 if b.supply.unlocked[u.side].has(2) else 3)
  text(Vector2(21,788),people,14,WHITE)
  text(Vector2(145,788),"Kills  %d"%u.record.kills,14,GOLD)
@@ -460,7 +468,7 @@ func panel(e):
    var y=210+i*99
    button(-21-i,997,y,334,"%s    %ds     %d / %d"%[game.sim.Navy.TITLES[i],spec.seconds,e.committed(0,code),e.unit_limit(code)])
    text(Vector2(1001,y+55),e.label(e.unit_cost(code))+"   •   %d pop"%spec.pop,14,GOLD)
-   text(Vector2(1001,y+77),["4 spaces   /   Squad 1   •   Vehicle 2","650 m radar   /   380 m anti-air missiles","950 m guns   /   Three-shell salvo"][i],14,GREY)
+   text(Vector2(1001,y+77),["4 spaces   /   Squad 1   •   Vehicle 2","650 m radar   /   380 m anti-air missiles","550 m guns   /   Three-shell salvo"][i],14,GREY)
  elif tab==0:
   button(11,995,201,162,"Auto build "+("ON" if e.auto_build[0] else "OFF"),e.auto_build[0])
   button(12,1165,201,166,"Auto recruit "+("ON" if e.auto_train[0] else "OFF"),e.auto_train[0])

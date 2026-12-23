@@ -22,6 +22,7 @@ func _init():
     b.step(.05)
     assert(b.victor==-1)
     b.bases[1].hp=1
+    unit.p=b.bases[1].p-Vector2(6,0)
     b.fire(unit,b.bases[1])
     assert(b.victor==0)
    else:assert(b.victor==0 and b.scores[0]>=1)

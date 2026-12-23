@@ -29,7 +29,7 @@ func run():
  e.stock[0]=funds
  g.command(52)
  g.command(45)
- g.mouse=g.hud.map_xy(Vector2(100,35))
+ g.mouse=g.hud.map_xy(Vector2(160,35))
  g.map_order(MOUSE_BUTTON_LEFT)
  assert(ops.active==null and e.stock[0]==funds)
  g.mouse=g.hud.map_xy(center)

@@ -39,6 +39,7 @@ func run():
  for i in 1000:b.think(u,.05)
  check(u.hp==100 and not u.retreat,"withdraw and replenish")
  b.bases[1].hp=1
+ u.p=b.bases[1].p-Vector2(6,0)
  b.fire(u,b.bases[1])
  check(b.victor==0,"HQ destruction")
  g.queue_free()
@@ -115,7 +116,7 @@ func run():
  gun.still=3
  gun.cd=0
  field.think(gun,.05)
- check(field.events.ART==1 and field.rounds.back().p==gun.mark,"manual howitzer target")
+ check(field.events.ART==1 and field.rounds.back().p.distance_to(gun.mark)<.05,"manual howitzer target")
  var eng=field.army[3]
  eng.p=Vector2(-186,0)
  field.construct(eng.p,0,1)

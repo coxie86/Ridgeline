@@ -24,7 +24,7 @@ func run():
  var foe=b.spawn(1,1,"RIF",0)
  var w=b.walls.filter(func(a):return a.side==-1)[0]
  foe.p=w.p
- rifle.p=w.p-Vector2(48,0)
+ rifle.p=w.p-Vector2(105,0)
  g.focus=g.world(foe.p)
  g.cam.size=16
  g.aim()

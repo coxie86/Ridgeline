@@ -17,7 +17,7 @@ func run():
  var standard=b.spawn(0,1,"MG",2)
  var enemy=b.spawn(1,1,"RIF",0)
  mg.p=b.bases[0].p+Vector2(15,0)
- enemy.p=mg.p+Vector2(11,0)
+ enemy.p=mg.p+Vector2(40,0)
  enemy.seen=true
  g.selected=[mg]
  g.sync()

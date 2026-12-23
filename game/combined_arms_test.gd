@@ -48,7 +48,8 @@ func run():
  var tank=b.spawn(0,1,"HT",4)
  var rifle=b.spawn(1,1,"RIF",0)
  tank.p=Vector2(-80,0)
- rifle.p=Vector2(-61,0)
+ rifle.p=tank.p+Vector2(b.SECONDARY.HT+5,0)
+ foe.seen=false
  rifle.seen=true
  tank.cd=0
  g.sync()

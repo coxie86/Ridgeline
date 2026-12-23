@@ -45,10 +45,10 @@ func run():
  b.fire(mg,enemy)
  var flash=g.motion.flashes.back()
  assert(flash.gun=="MINI" and flash.p.distance_to(flash.end)<12)
- enemy.p.x+=100
+ enemy.p.x+=mg.stats.range
  b.fire(mg,enemy)
  assert(g.motion.flashes.back()==flash)
- enemy.p.x-=100
+ enemy.p.x-=mg.stats.range
  g.motion.flashes.clear()
  at.mg=0
  at.cd=0

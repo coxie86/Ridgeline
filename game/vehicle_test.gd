@@ -32,6 +32,7 @@ func run():
  var barrel=turret.get_node("Barrel")
  assert(start.distance_to(barrel.get_node("Slide/Muzzle").global_position)<.001)
  assert(barrel.global_basis.x.normalized().dot(start.direction_to(goal))>.999)
+ for u in units:u.sight=20
  g.fog=true
  var p=Vector2(-50,0)
  var far=Vector2(160,0)

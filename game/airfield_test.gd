@@ -46,6 +46,8 @@ func run():
  assert(b.rounds.back().lock==armour and infantry.hp<100)
  assert(gun.retreat and gun.missiles==0 and g.motion.flashes.back().gun=="MG")
  print("PASS airfield production, independent weapons and empty missile return")
+ armour.seen=false
+ infantry.seen=false
  lift.p=field.p
  lift.hp=30
  lift.flares=0

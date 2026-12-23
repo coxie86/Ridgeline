@@ -9,6 +9,7 @@ func _init():
  for i in 160:b.move(tank,start+Vector2(20,0),.05)
  assert(tank.p.x>start.x and tank.p.x<start.x+13)
  var rifle=b.spawn(0,1,"RIF",0)
+ tank.p=rifle.p+Vector2(9,0)
  b.fire(rifle,tank)
  assert(tank.hp>99.9)
  var cannon=b.spawn(0,1,"HT",0)
@@ -30,6 +31,7 @@ func _init():
  rifle.p=b.walls[0].p
  b.think(rifle,.05)
  assert(b.position_bonus(rifle)==2)
+ tank.p=rifle.p+Vector2(9,0)
  var hp=rifle.hp
  b.fire(tank,rifle)
  assert(hp-rifle.hp<dug*.5)

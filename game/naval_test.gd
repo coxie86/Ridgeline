@@ -16,6 +16,7 @@ func run():
  g.set_process(false)
  g.audio.silent=true
  var b=g.sim
+ b.posts.clear() # Test loading and population accounting without coastal fire.
  var e=b.supply
  e.auto_train=[false,false]
  e.auto_build=[false,false]
@@ -73,9 +74,10 @@ func run():
  await process_frame
  await process_frame
  assert(g.hud.buttons.has(63))
- b.ability(gun,63,Vector2(0,44))
+ var aim=gun.p+Vector2(150,44)
+ b.ability(gun,63,aim)
  b.think(gun,.05)
- assert(b.rounds.size()==3 and b.rounds[1].p==Vector2(0,44))
+ assert(b.rounds.size()==3 and b.rounds[1].p.distance_to(aim)<1)
  for i in [10,-20,-25,-25]:
   g.command(i)
   g.hud.queue_redraw()

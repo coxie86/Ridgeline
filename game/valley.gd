@@ -688,7 +688,7 @@ func sync():
   mask.fill(Color("12213486"))
   survey(sim.bases[0].p,12)
   for mast in sim.posts:
-   if mast.i==8 and mast.side==0 and mast.progress>=1 and mast.hp>0:survey(mast.p,sim.REACH[8])
+   if mast.i in [1,3,8] and mast.side==0 and mast.progress>=1 and mast.hp>0:survey(mast.p,sim.post_sight(mast))
   for u in sim.army:
    if not u.side and not u.retreat:survey(u.p,u.sight)
   mist.update(mask)

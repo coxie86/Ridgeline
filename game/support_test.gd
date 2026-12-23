@@ -35,6 +35,7 @@ func run():
    b.rounds.clear()
  b.army.clear()
  print("PASS mobile weapon limits and manual bombardment")
+ b.posts.clear()
  var foe=b.spawn(1,1,"HT",0)
  foe.seen=true
  for i in [3,4]:

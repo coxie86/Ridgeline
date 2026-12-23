@@ -219,7 +219,7 @@ func spawn(s,i,k,slot):
  serial+=1
  var u={"id":serial,"side":s,"lane":i,"k":k,"stats":stats,"tank":stats.troops==0,"slot":slot,"p":p,"home":home,"hp":100.0,"morale":100.0,"target":null,"cd":0.2*(serial%5),"mg":0.0,"still":0.0,"forced_return":false,"prone":false,"retreat":false,"wall":-1,"covered":false,"task":"Ready","dir":Vector2(1-2*s,0),"work":0.0,"moving":false,"incoming":0.0,"goal":p}
  u.merge({"record":{"kills":0,"dealt":0.0,"taken":0.0},"losses":{},"mg_angle":u.dir.angle(),"pace":0.0,"dig":-1.0,"miss":0.0,"bearing":u.dir.angle(),"fired":-5.0})
- u.merge({"sup":0.0,"frag":0.0,"smoke_at":0.0,"reveal":0.0,"seen":false,"team":0,"sight":28.0 if k=="SNP" else (21.0 if u.tank else 16.0)})
+ u.merge({"sup":0.0,"frag":0.0,"smoke_at":0.0,"reveal":0.0,"seen":false,"team":0,"sight":SIGHT.get(k,75.0)})
  u.merge({"repair":0,"silent":false,"pursuit":0,"hold":false,"rescue":null,"path":[],"route_to":null,"mark":null,"casualties":0,"focus":null,"pack":0.0,"deployed":false})
  u.merge({"shield":false,"rail":false,"charge":0.0,"absorbed":-100.0})
  u.max_morale=float(stats.get("morale",100))
@@ -233,7 +233,7 @@ func spawn(s,i,k,slot):
  if u.air:
   u.merge({"velocity":Vector2.ZERO,"pitch":0.0,"bank":0.0,"lift_time":1.0,"flare_height":Air.HEIGHT})
   u.merge({"altitude":Air.HEIGHT,"missiles":Air.MISSILES if k=="AH" else 4 if k=="JET" else 0,"service_at":-1.0,"turnaround":0.0,"departing":false,"gun_target":null,"flares":Air.CAPACITY,"flare_ready":0.0,"flare_time":-10.0,"flare_pos":p,"cargo":null})
-  u.sight=52 if k=="JET" else 27
+  u.sight=260 if k=="JET" else 140
  if k in Navy.TYPES:Navy.berth(self,u)
  for tech in supply.unlocked[s]:supply.apply_tech(u,tech)
  army.append(u)
@@ -596,6 +596,32 @@ func crew_ready(u):
  u.deployed=true
  return true
 
+const SIGHT={"SNP":195.0,"MG":145.0,"AT":105.0,"HT":160.0,"LT":140.0,"IFV":115.0,"HVI":85.0}
+const SECONDARY={"MG":35,"AT":35,"HT":100,"LT":85,"AH":105,"TH":75}
+# Each pair is the fraction of reach where accuracy begins dropping and
+# the fraction of close-range hits retained at maximum distance.
+const CURVES={"SNP":Vector2(.55,.68),"HT":Vector2(.4,.52),"LT":Vector2(.4,.48),
+ "RAIL":Vector2(.55,.7),"GAUSS":Vector2(.45,.58),"PULSE":Vector2(.42,.5),
+ "MG":Vector2(.35,.36),"SMG":Vector2(.25,.25),"MINI":Vector2(.3,.32)}
+
+func direct_accuracy(u,bonus,distance,secondary=false):
+ var reach=SECONDARY[u.k] if secondary else REACH[u.i] if u.has("i") else u.stats.range
+ if reach<=0 or distance>reach:return 0.0
+ var kind=u.k
+ if secondary:kind="SMG" if u.k in ["MG","AT"] else "PULSE" if u.k=="HT" else "MG"
+ elif u.get("minigun",false):kind="MINI"
+ elif u.get("rail",false):kind="RAIL"
+ elif u.get("pulse",false):kind="PULSE"
+ elif u.get("gauss",false):kind="GAUSS"
+ var curve=CURVES.get(kind,Vector2(.35,.4))
+ var base=1.0 if u.tank or u.has("i") else 1.0-miss_rate(u,bonus)
+ return base*lerpf(1.0,curve.y,smoothstep(curve.x,1.0,distance/float(reach)))
+
+func dispersion(origin,point,reach,radius,tube=0):
+ var fraction=clampf(origin.distance_to(point)/float(reach),0,1)
+ var phase=clock*7.13+tube*2.4+origin.x*.17
+ return Vector2.from_angle(phase)*radius*fraction*fraction*sqrt(.5+.5*sin(phase*1.73))
+
 func miss_rate(u,bonus):
  return [.14,.07,0.0][bonus] if u.get("pulse",false) else [.24,.12,0.0][bonus]
 
@@ -609,7 +635,7 @@ func fire(u,t,secondary=false):
  if u.get("k","")=="MTR" and not crew_ready(u):return
  if not secondary and u.stats.has("minimum") and not in_range(u,t.p):return
  var smg=secondary and u.k in ["AT","MG"]
- if smg and (t.get("tank",false) or u.p.distance_to(t.p)>9):return
+ if smg and (t.get("tank",false) or u.p.distance_to(t.p)>SECONDARY[u.k]):return
  if u.k=="MG" and not secondary and not u.has("i") and not in_range(u,t.p):return
  var gun="SMG" if smg else "MG" if secondary else u.k
  if secondary and u.k=="HT":gun="PULSE"
@@ -617,6 +643,9 @@ func fire(u,t,secondary=false):
  if not secondary and u.get("pulse",false):gun="PULSE"
  if not secondary and u.get("gauss",false):gun="GAUSS"
  var bonus=position_bonus(u)
+ var direct=gun not in ["ART","MTR","RKT","AT"]
+ var accuracy=direct_accuracy(u,bonus,u.p.distance_to(t.p),secondary) if direct else 1.0
+ if accuracy<=0:return
  if not secondary and u.has("id"):u.fired=clock
  var power=(.65 if u.k=="TH" else 1.5) if secondary else u.stats.damage
  if smg:
@@ -633,7 +662,7 @@ func fire(u,t,secondary=false):
  if gun=="RKT":
   # Commit a ripple salvo to the original aim point.
   for j in 4:
-   var offset=Vector2.from_angle(clock+j*2.4)*(.85*j)
+   var offset=Vector2.from_angle(clock+j*2.4)*(.85*j)+dispersion(u.p,t.p,u.stats.range,8,j)
    launch(u,t.p+offset,"ART",power,j)
    var rocket=rounds.back()
    rocket.salvo=j
@@ -647,8 +676,7 @@ func fire(u,t,secondary=false):
   if gun=="AT" and t.get("tank",false):
    launch(u,t.p,gun,power,0,t)
    return
-  if gun=="AT":scatter=Vector2.from_angle(clock*13)*pow(u.p.distance_to(t.p)/19,2)*2.8
-  if gun=="MTR" and bonus==0 and u.has("id"):scatter=Vector2.from_angle(clock*7)*.75
+  scatter=dispersion(u.p,t.p,u.stats.range,{"AT":4,"MTR":5,"ART":7}[gun])
   launch(u,t.p+scatter*[1.0,.55,.22][bonus],gun,power)
   return
  if gun=="SNP":
@@ -659,6 +687,12 @@ func fire(u,t,secondary=false):
   if not u.tank and not t.get("tank",true) and not t.has("i"):u.volley_target=t.get("id",-1)
   shot.emit(u.p,t.p,gun,u)
   u.erase("volley_target")
+ # Independent deterministic hit budgets for each mount.
+ var key="secondary_miss" if secondary else "miss"
+ u[key]=u.get(key,0.0)+1.0-accuracy
+ if u[key]>=1-.0000001:
+  u[key]=maxf(0,u[key]-1)
+  return
  if t.has("i"):
   damage_site(t,power*(1.0 if u.tank else .55))
   return
@@ -668,12 +702,6 @@ func fire(u,t,secondary=false):
    victor=u.side
    reason="Headquarters destroyed"
   return
- # Deterministic hit rate for squad volleys, without random test outcomes.
- if u.has("miss") and not u.tank:
-  u.miss+=miss_rate(u,bonus)
-  if u.miss>=1-.0000001:
-   u.miss=maxf(0,u.miss-1)
-   return
  var dmg=power*protection(u.p,t)*(.7 if position_bonus(t)==1 else 1.0)*supply.damage_scale(t)
  if t.k=="HVI":dmg*=resistance(t,gun)
  if t.wall>=0 and t.covered:walls[t.wall].hp-=power*.28
@@ -827,7 +855,7 @@ func think_unit(u,dt):
  if u.k=="MG" and u.mark!=null:u.dir=u.p.direction_to(u.mark)
  if u.k=="SNP" and (u.hp<aid_limit(u) or u.seen) and u.task!="Refit":u.retreat=true
  if u.k=="SNP":
-  u.sight=28.0
+  u.sight=SIGHT.SNP
   u.stats=cfg.units.SNP
   for a in posts:
    if a.i==2 and a.side==s and a.progress>=1 and a.hp>0 and a.p.distance_to(u.p)<1.8:
@@ -933,13 +961,13 @@ func think_unit(u,dt):
   closest=min(closest,r)
   if r>u.stats.range:continue
   if not v.air and not on_roof(u) and not on_roof(v) and u.k not in ["MTR","ART","RKT"] and blocked(u.p,v.p):continue
-  if u.k in ["AT","MG"] and not v.tank and r<=9 and (soft==null or v==designated or (soft!=designated and r<u.p.distance_to(soft.p))):soft=v
+  if u.k in ["AT","MG"] and not v.tank and r<=SECONDARY[u.k] and (soft==null or v==designated or (soft!=designated and r<u.p.distance_to(soft.p))):soft=v
   if u.k=="MG" and u.mark!=null and u.dir.dot(u.p.direction_to(v.p))<cos(.65):continue
   if u.k=="SNP" and (v.tank or u.silent):continue
   if r<u.stats.get("minimum",0):continue
-  if u.k=="AT" and not v.tank and not (r>9 and v.covered and v.wall>=0):continue
+  if u.k=="AT" and not v.tank and not (r>SECONDARY.AT and v.covered and v.wall>=0):continue
   if u.k=="RIF" and not v.tank and not v.retreat and r<=10 and (grenade==null or v.k=="MG"):grenade=v
-  if u.k in ["HT","LT"] and not v.tank and r<=14 and (soft==null or v==designated or (soft!=designated and r<u.p.distance_to(soft.p))):soft=v
+  if u.k in ["HT","LT"] and not v.tank and r<=SECONDARY[u.k] and (soft==null or v==designated or (soft!=designated and r<u.p.distance_to(soft.p))):soft=v
   var cost=r+(8 if v.retreat else 0)-(11 if u.tank and v.tank else 0)
   if v.k in ["MTR","ART","RKT"]:cost-=80 if u.k in ["ART","RKT","MTR","AT","HT","LT"] else 26
   if u.k in ["LT","HT"] and v.tank:cost-=18
@@ -1154,6 +1182,11 @@ func think_unit(u,dt):
   g=walls[u.wall].p
   u.task="Garrison" if u.p.distance_to(g)<.6 else "Enter"
   if enemy!=null and not u.tank:u.dir=u.p.direction_to(enemy.p)
+ elif u.k=="MG" and u.target!=null and not u.pursuit and u.incoming<=0 and u.p.distance_to(g)>1 and closest>SECONDARY.MG:
+  u.task="Reposition"
+ elif enemy!=null and u.k in ["RIF","HVI"] and u.wall<0 and u.incoming<=0 and u.sup<30 and u.morale>55 and u.p.distance_to(enemy.p)>.6*u.stats.range and u.p.distance_to(g)>2:
+  # Keep advancing towards the objective while trading distant volleys.
+  u.task="Advance firing"
  elif enemy!=null:
   if not u.tank and u.wall<0 and u.incoming<=0:
    var reach=6.0
@@ -1188,7 +1221,7 @@ func think_unit(u,dt):
  else:
   if u.target==null or u.wall<0 or g!=walls[u.wall].p:u.wall=-1
   u.morale=min(u.max_morale,u.morale+dt*3)
- if u.k=="HT" and not u.hold and enemy!=null and enemy.has("wall") and not enemy.tank and u.p.distance_to(enemy.p)>13.5:
+ if u.k=="HT" and not u.hold and enemy!=null and enemy.has("wall") and not enemy.tank and u.p.distance_to(enemy.p)>SECONDARY.HT-.5:
   g=enemy.p
   u.task="Close for pulse fire"
  if ocean and u.target==null:
@@ -1332,6 +1365,7 @@ func nearby(p,radius):
  var local=[]
  var first=Vector2i(((p-Vector2.ONE*radius)/20).floor())
  var end=Vector2i(((p+Vector2.ONE*radius)/20).floor())
+ if (end.x-first.x+1)*(end.y-first.y+1)>army.size():return army
  for x in range(first.x,end.x+1):
   for y in range(first.y,end.y+1):
    var bucket=sector_units.get(Vector2i(x,y))
@@ -1457,9 +1491,13 @@ func blocked(a,b):
   if Geometry2D.get_closest_point_to_segment(cl.p,a,b).distance_squared_to(cl.p)<10.24:return true
  return false
 
+func post_sight(a):
+ if a.i==8:return REACH[8]
+ return 65 if a.get("starter",false) else 135
+
 func visible_at(p,s=0,limit=700):
  for mast in posts:
-  if mast.i==8 and mast.side==s and mast.hp>0 and mast.progress>=1 and mast.p.distance_to(p)<min(limit,REACH[8]) and not blocked(mast.p,p):return true
+  if mast.i in [1,3,8] and mast.side==s and mast.hp>0 and mast.progress>=1 and mast.p.distance_to(p)<min(limit,post_sight(mast)) and not blocked(mast.p,p):return true
  var h=bases[s].p
  if p.distance_squared_to(h)<min(12,limit)**2 and not blocked(h,p):return true
  for u in nearby(p,minf(limit,max_sight)+3):
@@ -1476,8 +1514,8 @@ func spot():
  for a in targets_sites:
   a.seen=not a.has("invoice") and a.hp>0 and a.i!=0 and (a.progress<1 or a.i in [1,2,3,4,10]) and visible_at(a.p,1-a.side)
  for u in army:
-  var limit=700 if ocean else 100
-  if u.k=="SNP":limit=14 if clock<u.reveal else 7
+  var limit=700
+  if u.k=="SNP":limit=85 if clock<u.reveal else 12
   u.seen=visible_at(u.p,1-u.side,limit) or (u.air and posts.any(func(a):return a.i==10 and a.hp>0 and a.progress>=1 and a.side!=u.side and a.p.distance_to(u.p)<=Air.RANGE))
 
 # Flight is evaluated in world space. Only launch, landing and collision
@@ -1674,7 +1712,7 @@ func mortar(u,enemy,closest,dt):
    front=max(front,v.p.x*d)
  var y=lanes[u.lane]
  if annihilation:y*=clamp(1.0-max(0.0,front)/base_x,0.0,1.0)
- var x=max(14-base_x,front-(30 if u.k=="RKT" else 23 if u.k=="ART" else 15))
+ var x=max(14-base_x,front-u.stats.range*.36)
  if u.target!=null:
   x=min(x,d*u.target.x)
   y=u.target.y
@@ -1684,7 +1722,7 @@ func mortar(u,enemy,closest,dt):
   if crew_ready(u) and (u.k=="MTR" or u.still>1.8) and u.cd<=0:fire(u,enemy)
   return
  if closest<u.stats.minimum or u.incoming>0:
-  x=max(-208,u.p.x*d-6)
+  x=max(2-base_x,u.p.x*d-6)
   u.task="Displace"
  elif enemy!=null and u.p.x*d<=front-8:
   u.task="Reload" if u.cd>0 else "Bombard"
@@ -1829,7 +1867,7 @@ func medical_step(dt):
 const WORKS=["Mine","Heavy MG","Tower","Missile pod","Battery","Bunker","Field hospital","Trench","Sensor mast","Point defence","SAM battery"]
 const COST=[45,220,150,320,480,200,250,95,180,350,390]
 const MIN_REACH=[0,0,0,6,20,0,0,0,0,0,0]
-const REACH=[3,24,42,48,112,0,0,0,35,14,Air.RANGE]
+const REACH=[3,210,250,190,330,0,0,0,220,30,Air.RANGE]
 var fires=[]
 var posts=[]
 var targets_sites=[]
@@ -1980,10 +2018,10 @@ func fixed_step(dt):
    elif a.i==1:fire(a,v)
    elif a.i==3:
     if not v.tank:continue
-    launch(a,v.p,"AT",60)
+    launch(a,v.p+dispersion(a.p,v.p,REACH[3],3),"AT",60)
     a.cd=6
    elif a.i==4:
-    launch(a,v.p,"ART",65)
+    launch(a,v.p+dispersion(a.p,v.p,REACH[4],7),"ART",65)
     a.cd=16
    break
 
@@ -2042,7 +2080,7 @@ func approach(u,action,p,near_range,far_range):
 
 func ability(u,action,p):
  if u.k=="CRS" and action==63:
-  if u.retreat or not in_bounds(p) or not in_range(u,p):return "Sail within 950 m of the target"
+  if u.retreat or not in_bounds(p) or not in_range(u,p):return "Sail within 550 m of the target"
   u.salvo=p
   return "Broadside ordered"
  if u.forced_return:return "Retreating to HQ"

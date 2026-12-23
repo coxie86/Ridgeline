@@ -4,7 +4,7 @@ const TYPES=["LST","DDG","CRS"]
 const TITLES=["Transport","Destroyer","Cruiser"]
 static func setup(b):
  for i in 3:
-  b.cfg.units[TYPES[i]]={"troops":0,"armor":[.88,.68,.55][i],"speed":[24,32,21][i],"range":[0,380,950][i],"damage":[0,42,56][i],"reload":[0,2.1,6][i],"cost":[160,370,540][i],"seconds":[12,24,36][i],"pop":[18,36,55][i],"limit_per_1000":[8,5,4][i]}
+  b.cfg.units[TYPES[i]]={"troops":0,"armor":[.88,.68,.55][i],"speed":[24,32,21][i],"range":[0,380,550][i],"damage":[0,42,56][i],"reload":[0,2.1,6][i],"cost":[160,370,540][i],"seconds":[12,24,36][i],"pop":[18,36,55][i],"limit_per_1000":[8,5,4][i]}
  b.cfg.units.CRS.minimum=0
  for s in 2:
   b.supply.yards[s].append({"p":Vector2((s*2-1)*623,-28),"side":s,"index":6,"kind":6,"progress":1.0,"paid":true,"worker":-1})
@@ -226,7 +226,7 @@ static func update(b,u,dt):
  if u.k=="LST":
   transport(b,u)
   return
- if u.side and u.target==null:u.target=Vector2(0,0 if u.k=="CRS" else -48)
+ if u.side and u.target==null:u.target=Vector2(-230,0) if u.k=="CRS" else Vector2(0,-48)
  if u.cd>0:return
  if u.has("salvo"):
   var point=u.salvo
@@ -256,4 +256,4 @@ static func barrage(b,u,point):
  u.cd=u.stats.reload
  u.fired=b.clock
  var across=Vector2.from_angle(u.bearing).orthogonal()
- for j in 3:b.launch(u,point+across*((j-1)*4),"ART",u.stats.damage,j)
+ for j in 3:b.launch(u,point+across*((j-1)*4)+b.dispersion(u.p,point,u.stats.range,10,j),"ART",u.stats.damage,j)

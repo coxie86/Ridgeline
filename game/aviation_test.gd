@@ -69,6 +69,7 @@ func run():
  gunship.p=point+Vector2(36,0)
  b.spot()
  assert(gunship.seen)
+ b.posts=[sam]
  b.fixed_step(.1)
  assert(b.rounds.size()==1 and b.rounds.back().lock==gunship)
  b.clock+=1
@@ -88,6 +89,10 @@ func run():
  b.clock+=1
  b.resolve()
  assert(gunship.flares==0)
+ transport.seen=false
+ squad.seen=false
+ at.seen=false
+ sam.seen=false
  gunship.p=b.bases[1].p
  b.think(gunship,.1)
  assert(gunship.flares==0)
