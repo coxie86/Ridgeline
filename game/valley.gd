@@ -42,6 +42,7 @@ var production_tab=0
 var facility=-1
 var queue_page=0
 var construction=false
+var build_group=0
 
 func inspect_site(index):
  facility=index
@@ -645,7 +646,7 @@ func sync():
  damage.tick(self)
  for i in clinics.size():
   var h=sim.hospitals[i]
-  clinics[i].visible=not fog or not h.side or sim.visible_at(h.p)
+  clinics[i].visible=sim.clinic_active(h) and (not fog or not h.side or sim.visible_at(h.p))
  while fixed_models.size()<sim.posts.size():
   var a=sim.posts[fixed_models.size()]
   var n=at(a.p)
@@ -808,17 +809,22 @@ func command(i):
  if i==53:
   message(econ.recruit(0,"JET",lane,false,facility))
   return
+ if i in [-10,-11,-12]:
+  build_group=-i-10
+  placing=-1
+  expiry=0
+  return
  if i==90:
   construction=not construction
   return
  if i in [91,92]:
   queue_page=max(0,queue_page+(1 if i==92 else -1))
   return
- if i in [10,15,50,51,52,58,0,1,2,3]:
+ if i in [10,15,50,51,52,59,58,0,1,2,3]:
   facility=-1
   construction=false
   queue_page=0
- if i in [10,15,50,51,52,58]:
+ if i in [10,15,50,51,52,59,58]:
   stop_camera()
   dragging=false
   placing=-1

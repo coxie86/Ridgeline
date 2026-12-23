@@ -109,7 +109,7 @@ func run():
  for i in 130:
   field.medic(doctor,.05)
   field.medical_step(.05)
- check(runner.hp==90,"on-site recovery")
+ check(runner.hp>=80 and field.rescues[0]>0,"on-site recovery")
  var gun=field.spawn(0,2,"ART",3)
  gun.mark=gun.p+Vector2(22,0)
  gun.still=3

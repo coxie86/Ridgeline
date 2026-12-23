@@ -72,6 +72,7 @@ func tick(g):
    node.position.y=g.ground_level(key)+.035
    node.rotation.y=w.unit*2.4
    g.kit.injured(node,w.side)
+   node.set_meta("patient",w)
    patients[key]=node
   var n=patients[key]
   n.visible=not g.fog or not w.side or b.visible_at(key)
@@ -79,7 +80,16 @@ func tick(g):
   n.get_node("Torso").rotation.z=.08+.045*sin(now*3+w.unit) if not w.stable else .018+.012*sin(now*1.6+w.unit)
  for key in patients.keys():
   if not present.has(key):
-   patients[key].queue_free()
+   var body=patients[key]
+   if body.get_meta("patient").get("rescued",false) and body.visible:
+    var fade=body.create_tween().set_parallel()
+    for mesh in body.find_children("*","MultiMeshInstance3D",true,false):
+     var mat=mesh.multimesh.mesh.material.duplicate()
+     mesh.material_override=mat
+     mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+     fade.tween_property(mat,"albedo_color:a",0.0,1.2)
+    fade.chain().tween_callback(body.queue_free)
+   else:body.queue_free()
    patients.erase(key)
  for wreck in wrecks:
   var t=now-wreck.time

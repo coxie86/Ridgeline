@@ -1,4 +1,10 @@
-RIDGELINE 3D     /     0.57.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.58.0     /     ASHFALL CRATER
+
+Open Build from Strategy or a selected engineer. Base contains production and support buildings. Fortifications contains trenches, bunkers, towers, hospitals and sensors. Weapons contains mines, guns, launchers and interceptors.
+
+The battle HUD shows population used and the limit, including troops in training. Open Strategy > Stats for deployed and reserved population, force composition, control points, resource sites, income, unfunded plans and medical recoveries.
+
+Medics automatically escort nearby infantry, heal living soldiers within 7 m and move away from incoming fire. Completed rescues return 4 manpower to the team. The rescued soldier fades away. Friendly field hospitals add 0.5 HP per second to infantry squads within 14 m and halve treatment time. Overlapping hospitals grant this bonus once. Select a medic to see the hospital radius.
 
 Both armies assemble near HQ. Each base starts with a light defensive screen of one HMG, one missile pod and one anti-air post. These starter posts have reduced durability.
 
@@ -63,7 +69,7 @@ For slower GPUs, open Options, change Graphics to Performance and choose Apply a
 
 Both modes skip distant scenery in smaller sections, share infantry meshes, batch impact marks, and avoid repeating animation updates between simulation ticks. The strategy screen hides the 3D scene while the simulation continues.
 
-Build one powered Airfield within 42 m of HQ using Strategy > Production > Build or an engineer. Select the airfield or open Production > Air to order attack and transport helicopters. The airfield trains aircraft independently of ground vehicle depots. Automatic recruitment can order gunships. Transports remain manual.
+Build one powered Airfield within 42 m of HQ using Strategy > Build > Base or an engineer. Select the airfield or open Production > Air to order attack and transport helicopters. The airfield trains aircraft independently of ground vehicle depots. Automatic recruitment can order gunships. Transports remain manual.
 
 Gunships carry six missiles for vehicles and emplacements. Their separate 18 m machine gun targets infantry and light vehicles.
 
@@ -185,7 +191,7 @@ Air operations
 
 * Build a power plant and airfield. Recruit a Gunship (AH) for automatic ground attacks or a Transport (TH) to move one infantry squad. Gunships join automated recruitment. Transports are ordered manually.
 * Select a hovering TH within 8 map units of friendly infantry in the open. Choose Load nearest squad, right-click a destination, then Unload over clear ground after the helicopter stops. The squad keeps its health and population cost. Losing the transport also costs the squad aboard.
-* Build a SAM battery from the engineer Build menu or Strategy > Defences. Its radar detects aircraft within 46 map units. It engages aircraft only. AT squads now fire heat-seeking missiles at both ground vehicles and aircraft.
+* Build a SAM battery from the engineer Build menu or Strategy > Build > Weapons. Its radar detects aircraft within 46 map units. It engages aircraft only. AT squads now fire heat-seeking missiles at both ground vehicles and aircraft.
 * Each helicopter starts with two automatic flare bursts. Each burst diverts one missile. The six-second cooldown leaves a window for a second shot. Press R to return to the airfield for repairs and fresh flares.
 
 Heavy tanks are roughly 57% larger in linear scale than light tanks. Look for eight wheels and a rear ramp on the IFV, and a truck cab and long tracked bed on mobile artillery.
@@ -254,8 +260,7 @@ the current speed and pause state. Space pauses or resumes and Tab cycles
 speed. B returns to battle. Click a site to cycle its
 priority or right-click to order your selection there. Click empty ground
 to return to the battlefield at that location. Absolute priority draws
-automatic orders from all lanes. Select a structure from Production or
-Defences, then left-click a clear position. Right-click cancels placement.
+automatic orders from all lanes. Select a structure from Build, then left-click a clear position. Right-click cancels placement.
 
 MED stabilises casualties. IFV escorts infantry. ART provides indirect fire.
 Medics need three seconds before the 40-second bleed-out timer expires.
@@ -263,8 +268,8 @@ Select a friendly medic to see allied bleed-out timers. Small, normal and
 large armies start with one, three and four medic squads per side.
 After stabilisation, the medic treats the soldier on site for three seconds.
 A friendly field hospital within 14 units halves this treatment time.
-Another medic can finish interrupted treatment. The recovered soldier
-rejoins their original squad if it survives.
+Another medic can finish interrupted treatment. Each rescue returns
+4 manpower to the team.
 
 REINFORCEMENTS
 Press B and choose Reinforcements. Choose Auto, North, Centre or South.
@@ -479,7 +484,7 @@ RKT   Rocket truck (50 population). Four rockets per salvo.
       Range 22–96, reload 18 seconds. Select Bombard ground to mark a
       target or F for automatic fire support. Keep these trucks screened.
 
-Pick a site under Defences. Engineers on Auto will build it.
+Pick a site under Build. Engineers on Auto will build it.
 TRN   Trench. Right-click with one infantry squad to occupy.
       Units can also seek this cover during combat. Either side can use it.
 RAD   Sensor mast. Spots out to 35 with clear sight lines.

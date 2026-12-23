@@ -45,6 +45,18 @@ var lanes=[-88.0,0.0,88.0]
 var ash
 var wounded=[]
 var hospitals=[]
+var rescues=[0,0]
+const RECOVERY_MP=4
+const CLINIC_RADIUS=14.0
+
+func clinic_active(h):
+ return not h.has("post") or h.post.hp>0
+
+func near_clinic(side,pos):
+ for h in hospitals:
+  if h.side==side and clinic_active(h) and h.p.distance_squared_to(pos)<=CLINIC_RADIUS*CLINIC_RADIUS:return true
+ return false
+
 var reorg=0.0
 var annihilation=false
 var extent=Vector2(228,256)
@@ -664,6 +676,7 @@ func fire(u,t,secondary=false):
  hit_unit(t,dmg,u.get("record"))
  var burst_weight=.25 if u.get("minigun",false) else 1.0
  t.morale-=dmg*(0.45 if t.tank else (1.65 if t.k=="ENG" else 1.12))+(1.1*burst_weight if gun=="MG" and not t.tank else 0)
+ if t.k=="MED":t.threat=u.p
  t.incoming=2.2
  if not t.tank:
   t.sup=min(100,t.sup+(9*burst_weight if gun=="MG" else 4)*(0.48 if t.covered else 1.0))
@@ -840,6 +853,16 @@ func think_unit(u,dt):
   ability(u,job.action,job.p)
   return
  if u.dig>=0 and u.sup<75:u.dig=min(4.0,u.dig+dt)
+ if u.k=="MED" and not inside(u) and (u.incoming>0 or u.sup>=35):
+  for w in wounded:
+   if w.helper==u.id:w.helper=0
+  u.task="Evade fire"
+  var home=bases[s].p
+  var away=u.get("threat",u.p).direction_to(u.p)
+  var escape=(away+u.p.direction_to(home)*.5).normalized()
+  var fallback=(u.p+escape*9).clamp(-extent,extent)
+  move(u,fallback if passable(fallback) else home,dt)
+  return
  if not in_tower(u) and seek_shelter(u,dt):return
  if u.k=="MED" and in_tower(u):return
  if u.k=="MED" and not u.hold:
@@ -1039,7 +1062,7 @@ func think_unit(u,dt):
      near=u.p.distance_to(g)
   if held and u.k=="ENG":
    var post=p.p+Vector2(-7*d,-3)
-   if supply.auto_build[s] and not supply.saving(s) and supply.afford(s,supply.split(250)) and not hospitals.any(func(a):return a.side==s) and not posts.any(func(a):return a.side==s and a.i==6 and a.hp>0):
+   if supply.auto_build[s] and not supply.saving(s) and supply.afford(s,supply.split(250)) and not hospitals.any(func(a):return a.side==s and clinic_active(a)) and not posts.any(func(a):return a.side==s and a.i==6 and a.hp>0):
     var clinic=p.p+Vector2(-13*d,0)
     if passable(clinic):
      g=clinic
@@ -1688,24 +1711,51 @@ func medic(u,dt):
    if best.progress+.00001>=(2 if supply.unlocked[u.side].has(2) else 3):best.stable=true
    return
   u.task="Treat"
-  var clinic=hospitals.any(func(h):return h.side==u.side and h.p.distance_to(pos)<=14)
+  var clinic=near_clinic(u.side,pos)
   best.care=minf(1,best.get("care",0.0)+dt*(2 if clinic else 1)/3.0)
   if best.care<.99999:return
   wounded.erase(best)
   u.rescue=null
-  for a in army:
-   if a.id==best.unit and a.hp>0:
-    a.hp=max(a.hp,min(aid_limit(a),a.hp+100.0/a.stats.troops))
-    a.morale=min(a.max_morale,a.morale+4)
-    break
-  u.task="Treated"
+  best.rescued=true
+  rescues[u.side]+=1
+  supply.stock[u.side].x+=RECOVERY_MP
+  u.task="Evacuated"
   return
- u.task="Stand by"
- var d=1-2*u.side
- var front=46-base_x
+ if u.target!=null:
+  u.task="Move"
+  move(u,u.target,dt)
+  return
+ var escort=null
+ var rank=INF
  for v in army:
-  if v.side==u.side and v.lane==u.lane and v.k in ["RIF","HVI","MG"] and not v.retreat:front=max(front,v.p.x*d)
- move(u,u.target if u.target!=null else Vector2((front-10)*d,lanes[u.lane]),dt)
+  if v.side!=u.side or v.tank or v.k=="MED" or v.hp<=0 or v.retreat:continue
+  var value=u.p.distance_to(v.p)+(0 if v.lane==u.lane else 24)
+  if v.id==u.get("escort",-1):value-=6
+  if v.hp<100:value-=10
+  if value<rank:
+   rank=value
+   escort=v
+ u.task="Stand by"
+ if escort==null:return
+ u.escort=escort.id
+ u.task="Escort "+escort.k
+ var rear=escort.p.move_toward(bases[u.side].p,4)
+ if u.p.distance_to(rear)>1.25:move(u,rear if passable(rear) else escort.p,dt)
+
+# Do not replace dead soldiers or heal through a pending casualty.
+func passive_care(dt):
+ var treated={}
+ for m in army:
+  if m.k!="MED" or m.retreat or m.incoming>0 or m.sup>=35 or m.hp<=0 or m.task in ["Treat","Stabilise"]:continue
+  for v in nearby(m.p,7):
+   if v!=m and v.side==m.side and not v.tank and v.hp<100 and m.p.distance_squared_to(v.p)<=49:treated[v.id]=true
+ for v in army:
+  if v.tank or v.hp<=0 or v.hp>=100:continue
+  var rate=1.0 if treated.has(v.id) else 0.0
+  if near_clinic(v.side,v.p):rate+=.5
+  if rate<=0:continue
+  var limit=minf(aid_limit(v),100.0-100.0*v.casualties/v.stats.troops)
+  v.hp=maxf(v.hp,minf(limit,v.hp+rate*dt))
 
 func medical_step(dt):
  for u in army:
@@ -1724,6 +1774,7 @@ func medical_step(dt):
     continue
    wounded.append({"source":source,"body":death_pos,"side":u.side,"p":u.p,"unit":u.id,"left":40.0,"stable":false,"progress":0.0,"helper":0})
   u.casualties=fallen
+ passive_care(dt)
  update_positions(dt)
  for w in wounded.duplicate():
   if not w.stable:
@@ -1828,7 +1879,7 @@ func work_post(u,dt):
      walls.back().hp=175
     walls.back().hp*=a.hp/135.0
    if a.progress>=1 and a.i==6:
-    hospitals.append({"p":a.p,"side":a.side})
+    hospitals.append({"p":a.p,"side":a.side,"post":a})
     hospital.emit(a.p)
   return true
  return false

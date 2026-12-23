@@ -16,7 +16,13 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.57.0
+## Field guide for v0.58.0
+
+Open Build from Strategy or a selected engineer. Base contains production and support buildings. Fortifications contains trenches, bunkers, towers, hospitals and sensors. Weapons contains mines, guns, launchers and interceptors.
+
+The battle HUD shows population used and the limit, including troops in training. Open Strategy > Stats for deployed and reserved population, force composition, control points, resource sites, income, unfunded plans and medical recoveries.
+
+Medics automatically escort nearby infantry, heal living soldiers within 7 m and move away from incoming fire. Completed rescues return 4 manpower to the team. The rescued soldier fades away. Friendly field hospitals add 0.5 HP per second to infantry squads within 14 m and halve treatment time. Overlapping hospitals grant this bonus once. Select a medic to see the hospital radius.
 
 Both armies assemble near HQ. Each base starts with a light defensive screen of one HMG, one missile pod and one anti-air post. These starter posts have reduced durability.
 
@@ -81,7 +87,7 @@ For slower GPUs, open Options, change Graphics to Performance and choose Apply a
 
 Both modes skip distant scenery in smaller sections, share infantry meshes, batch impact marks, and avoid repeating animation updates between simulation ticks. The strategy screen hides the 3D scene while the simulation continues.
 
-Build one powered Airfield within 42 m of HQ using Strategy > Production > Build or an engineer. Select the airfield or open Production > Air to order attack and transport helicopters. The airfield trains aircraft independently of ground vehicle depots. Automatic recruitment can order gunships. Transports remain manual.
+Build one powered Airfield within 42 m of HQ using Strategy > Build > Base or an engineer. Select the airfield or open Production > Air to order attack and transport helicopters. The airfield trains aircraft independently of ground vehicle depots. Automatic recruitment can order gunships. Transports remain manual.
 
 Gunships carry six missiles for vehicles and emplacements. Their separate 18 m machine gun targets infantry and light vehicles.
 
@@ -212,7 +218,7 @@ Use Face sector for overwatch or F for automatic orders. After the standard MG s
 
 * Build a power plant and airfield. Recruit a Gunship (AH) for automatic ground attacks or a Transport (TH) to move one infantry squad. Gunships join automated recruitment. Transports are ordered manually.
 * Select a hovering TH within 8 map units of friendly infantry in the open. Choose Load nearest squad, right-click a destination, then Unload over clear ground after the helicopter stops. The squad keeps its health and population cost. Losing the transport also costs the squad aboard.
-* Build a SAM battery from the engineer Build menu or Strategy > Defences. Its radar detects aircraft within 46 map units. It engages aircraft only. AT squads now fire heat-seeking missiles at both ground vehicles and aircraft.
+* Build a SAM battery from the engineer Build menu or Strategy > Build > Weapons. Its radar detects aircraft within 46 map units. It engages aircraft only. AT squads now fire heat-seeking missiles at both ground vehicles and aircraft.
 * Each helicopter starts with two automatic flare bursts. Each burst diverts one missile. The six-second cooldown leaves a window for a second shot. Press R to return to the airfield for repairs and fresh flares.
 
 [Vehicle comparison](screenshots/Vehicles-0.29.png) · [Battlefield view](screenshots/Formation-0.29.png)

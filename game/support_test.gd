@@ -105,6 +105,11 @@ func run():
  g.hud.queue_redraw()
  await process_frame
  await process_frame
+ assert(g.hud.buttons.has(-11) and g.hud.buttons.has(41) and not g.hud.buttons.has(77))
+ g.command(-11)
+ g.hud.queue_redraw()
+ await process_frame
+ await process_frame
  assert(g.hud.buttons.has(77))
  g.command(77)
  assert(g.action==90)

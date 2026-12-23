@@ -46,11 +46,12 @@ func run():
  assert(guard.hp>96)
  b.hospitals.append({"side":0,"p":Vector2(-88,0)})
  var start=backup.p
+ var mp=b.supply.stock[0].x
  for i in 31:
   if not b.wounded.has(w):break
   b.think(backup,.05)
   b.medical_step(.05)
- assert(backup.p==start and unit.hp==90 and not b.wounded.has(w))
+ assert(backup.p==start and unit.hp==80 and not b.wounded.has(w) and b.supply.stock[0].x==mp+b.RECOVERY_MP)
  print("PASS medic timer, interrupted treatment, clinic speed and garrison healing")
  for kind in [5,7]:
   var origin=Vector2(-50,kind*6)

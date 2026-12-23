@@ -201,7 +201,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.57.0",12,GREY)
+ text(Vector2(24,51),("RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.58.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -211,8 +211,12 @@ func _draw():
  text(Vector2(680,27),"%02d : %02d"%[int(b.clock/60),int(b.clock)%60],18,WHITE,true)
  text(Vector2(680,49),"ANNIHILATION   /   DESTROY HQ" if b.annihilation else "%d VP  /  DESTROY HQ"%int(b.cfg.victory_points),12,GREY,true)
  button(-1,1233,17,107,"Menu")
- if game.rate!=1:text(Vector2(1172,40),"%d×"%game.rate,15,GOLD)
- if Pref.values[4]:text(Vector2(986,40),"%d FPS"%Engine.get_frames_per_second(),14,GOLD)
+ var used=b.supply.pop(0)
+ var cap=b.cfg.population
+ text(Vector2(1111,28),"POP  %d / %d"%[used,cap],14,GOLD if used>=cap else WHITE,true)
+ bar(Vector2(1053,42),116,float(used)/cap,TEAM[0],5)
+ if game.rate!=1:text(Vector2(1190,40),"%d×"%game.rate,15,GOLD)
+ if Pref.values[4]:text(Vector2(1005,40),"%d FPS"%Engine.get_frames_per_second(),11,GOLD)
  section(strip(true))
  draw_rect(Rect2(0,706,1360,94),BG)
  if game.selected.size()!=1:text(Vector2(21,732),"BLUE COMMAND",13,TEAM[0])
@@ -325,22 +329,14 @@ func _draw():
   var tint=GOLD if b.site_error(point,game.placing)=="" else TEAM[1]
   ring(point,7 if game.placing==16 else 3,tint)
   if game.placing==16:ring(b.bases[0].p,42,GOLD)
+  if game.placing==6:ring(point,b.CLINIC_RADIUS,TEAM[0])
   if game.placing==15:ring(point,b.Air.RANGE,GOLD)
   if game.placing<10:
    if b.REACH[game.placing]:ring(point,b.REACH[game.placing],GOLD)
    if b.MIN_REACH[game.placing]:ring(point,b.MIN_REACH[game.placing],TEAM[1])
  if game.construction:
   section(panel_transform())
-  draw_rect(Rect2(980,76,368,622),BG)
-  text(Vector2(998,106),"ENGINEER   /   MP • MAT • EN",16,GOLD)
-  for i in 17:
-   if i==12:continue
-   var kind=5 if i==16 else i-10
-   var title=b.WORKS[10 if i==15 else i] if i<10 or i==15 else b.supply.POSTS[kind]
-   var cost=b.COST[10 if i==15 else i] if i<10 or i==15 else b.supply.price(kind)
-   var price=b.supply.label(b.supply.split(cost))
-   if i in [10,14,16] and b.supply.yards[0][kind].paid:price="Ordered"
-   button(45 if i==16 else 35 if i==15 else i+70 if i<10 else i+30,997,117+(i-1 if i>12 else i)*36,334,title+"    "+price)
+  build_panel(b)
  elif game.facility>=0:
   ring(b.supply.yards[0][game.facility].p,4,GOLD)
   section(panel_transform())
@@ -445,7 +441,7 @@ func panel(e):
  var rates=e.income(0)
  text(Vector2(1000,135),"MP / MAT / EN   + %.1f / %.1f / %.1f per sec"%[rates.x,rates.y,rates.z],14,GREY)
  for i in 5:
-  button(95 if i==4 else 80+i,991+i*70,151,68,["Build","Infantry","Vehicles","Armory","Air"][i],game.production_tab==i)
+  button(95 if i==4 else 80+i,991+i*70,151,68,["Base","Infantry","Vehicles","Armory","Air"][i],game.production_tab==i)
  var tab=game.production_tab
  if tab==0:
   button(11,995,201,162,"Auto build "+("ON" if e.auto_build[0] else "OFF"),e.auto_build[0])
@@ -569,7 +565,8 @@ func tactical(b):
    elif game.selected.size()==1 and game.selected[0].k in ["MG","ENG","AT","SNP","RIF","HVI"]:
     text(pos,"⌂",17,GOLD,true)
  for h in b.hospitals:
-  if game.fog and h.side and not b.visible_at(h.p):continue
+  if not b.clinic_active(h) or (game.fog and h.side and not b.visible_at(h.p)):continue
+  if not h.side and game.selected.any(func(u):return u.k=="MED"):ring(h.p,b.CLINIC_RADIUS,TEAM[0])
   text(game.screen(h.p,3),"+ HOSPITAL",12,TEAM[h.side],true)
  for u in game.selected:
   if u.mark!=null:
@@ -801,12 +798,8 @@ func strategic(b):
  button(7,351,16,51,"%d×"%game.rate)
  text(Vector2(417,24),"MP / MAT / EN",12,GREY)
  text(Vector2(417,43),e.label(e.stock[0]),12,GOLD)
- button(15,551,16,124,"P   Platoons",game.strategy==15)
- button(10,681,16,126,"Production",game.strategy==10)
- button(50,813,16,112,"Defences",game.strategy==50)
- button(51,931,16,155,"Reinforcements",game.strategy==51)
- button(52,1092,16,100,"Strikes",game.strategy==52)
- button(58,1198,16,132,"B   Battle")
+ for tab in [[15,550,104,"P  Platoons"],[10,660,113,"Production"],[50,779,83,"Build"],[51,868,149,"Reinforcements"],[52,1023,86,"Strikes"],[59,1115,77,"Stats"],[58,1198,132,"B  Battle"]]:
+  button(tab[0],tab[1],16,tab[2],tab[3],game.strategy==tab[0])
  draw_rect(MAP,Color("604a3e" if b.ash else "304a3e"))
  if b.ash:
   b.ash.chart(self,MAP.get_center(),MAP_SCALE)
@@ -858,7 +851,7 @@ func strategic(b):
   var priority=b.priorities.get(a.p,1)
   if priority!=1:text(p+Vector2(0,-20),PRIORITY[priority],13,GOLD,true)
  for a in e.yards[0]+b.posts+b.hospitals:
-  if a.side or not a.get("paid",true) or a.get("hp",1)<=0:continue
+  if not b.clinic_active(a) or a.side or not a.get("paid",true) or a.get("hp",1)<=0:continue
   var p=map_xy(a.p)
   if a.has("i") and not a.has("index"):
    var hover=game.mouse.distance_to(p)<16
@@ -894,14 +887,8 @@ func strategic(b):
  elif game.strategy==15:roster_panel(b)
  elif game.strategy==51:reserve_panel(b)
  elif game.strategy==52:strike_panel(b)
- else:
-  draw_rect(Rect2(980,76,368,622),BG)
-  text(Vector2(1000,111),"FIELD CONSTRUCTION",19)
-  text(Vector2(1000,143),"Costs in manpower / materiel / energy",15,GREY)
-  for i in b.WORKS.size():
-   button(35 if i==10 else 70+i,1000,163+i*40,328,b.WORKS[i]+"     •     "+e.label(e.split(b.COST[i])),game.placing==(15 if i==10 else i))
-  text(Vector2(1000,627),"Engineers on Auto handle construction.",15,GREY)
-  text(Vector2(1000,655),"Right click cancels placement.",15,GOLD)
+ elif game.strategy==59:stats_panel(b)
+ else:build_panel(b)
  section(strip(true))
  draw_rect(Rect2(0,706,1360,94),BG)
  text(Vector2(28,743),"%d selected"%game.selected.size(),17,TEAM[0])
@@ -1227,3 +1214,69 @@ func strike_effects(b):
    var tip=game.screen(hit.p-m.dir*remaining*30,10*(2*t-t*t))
    draw_circle(tip,4,BG)
    draw_circle(tip,2,GOLD)
+
+const BUILD_GROUPS=[[10,11,13,14,16],[7,5,2,6,8],[0,1,3,4,9,15]]
+
+func build_panel(b):
+ var group=game.build_group
+ var e=b.supply
+ draw_rect(Rect2(980,76,368,526),BG)
+ text(Vector2(998,111),"CONSTRUCTION",19,WHITE)
+ for j in 3:
+  button(-10-j,997+j*113,132,109,["Base","Fortifications","Weapons"][j],group==j)
+ text(Vector2(998,201),"STRUCTURE",12,GREY)
+ text(Vector2(1188,201),"MP  /  MAT  /  EN",12,GREY)
+ var row=0
+ for i in BUILD_GROUPS[group]:
+  var kind=5 if i==16 else i-10
+  var work=10 if i==15 else i
+  var title=e.POSTS[kind] if group==0 else b.WORKS[work]
+  var cost=e.price(kind) if group==0 else b.COST[work]
+  var price=e.label(e.split(cost))
+  if i in [10,14,16] and e.yards[0][kind].paid:
+   price="Built" if e.yards[0][kind].progress>=1 else "Ordered"
+  var id=45 if i==16 else 35 if i==15 else i+70 if i<10 else i+30
+  var y=217+row*45
+  var active=game.placing==i and game.strategy!=0
+  button(id,997,y,334,"",active)
+  var ink=BG if active else WHITE
+  text(Vector2(1009,y+23),title,14,ink)
+  text(Vector2(1240,y+23),price,14,ink if active else GOLD,true)
+  row+=1
+ text(Vector2(998,517),["Airfields require a site within 42 m of HQ.","Hospitals boost healing within 14 m.","Check the range ring before placing."][group],14,WHITE)
+ text(Vector2(998,550),"Unfunded plans wait for supplies.",14,GREY)
+ text(Vector2(998,577),"Right click to cancel placement.",14,GREY)
+
+func stats_panel(b):
+ var e=b.supply
+ var queued=0
+ for q in e.queues[0]:queued+=b.cfg.units[q.k].pop
+ var totals=[0,0,0]
+ for u in b.army:
+  if u.side:continue
+  totals[2 if u.air else 1 if u.tank else 0]+=1
+  if u.get("cargo")!=null:totals[0]+=1
+ var used=e.pop(0)
+ draw_rect(Rect2(980,76,368,622),BG)
+ text(Vector2(1000,114),"BLUE FORCE",19)
+ text(Vector2(1246,114),"%d / %d"%[used,b.cfg.population],17,GOLD,true)
+ bar(Vector2(1000,133),326,float(used)/b.cfg.population,TEAM[0],6)
+ var rows=[
+  ["Deployed population",used-queued],["Reserved in queues",queued],["Available population",b.cfg.population-used],
+  ["Infantry squads",totals[0]],["Ground vehicles",totals[1]],["Aircraft",totals[2]],
+  ["Awaiting rescue",b.wounded.filter(func(w):return not w.side).size()],["Soldiers rescued",b.rescues[0]],["Manpower recovered",b.rescues[0]*b.RECOVERY_MP],
+  ["Control points held",b.points.filter(func(o):return o.owner==0).size()],["Resource sites held",e.depots.filter(func(o):return o.owner==0).size()],["Unfunded plans",e.plans[0].size()]]
+ for j in rows.size():
+  var y=173+j*30+floori(j/3.0)*14
+  if j%3==0 and j>0:draw_line(Vector2(1000,y-26),Vector2(1326,y-26),PANEL,2)
+  text(Vector2(1000,y),rows[j][0],15,GREY)
+  text(Vector2(1287,y),str(rows[j][1]),16,WHITE,true)
+ text(Vector2(1000,589),"RESOURCES",13,GOLD)
+ text(Vector2(1150,589),"STOCK",13,GREY)
+ text(Vector2(1240,589),"INCOME / S",13,GREY)
+ var income=e.income(0)
+ for j in 3:
+  var y=618+j*30
+  text(Vector2(1000,y),["Manpower","Materiel","Energy"][j],15)
+  text(Vector2(1170,y),str(int(e.stock[0][j])),15,WHITE,true)
+  text(Vector2(1287,y),"+%.1f"%income[j],15,GOLD,true)
