@@ -197,6 +197,25 @@ func equip(u,key):
 func damage_scale(u):
  return .85 if unlocked[u.side].has(4 if u.tank else 0) else 1.0
 
+# Reservations share one purchase list. They occupy the footprint but have
+# no builder, hit box or production until the whole invoice clears.
+var plans=[[],[]]
+func purchase(site,cost):
+ site.erase("invoice")
+ var side=site.side
+ if afford(side,cost):
+  stock[side]-=cost
+  return
+ site.invoice=cost
+ plans[side].append(site)
+
+func fund_plans(side):
+ for site in plans[side].duplicate():
+  if not afford(side,site.invoice):continue
+  stock[side]-=site.invoice
+  site.erase("invoice")
+  plans[side].erase(site)
+
 func build(s,i):
  var b=yards[s][i]
  if b.paid:return "Already commissioned"
@@ -204,8 +223,7 @@ func build(s,i):
  if i==2 and not yards[s][1].paid:return "Order Barracks first"
  var price=price(b.kind)
  var cost=split(price)
- if not afford(s,cost):return shortage(s,cost)
- stock[s]-=cost
+ purchase(b,cost)
  b.merge({"id":-100000-2*i-s,"i":11,"k":"Construction","tank":false,"seen":false,"hp":180.0},true)
  b.paid=true
  return POSTS[b.kind]+" ordered"
@@ -215,7 +233,7 @@ func available(u,s):
 
 func assign(s):
  for b in yards[s]:
-  if not b.paid or b.progress>=1:continue
+  if not b.paid or b.has("invoice") or b.progress>=1:continue
   var chosen=null
   for u in army:
    if not available(u,s):continue
@@ -229,7 +247,7 @@ func assign(s):
 func work(u,dt):
  if not available(u,u.side):return null
  for b in yards[u.side]:
-  if b.worker!=u.id:continue
+  if b.has("invoice") or b.worker!=u.id:continue
   if u.p.distance_to(b.p)<1.4:
    b.progress=min(1.0,b.progress+dt/cfg.build_seconds)
    if b.progress>=1:b.worker=-1
@@ -278,10 +296,8 @@ func recruit(s,k,lane=-1,automatic=false,site=-1):
  if wait_for(tier):return STAGES[tier]+" tier in %ds"%wait_for(tier)
  var spec=cfg.units[k]
  var cost=unit_cost(k)
- if not afford(s,cost):return shortage(s,cost)
  if pop(s)+spec.pop>cfg.population:return "Population limit"
  if lane<0:lane=lane_for(s,k)
- stock[s]-=cost
  if site<0:
   site=kind
   var best=INF
@@ -293,7 +309,7 @@ func recruit(s,k,lane=-1,automatic=false,site=-1):
    if wait<best:
     site=yard.index
     best=wait
- var q={"site":site,"k":k,"lane":lane,"left":spec.seconds,"auto":automatic}
+ var q={"spent":Vector3.ZERO,"cost":cost,"stalled":false,"site":site,"k":k,"lane":lane,"left":spec.seconds,"auto":automatic}
  var pos=queues[s].size()
  if not automatic:
   var active=assignments(s)
@@ -309,7 +325,7 @@ func cancel(s,site=-1):
  while index>=0 and site>=0 and queues[s][index].site!=site:index-=1
  if index<0:return "Queue empty"
  var q=queues[s].pop_at(index)
- stock[s]+=unit_cost(q.k)
+ stock[s]+=q.spent
  if q.auto:auto_train[s]=false
  return q.k+" refunded"
 
@@ -400,19 +416,44 @@ func plan(s):
   pending+=1
   turn[s]+=1
 
+# Scale this tick's work to the scarcest material. Use cumulative targets
+# to avoid rounding drift and share a shortage across parallel factories.
+func pay_training(s,active,dt):
+ var demand=Vector3.ZERO
+ for i in active.size():
+  if active[i]<0:continue
+  var q=queues[s][i]
+  q.advance=minf(dt,q.left)
+  q.due=(q.cost-q.spent)*(q.advance/q.left)
+  demand+=q.due
+ var ratios=Vector3.ONE
+ for j in 3:
+  if demand[j]>0:ratios[j]=minf(1,stock[s][j]/demand[j])
+ for i in active.size():
+  if active[i]<0:continue
+  var q=queues[s][i]
+  var fraction=1.0
+  for j in 3:
+   if q.due[j]>0:fraction=minf(fraction,ratios[j])
+  q.stalled=fraction<.99999
+  var debit=q.due*fraction
+  q.spent+=debit
+  stock[s]=(stock[s]-debit).max(Vector3.ZERO)
+  q.left=maxf(0,q.left-q.advance*fraction)
+
 func update(battle,dt):
  elapsed+=dt
  review-=dt
  for s in 2:
   stock[s]+=income(s)*dt
-  if review<=0:plan(s)
+  fund_plans(s)
   var queue=queues[s]
   var active=assignments(s)
+  pay_training(s,active,dt)
   for i in range(queue.size()-1,-1,-1):
    if active[i]<0:continue
    var q=queue[i]
-   q.left-=dt
-   if q.left>0:continue
+   if q.left>.000001:continue
    queue.remove_at(i)
    var slot={"RIF":produced[s]%2,"MG":2,"ENG":3,"LT":4,"HT":4,"SNP":1,"MTR":2,"AT":3,"ART":2,"HVI":0,"RKT":2,"MED":3,"IFV":4,"AH":4,"TH":4,"JET":4}[q.k]
    var u=battle.spawn(s,q.lane,q.k,slot)
@@ -427,4 +468,5 @@ func update(battle,dt):
     if u.k=="TH":u.target=u.p+Vector2(11*(1-2*s),0)
    else:u.p=battle.exit_position(u,yards[s][active[i]].p+Vector2((1-2*s)*(4 if vehicle(q.k) else 2),0))
    produced[s]+=1
+  if review<=0:plan(s)
  if review<=0:review=1

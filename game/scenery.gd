@@ -1,11 +1,19 @@
 extends "res://models.gd"
 
-func casualty(side,wounded):
+func casualty(side,wounded,severe=false):
  var suit="68745d" if not side else "866c53"
  for d in [-1,1]:
   var knee=Vector3(-.62,.16+(.14 if wounded and d==1 else 0),d*(.15 if wounded else .23))
   var foot=Vector3(-1.04,.114,d*(.18 if wounded else .32))
-  shaft(Vector3(-.19,.18,.12*d),knee,.216,suit)
+  var hip=Vector3(-.19,.18,.12*d)
+  if severe and d==1:
+   var shift=Vector3(-.46,0,.54)
+   part(hip,Vector3(.27,.21,.26),"82291e",3)
+   hip+=shift
+   knee+=shift
+   foot+=shift
+   part(hip,Vector3(.23,.18,.25),"641e19",3)
+  shaft(hip,knee,.216,suit)
   shaft(knee,foot,.187,suit)
   part(knee,Vector3(.25,.225,.21),"555441",3)
   box(foot.x,.162,foot.z,.19,.286,.157,"352e26",d*.15)
@@ -30,9 +38,15 @@ func casualty_chest(side,wounded):
   part(hand,Vector3(.176,.127,.122),"3e382b",3)
  if not wounded:part(Vector3(.16,.434,.066),Vector3(.21,.035,.162),"702b21",3)
 
-func fallen(node,side):
+func fallen(node,side,severe=false):
  bloodstain()
- casualty(side,false)
+ if severe:
+  for i in 15:
+   var p=Vector3(cos(i*2.4),0,sin(i*2.4))*sqrt(i+1)*.45
+   var radius=.075+(i%4)*.066
+   part(p+Vector3.UP*.014,Vector3(radius,.019,radius*.66),"621b1a",2)
+  part(Vector3(-.6,.014,.4),Vector3(1.6,.026,.9),"531a16",2)
+ casualty(side,false,severe)
  casualty_chest(side,false)
  box(-.35,.09,.71,.93,.12,.09,"272628",.21)
  flush(node)
@@ -699,3 +713,28 @@ func base_site(root,kind,side):
     for x in [-1,1]:box(x*1.29,1.4,z*4,.1,2.8,.1,"656c65")
     for i in 3:box(0,.15+i*.12,z*(4.08-i*.3),2.42,.15,.33,"a3a493")
  flush(root)
+
+# The entrance stays open between two low revetments. Pieces are batched
+# together and created only while the position is occupied.
+func garrison(node,side,height,wide):
+ var paint=TEAM[side]
+ var span=3 if wide else 2
+ for sign_x in [-1,1]:
+  for row in 3:
+   for i in span:
+    var x=sign_x*(1+i*.66+row%2*.18)
+    part(Vector3(x,.155+.237*row,.83),Vector3(.84,.33,.55),"b59e75" if (i+row)%2 else "96855f",3)
+  box(sign_x*1.16,.9,.83,.68,.19,.42,paint)
+  if wide:
+   for i in 3:box(sign_x*(2.25+i*.89),.48,1.52,.077,.96,.077,"4b4a42")
+   for j in 16:
+    var start=sign_x*(2.25+j*.11)
+    var end=start+sign_x*.11
+    for y in [.37,.75]:
+     shaft(Vector3(start,y,1.52),Vector3(end,y,1.52),.035,INK)
+     if j%2==0:shaft(Vector3(start-.07,y-.095,1.52),Vector3(start+.07,y+.095,1.52),.026,INK)
+ box(-1.8,height*.5,0,.092,height,.092,"494847")
+ box(-.67,height-.63,0,2.28,1.17,.09,paint)
+ box(-.91,height-.63,0,.21,.74,.13,"f7f2dd")
+ box(-.43,height-.63,0,.21,.74,.13,"f7f2dd")
+ flush(node)

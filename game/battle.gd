@@ -15,8 +15,8 @@ func trim_remains():
   remains.pop_front()
   retired+=1
 
-func casualty(p,side,angle,kind=""):
- remains.append({"serial":retired+remains.size(),"time":clock,"p":p,"side":side,"angle":angle,"kind":kind})
+func casualty(p,side,angle,kind="",severe=false):
+ remains.append({"severe":severe,"serial":retired+remains.size(),"time":clock,"p":p,"side":side,"angle":angle,"kind":kind})
  trim_remains()
 
 
@@ -152,6 +152,37 @@ func _init(crater=false,size=2,quick=false,hq_only=false,urban=false):
   if a.k=="ENG":
    var pad=supply.yards[a.side][a.lane]
    a.p=pad.p+Vector2(1-2*a.side,0)
+ spot()
+
+# Assemble each side in a mirrored formation, with clear access to the pads.
+func opening():
+ for side in 2:
+  var d=1-2*side
+  var h=bases[side].p
+  var slot=0
+  for u in army:
+   if u.side!=side:continue
+   for attempt in 160:
+    var p=h+Vector2(d*(9+floori(slot/7.0)*3.6),[0,-1,1,-2,2,-3,3][slot%7]*3.8)
+    slot+=1
+    if not in_bounds(p,2) or not passable(p):continue
+    if supply.yards[side].any(func(y):return y.p.distance_to(p)<4):continue
+    u.p=p
+    u.goal=p
+    break
+  for type in [1,3,10]:
+   var offset={1:Vector2(16,15),3:Vector2(16,-15),10:Vector2(5,16)}[type]
+   for j in 60:
+    var pos=h+Vector2(offset.x*d,offset.y)+Vector2.from_angle(j*2.4)*sqrt(j)*1.6
+    if not passable(pos) or not in_bounds(pos,3):continue
+    if (supply.yards[side]+posts+walls).any(func(a):return a.p.distance_to(pos)<5):continue
+    if army.any(func(a):return a.p.distance_to(pos)<3):continue
+    var guard=post_data(pos,side,type)
+    guard.progress=1.0
+    guard.starter=true
+    guard.hp=90
+    posts.append(guard)
+    break
  spot()
 
 func home_position(s,i):
@@ -598,7 +629,7 @@ func fire(u,t,secondary=false):
  if gun=="SNP":
   events.SNP+=1
   u.reveal=clock+2.6
- if u.side==0 or u.seen:
+ if u.side==0 or u.seen or gun=="SNP":
   # Only pass the actor ID through the synchronous signal, never retain the target.
   if not u.tank and not t.get("tank",true) and not t.has("i"):u.volley_target=t.get("id",-1)
   shot.emit(u.p,t.p,gun,u)
@@ -1386,7 +1417,7 @@ func spot():
   for yard in supply.yards[side]:
    if yard.paid and yard.progress<1:targets_sites.append(yard)
  for a in targets_sites:
-  a.seen=a.hp>0 and a.i!=0 and (a.progress<1 or a.i in [1,2,3,4,10]) and visible_at(a.p,1-a.side)
+  a.seen=not a.has("invoice") and a.hp>0 and a.i!=0 and (a.progress<1 or a.i in [1,2,3,4,10]) and visible_at(a.p,1-a.side)
  for u in army:
   var limit=100
   if u.k=="SNP":limit=14 if clock<u.reveal else 7
@@ -1557,7 +1588,12 @@ func ground_impact(r):
   if v.tank:
    dmg=absorb(v,dmg*resistance(v,r.k),r,r.k)
    if dmg<=0:continue
+  var before=v.hp
   hit_unit(v,dmg,r.get("source"))
+  if not v.tank and dmg>=26 and r.k in ["FRAG","MTR","ART","RAIL","AT"]:
+   if not v.has("blast_losses"):v.blast_losses={}
+   for loss in range(int((100-before)*v.stats.troops/100)+1,int((100-v.hp)*v.stats.troops/100)+1):
+    v.blast_losses[loss]=true
   v.morale-=f*(7 if v.tank else 40)
   v.sup=min(100,v.sup+f*(0 if v.tank else 50))
   v.incoming=2
@@ -1681,9 +1717,10 @@ func medical_step(dt):
    var death_pos=u.p+offset
    var source=u.losses.get(u.casualties)
    u.losses.erase(u.casualties)
+   var severe=u.get("blast_losses",{}).erase(u.casualties)
    if (u.id+u.casualties)%2:
     if source!=null:source.kills+=1
-    casualty(death_pos,u.side,offset.angle())
+    casualty(death_pos,u.side,offset.angle(),"",severe)
     continue
    wounded.append({"source":source,"body":death_pos,"side":u.side,"p":u.p,"unit":u.id,"left":40.0,"stable":false,"progress":0.0,"helper":0})
   u.casualties=fallen
@@ -1711,6 +1748,7 @@ func targetable(a):
  return a.hp>0 and a.seen and a.i!=0 and (a.progress<1 or a.i in [1,2,3,4,10])
 
 func damage_site(a,amount):
+ if a.has("invoice"):return
  # Low foundations expose less surface. Even late builds survive one full hit.
  if a.progress<1:amount=minf(52,amount*lerpf(.32,1.0,a.progress))
  a.hp=maxf(0,a.hp-amount)
@@ -1744,14 +1782,17 @@ func reinforce(side):
 func construct(p,s,i):
  if not passable(p) or not in_bounds(p,1):return "Outside build area"
  var cost=supply.split(COST[i])
- if not supply.afford(s,cost):return supply.shortage(s,cost)
  for a in points+supply.depots+posts:
   if a.get("hp",1)<=0:continue
   if i==7 and a.p.distance_to(p)<7.2:return "Leave room for the trench"
   if a.p.distance_to(p)<(4.5 if a.has("cap") else 2):return "Choose open ground"
- supply.stock[s]-=cost
- posts.append({"id":-1-posts.size(),"side":s,"p":p,"i":i,"hp":135,"progress":0.0,"cd":0.0,"worker":0,"k":"MG","stats":cfg.units.MG,"tank":false,"seen":false})
- return "Queued "+WORKS[i]
+ var post=post_data(p,s,i)
+ supply.purchase(post,cost)
+ posts.append(post)
+ return "Queued "+WORKS[i]+(" • awaiting funds" if post.has("invoice") else "")
+
+func post_data(p,s,i):
+ return {"id":-1-posts.size(),"side":s,"p":p,"i":i,"hp":135,"progress":0.0,"cd":0.0,"worker":0,"k":"MG","stats":cfg.units.MG,"tank":false,"seen":false}
 
 func engineer_place(u,p,code):
  if u.k!="ENG" or u.side or u.retreat or u.hp<=0:return "Choose an available engineer"
@@ -1762,16 +1803,17 @@ func engineer_place(u,p,code):
   if site.worker==u.id:site.worker=-1
  for a in posts:
   if a.worker==u.id:a.worker=0
- if code<10 or code==15:posts.back().worker=u.id
+ if code<10 or code==15:
+  if not posts.back().has("invoice"):posts.back().worker=u.id
  else:
   for yard in supply.yards[0]:
-   if yard.paid and yard.p==p:yard.worker=u.id
+   if yard.paid and not yard.has("invoice") and yard.p==p:yard.worker=u.id
  return result
 
 func work_post(u,dt):
  var assigned=posts.filter(func(a):return a.worker==u.id and a.hp>0 and a.progress<1)
  for a in (posts if assigned.is_empty() else assigned):
-  if a.hp<=0 or a.side!=u.side or a.progress>=1 or a.worker not in [0,u.id]:continue
+  if a.has("invoice") or a.hp<=0 or a.side!=u.side or a.progress>=1 or a.worker not in [0,u.id]:continue
   a.worker=u.id
   u.task=WORKS[a.i]
   if u.p.distance_to(a.p)>1.6:move(u,a.p,dt)

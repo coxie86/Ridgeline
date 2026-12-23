@@ -103,11 +103,11 @@ func run():
   assert(g.strategy==50 and g.placing==index)
  g.command(71)
  click(g,g.hud.map_xy(Vector2(-92,6)))
- assert(b.posts.size()==1)
- e.stock[0]+=Vector3(0,250,100) # Resupply after buying the heavy tank.
+ assert(b.posts.size()==7)
+ e.stock[0]+=Vector3(0,250,100)
  g.command(76)
  click(g,g.hud.map_xy(Vector2(-83,7)))
- assert(b.posts.size()==2)
+ assert(b.posts.size()==8)
  for post in b.posts:
   engineer.p=post.p
   for i in 121:b.work_post(engineer,.05)

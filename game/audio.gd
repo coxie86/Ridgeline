@@ -3,7 +3,7 @@ extends Node
 # of the transient pool so sustained fire cannot steal rotor or engine voices.
 const MOTORS={"JET":"attack","LT":"track","HT":"heavy","IFV":"truck","ART":"diesel","RKT":"truck","AH":"attack","TH":"lift"}
 const REACH={"boots":34,"gear":34,"truck":72,"diesel":84,"track":96,"heavy":108,"lift":140,"attack":140}
-const BIG=["HT","LT","ART","wreck","impact","collapse","RAIL","RKT","SAM"]
+const BIG=["SNP","HT","LT","ART","wreck","impact","collapse","RAIL","RKT","SAM"]
 var samples={}
 var pool=[]
 var motion={}
@@ -38,7 +38,7 @@ func _ready():
    player.stream=clip
    motion[key]=player
  samples["PULSE"]=pulse_burst()
- for i in 16:pool.append(voice())
+ for i in 17:pool.append(voice())
 
 # Three descending oscillator sweeps over a short mechanical crack and a
 # quieter delayed reflection. Synthesised once when the sound bank loads.
@@ -81,6 +81,7 @@ func play(id,dist,location=null):
  var now=Time.get_ticks_msec()
  if now<thresholds.get(gun,0):return
  for player in pool:
+  if player==pool.back() and gun!="SNP":continue
   if player.playing:continue
   thresholds[gun]=now+(38 if gun=="MINI" else 80 if gun in BIG else 58)
   player.stream=samples[gun]

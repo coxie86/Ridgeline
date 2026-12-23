@@ -1,4 +1,12 @@
-RIDGELINE 3D     /     0.56.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.57.0     /     ASHFALL CRATER
+
+Both armies assemble near HQ. Each base starts with a light defensive screen of one HMG, one missile pod and one anti-air post. These starter posts have reduced durability.
+
+Occupied buildings fly a striped team flag. Sandbags mark the entrance and larger positions have wire. Indoor squads disappear inside until they leave or go up to the roof.
+
+Queue training even with empty stores. Active queues share available manpower, materiel and energy. Training stalls when a required supply runs out and resumes automatically. Cancelling refunds only resources already spent. Place buildings or defences ahead of funding. A translucent plan reserves the site until you can pay the full price, then construction proceeds normally.
+
+Snipers have a distinct report, firing animation and a one-second trail. Under fog, shots from concealed enemies show only the end of the trail. Severe blast fatalities leave blood and separated limbs that disappear after about 14 seconds to limit rendering costs.
 
 Choose 500, 1,000, 1,500 or 2,000 population per side. The default is 1,000. Larger battles can slow down, especially when hundreds of rifle squads gather in one place. Specialist limits scale with the cap. Rifles can use every remaining slot.
 
@@ -376,7 +384,7 @@ one armory and multiple barracks and vehicle depots. Place additional
 buildings using the same Barracks or Vehicle depot button.
 In Production, open Infantry or Vehicles, choose a lane with Send to, then click
 a unit to buy it. Auto selects the least reinforced lane. Queueing reserves
-resources and population immediately. New units deploy to their lane. Manual
+population immediately. Training draws resources over time. New units deploy to their lane. Manual
 orders go ahead of waiting automatic orders. Refund last cancels the final
 order and disables automatic recruitment if that order was automatic.
 Automatic recruitment keeps a construction reserve and prioritises missing roles.

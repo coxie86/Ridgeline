@@ -62,7 +62,10 @@ func _init():
   var old=Vector3.ONE*1000
   old[i]=0
   e.stock[0]=old
-  assert(e.recruit(0,"RIF").begins_with("Insufficient"))
+  assert(e.recruit(0,"RIF").contains("queued"))
+  e.pay_training(0,e.assignments(0),1)
+  assert(e.queues[0][0].stalled)
+  e.cancel(0)
   assert(e.stock[0]==old and e.queues[0].is_empty())
- print("PASS atomic orders with each resource missing")
+ print("PASS stalled orders with each resource missing")
  quit()

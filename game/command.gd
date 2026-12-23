@@ -113,7 +113,7 @@ func _draw():
   if pair[1].visible and (site.progress<1 or site.kind>=3 or (not site.side and site.kind==1)):
    var pos=game.screen(site.p,3)
    draw_rect(Rect2(pos-Vector2(39,11),Vector2(78,22)),BG)
-   text(pos+Vector2(0,3),b.supply.title(site).replace("Vehicle depot","Depot")+(" %d%%"%int(site.progress*100) if site.progress<1 else ""),11,WHITE,true)
+   text(pos+Vector2(0,3),"PLANNED" if site.has("invoice") else b.supply.title(site).replace("Vehicle depot","Depot")+(" %d%%"%int(site.progress*100) if site.progress<1 else ""),11,WHITE,true)
    bar(pos+Vector2(-39,8),78,site.progress,TEAM[site.side])
  for base in b.bases:
   var p=game.screen(base.p,6)
@@ -201,7 +201,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.56.0",12,GREY)
+ text(Vector2(24,51),("RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.57.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -456,6 +456,7 @@ func panel(e):
    var status=e.label(e.split(e.price(i)))
    if yard.paid and i not in [1,3]:
     status="Built" if yard.progress>=1 else ("Waiting for engineer" if yard.worker<0 else "%d%%"%int(yard.progress*100))
+   if yard.has("invoice"):status="Awaiting funds"
    button(40+i,995,278+(i-1 if i>2 else i)*46,336,e.POSTS[i]+"    /    "+status,game.placing==(16 if i==5 else 10+i))
   text(Vector2(999,509),"Airfield must be within 42 m of HQ.",14,GREY)
   text(Vector2(999,530),"Power plant required for all production.",14,GREY)
@@ -536,13 +537,14 @@ func panel(e):
   var item=q[i]
   var facility=e.title(e.yards[0][active[i]]).replace("Vehicle depot","Depot") if active[i]>=0 else "Waiting"
   text(Vector2(997,606+j*24),"%s    %s    %s"%[facility,item.k,"ABC"[item.lane]],14)
-  text(Vector2(1210,606+j*24),"Auto" if item.auto else "Manual",13,GREY)
+  text(Vector2(1210,606+j*24),"Stalled" if item.stalled and active[i]>=0 else "Auto" if item.auto else "Manual",13,GOLD if item.stalled else GREY)
   text(Vector2(1290,606+j*24),"%ds"%ceili(item.left),14,GOLD)
 
 func tactical(b):
  for a in b.points+b.supply.depots:
   if b.priorities.get(a.p,1)!=1:text(game.screen(a.p,3)+Vector2(28,-15),["LOW","","HIGH","CRIT","MAX"][b.priorities[a.p]],12,GOLD,true)
  for a in b.posts:
+  if a.side and a.has("invoice"):continue
   if a.hp<=0 or (game.fog and a.side and (a.i==0 or not b.visible_at(a.p))):continue
   var pt=game.screen(a.p,[.5,2.6,7,3.6,4.5,2.4,3,1,5,3,4][a.i])-Vector2(0,9)
   var hover=game.mouse.distance_to(pt)<25 or game.mouse.distance_to(game.screen(a.p))<24
@@ -982,6 +984,7 @@ func badge(p,a,hover,b):
   if a.i==2:title="Sniper tower"
   if a.i==9 and a.cd>0:title+="  %.1fs"%a.cd
   if b.REACH[a.i]>0:title+="  /  "+(str(b.MIN_REACH[a.i])+"–" if b.MIN_REACH[a.i] else "")+str(b.REACH[a.i])
+ if a.has("invoice"):title="Planned" if not hover else "Awaiting "+b.supply.label(a.invoice)
  var w=ThemeDB.fallback_font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x+12
  var rect=Rect2(p-Vector2(w/2,10),Vector2(w,20))
  draw_rect(rect,BG)

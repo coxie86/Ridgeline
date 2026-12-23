@@ -235,6 +235,15 @@ func details():
    if prototypes.get(key)==node:prototypes.erase(key)
    visible_remains.remove_at(i)
    node.queue_free()
+ for i in range(visible_remains.size()-1,-1,-1):
+  var node=visible_remains[i]
+  if not node.has_meta("blast_time"):continue
+  var age=sim.clock-node.get_meta("blast_time")
+  if age<10:continue
+  node.position.y=node.get_meta("surface")-.7*smoothstep(10,14,age)
+  if age<14:continue
+  visible_remains.remove_at(i)
+  node.queue_free()
  # Sink retiring models through the terrain without transparent materials.
  if not sim.remains.is_empty() and sim.clock-sim.remains.front().time>sim.REMAINS_AGE-6:
   for node in visible_remains:
@@ -254,16 +263,19 @@ func details():
  for event in undiscovered.duplicate():
   if fog and event.side and not sim.visible_at(event.p):continue
   undiscovered.erase(event)
+  var severe=event.get("severe",false)
+  if severe and sim.clock-event.time>=14:continue
   var key=event.kind if event.kind!="" else str(event.side)
   var n
-  if prototypes.has(key):
+  if not severe and prototypes.has(key):
    n=prototypes[key].duplicate()
    add_child(n)
   else:
    n=at(event.p)
    if event.kind!="":kit.hull(n,event.kind)
-   else:kit.fallen(n,event.side)
-   prototypes[key]=n
+   else:kit.fallen(n,event.side,severe)
+   if severe:n.set_meta("blast_time",event.time)
+   else:prototypes[key]=n
   var p=event.p
   var direction=Vector2.from_angle(event.angle)
   n.position=Vector3(p.x,ground_level(p)+.035,p.y)
@@ -377,14 +389,28 @@ func trace(a,b,gun,source=null):
   var kind=source.get("k","") if source!=null else ""
   audio.at(self,{"FRAG":"frag","RAIL":"RAIL","IFV":"IFV"}.get(kind,"impact"),a)
   return
+ if gun=="SNP" and source!=null and source.side and fog and not source.seen:
+  # Only reveal the incoming end of a hidden shot.
+  if sim.visible_at(b) or sim.army.any(func(v):return not v.side and v.p==b):
+   audio.at(self,"SNP",b)
+   var end=target_height(b)
+   var tail=world(b.move_toward(a,4),1.25)
+   draw_round(tail,end,false,gun,a,b,source)
+  return
  var rotary=source!=null and (source.get("minigun",false) or source.get("k","")=="TH") and gun=="MG"
  audio.at(self,"MINI" if rotary else gun,a)
  if gun in ["AT","MTR"]:return
  var start=world(a,(1.48 if gun in ["LT","HT","IFV","RAIL"] else .85)+(.26 if not sim.ash and sim.surface(a)>0 else 0))
  var finish=target_height(b)
  if source!=null and actors.has(source.get("id",-1)):
+  if not source.tank and indoors(source):
+   var w=sim.walls[source.wall]
+   start=world(w.p+source.p.direction_to(b)*.65,1.7)
+   draw_round(start,finish,rotary,gun,a,b,source)
+   return
   if not source.tank:
    var count=ceili(source.hp*source.stats.troops/100)
+   if gun=="SNP":count=mini(count,1)
    var rays=[]
    var victims=actors.get(source.get("volley_target",-1))
    var targets=[]
@@ -436,6 +462,7 @@ func draw_round(start,finish,rotary,gun,a,b,source):
  beams.append([n,sim.clock+(1.0 if gun=="SNP" else .105),gun])
 func _ready():
  sim.cfg.population=cap
+ sim.opening()
  if city:sim.ash.index_doors()
  sim.muzzle_provider=launch_anchor
  motion.setup(self)
@@ -544,6 +571,51 @@ func survey(center,r):
   mask.fill_rect(zone,Color.TRANSPARENT)
 
 # Temporary breastworks belong to the squad and never create a capturable post.
+var garrisons={}
+var blueprint=null
+func paint_plan(node,enabled):
+ if node.get_meta("plan",false)==enabled:return
+ node.set_meta("plan",enabled)
+ if blueprint==null:
+  blueprint=StandardMaterial3D.new()
+  blueprint.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+  blueprint.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+  blueprint.albedo_color=Color(.3,.85,1,.35)
+ for child in node.find_children("*","GeometryInstance3D",true,false):
+  if enabled:
+   child.set_meta("old_material",child.material_override)
+   child.material_override=blueprint
+  else:child.material_override=child.get_meta("old_material") if child.has_meta("old_material") else null
+
+func indoors(u):
+ return sim.inside(u) and not sim.on_roof(u) and not sim.walls[u.wall].get("trench",false)
+
+func sync_flags():
+ var occupied={}
+ for u in sim.army:
+  if not indoors(u) and not sim.on_roof(u):continue
+  if fog and u.side and not u.seen:continue
+  var w=sim.walls[u.wall]
+  var key=Vector2i(u.wall,u.side)
+  occupied[key]=true
+  if garrisons.has(key):continue
+  var marker=at(w.p)
+  var tower=w.has("roof")
+  if w.has("facade"):marker.rotation.y=w.p.direction_to(w.facade).angle_to(Vector2.UP)
+  elif not tower:marker.position.z+=2.1 if not sim.ash else 4.2
+  var height=w.get("height",w.get("roof",3.6 if w.side>=0 or not sim.ash else 6.0))
+  kit.garrison(marker,u.side,minf(9,height+1.75),tower or w.get("wide",false) or w.side>=0)
+  if tower:
+   var roof=Node3D.new()
+   marker.add_child(roof)
+   roof.position=Vector3(0,height,-10)
+   kit.garrison(roof,u.side,3.4,false)
+  garrisons[key]=marker
+ for key in garrisons.keys():
+  if occupied.has(key):continue
+  garrisons[key].queue_free()
+  garrisons.erase(key)
+
 var breastworks={}
 func sync_deployment(u,actor):
  if u.dig<=0:return
@@ -556,6 +628,7 @@ func sync_deployment(u,actor):
 
 func sync():
  motion.tick(self)
+ sync_flags()
  delayed_fire()
  var mission=sim.strikes.active
  if mission!=null and mission.kind==sim.strikes.AIR:
@@ -584,7 +657,9 @@ func sync():
   if a.has("aim_frame"):
    fixed_models[i].get_node("Launcher").global_basis=a.aim_frame
   fixed_models[i].visible=a.hp>0 and (a.i not in [5,6,7] or a.progress<1) and (not fog or not a.side or (a.i!=0 and sim.visible_at(a.p)))
-  fixed_models[i].scale.y=max(.18,min(a.progress,1))
+  paint_plan(fixed_models[i],a.has("invoice"))
+  if a.has("invoice"):fixed_models[i].visible=a.side==0
+  fixed_models[i].scale.y=1.0 if a.has("invoice") else max(.18,min(a.progress,1))
  while scar_count<sim.scars.size():
   var p=sim.scars[scar_count]
   scar_count+=1
@@ -619,7 +694,9 @@ func sync():
    pair[1].set_meta("cleared",true)
   pair[1].position=world(pair[0].p)
   pair[1].visible=pair[0].paid and (not fog or not pair[0].side or sim.visible_at(pair[0].p))
-  pair[1].scale.y=max(.18,pair[0].progress)
+  paint_plan(pair[1],pair[0].has("invoice"))
+  if pair[0].has("invoice"):pair[1].visible=pair[0].side==0
+  pair[1].scale.y=1.0 if pair[0].has("invoice") else max(.18,pair[0].progress)
  var live={}
  for u in sim.army:
   live[u.id]=u
@@ -627,7 +704,7 @@ func sync():
    actors[u.id]=kit.unit(u)
    add_child(actors[u.id])
   var a=actors[u.id]
-  a.visible=not fog or not u.side or u.seen
+  a.visible=(not fog or not u.side or u.seen) and not indoors(u)
   if u.rail and not a.has_meta("rail"):
    kit.rail_turret(a.get_node("Turret"))
    a.set_meta("rail",true)
@@ -642,6 +719,10 @@ func sync():
    if not weapon.has_node("Barrels"):kit.rotary(weapon)
    weapon.get_node("Barrels").rotation.x=u.angle
   motion.pose(self,u,a)
+  if indoors(u):
+   var house=sim.walls[u.wall]
+   var centre=house.get("facade",house.p+Vector2(0,-16) if house.has("roof") else house.p)
+   a.position=world(centre,.35)
   if a.has_meta("aims"):
    var aims=a.get_meta("aims")
    for index in aims.keys():
@@ -1173,6 +1254,10 @@ func _input(e):
   if city and choice.is_empty() and rect.size.length()<=6:
    var tower=tower_at(mouse)
    if tower>=0:choice=sim.army.filter(func(v):return v.side==0 and v.wall==tower and sim.inside(v))
+   else:
+    var lot=sim.ash.street_at(cam.project_ray_origin(mouse),cam.project_ray_normal(mouse),ground(mouse))
+    if lot!=null and lot.has("index"):
+     choice=sim.army.filter(func(v):return not v.side and v.wall==lot.index and sim.inside(v))
   facility=-1
   construction=false
   if rect.size.length()<=6:

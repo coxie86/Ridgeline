@@ -16,7 +16,15 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.56.0
+## Field guide for v0.57.0
+
+Both armies assemble near HQ. Each base starts with a light defensive screen of one HMG, one missile pod and one anti-air post. These starter posts have reduced durability.
+
+Occupied buildings fly a striped team flag. Sandbags mark the entrance and larger positions have wire. Indoor squads disappear inside until they leave or go up to the roof.
+
+Queue training even with empty stores. Active queues share available manpower, materiel and energy. Training stalls when a required supply runs out and resumes automatically. Cancelling refunds only resources already spent. Place buildings or defences ahead of funding. A translucent plan reserves the site until you can pay the full price, then construction proceeds normally.
+
+Snipers have a distinct report, firing animation and a one-second trail. Under fog, shots from concealed enemies show only the end of the trail. Severe blast fatalities leave blood and separated limbs that disappear after about 14 seconds to limit rendering costs.
 
 Choose 500, 1,000, 1,500 or 2,000 population per side. The default is 1,000. Larger battles can slow down, especially when hundreds of rifle squads gather in one place. Specialist limits scale with the cap. Rifles can use every remaining slot.
 

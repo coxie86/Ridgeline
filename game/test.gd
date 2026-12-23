@@ -54,7 +54,7 @@ func run():
  eco.recruit(0,"RIF",2)
  eco.recruit(0,"MG",0)
  eco.cancel(0)
- check(eco.stock[0].dot(Vector3.ONE)==360 and eco.queues[0].size()==1,"refund and reserved population")
+ check(eco.stock[0].dot(Vector3.ONE)==450 and eco.queues[0].size()==1,"refund and reserved population")
  for i in 760:practice.step(.05)
  check(eco.online(0)==1 and eco.produced[0]==1 and practice.army.any(func(a):return a.side==0 and a.id>30 and a.lane==2),"manual construction and south deployment")
  var depot=eco.depots[0]

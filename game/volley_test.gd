@@ -82,6 +82,6 @@ func run():
  for i in 3:
   b.reinforce(1)
   b.posts.back().progress=1
- assert(b.posts.size()==4)
+ assert(b.posts.size()==10)
  print("PASS vulnerable construction, initial protection, site loss and layered defences")
  quit()

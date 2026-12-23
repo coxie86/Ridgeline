@@ -36,7 +36,7 @@ func index_doors():
     break
   if door==null:continue
   used[door]=true
-  var data={"p":door,"hp":185.0,"side":-1,"district":true,"occupant":-1,"contested":false}
+  var data={"facade":p,"height":t[2],"wide":t[4]>0,"p":door,"hp":185.0,"side":-1,"district":true,"occupant":-1,"contested":false}
   entrances[door]=data
   var size=Vector3(t[1],t[2],t[3])
   var box=AABB(Vector3(p.x,0,p.y)-Vector3(size.x,0,size.z)*.5,size)
