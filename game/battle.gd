@@ -243,7 +243,7 @@ func spawn(s,i,k,slot):
 const SPIN_UP=.6
 const SPIN_DOWN=.45
 const RESERVES=[
- {"name":"Heavy armour","detail":"Heavy tank with railgun and shield","units":["HT"]},
+ {"name":"Heavy armour","detail":"Shielded heavy tank • team weapons","units":["HT"]},
  {"name":"Rifle platoon","detail":"3 rifle squads","units":["RIF","RIF","RIF"]},
  {"name":"Anti-armour team","detail":"2 anti-tank squads and 1 rifle squad","units":["AT","AT","RIF"]},
  {"name":"Field support","detail":"1 engineer, 1 medic and 1 MG squad","units":["ENG","MED","MG"]}
@@ -258,7 +258,6 @@ func reserve_price(index):
   pop+=cfg.units[k].pop
   if k=="HT":
    if not supply.unlocked[0].has(supply.SHIELD):cost+=Vector3(0,140,160)
-   if not supply.unlocked[0].has(supply.RAIL):cost+=Vector3(0,260,180)
  return {"cost":cost,"pop":pop}
 
 func reserve_error(index):
@@ -292,7 +291,6 @@ func call_reserves(index,lane):
   u.goal=u.p
   if k=="HT":
    supply.equip(u,"shield")
-   supply.equip(u,"rail")
   arrivals.append(u)
  return arrivals
 
@@ -331,6 +329,7 @@ func order(group,dest):
  var i=0
  for u in group:
   if u.forced_return:continue
+  release_build(u)
   u.erase("cross_goal")
   if u.has("salvo"):u.erase("salvo")
   if ocean and (u.has("ferry") or u.has("naval")):Navy.release_pair(self,u)
@@ -604,11 +603,14 @@ const CURVES={"SNP":Vector2(.55,.68),"HT":Vector2(.4,.52),"LT":Vector2(.4,.48),
  "RAIL":Vector2(.55,.7),"GAUSS":Vector2(.45,.58),"PULSE":Vector2(.42,.5),
  "MG":Vector2(.35,.36),"SMG":Vector2(.25,.25),"MINI":Vector2(.3,.32)}
 
+func secondary_range(u):
+ return SECONDARY.LT if u.k=="HT" and not u.rail else SECONDARY[u.k]
+
 func direct_accuracy(u,bonus,distance,secondary=false):
- var reach=SECONDARY[u.k] if secondary else REACH[u.i] if u.has("i") else u.stats.range
+ var reach=secondary_range(u) if secondary else REACH[u.i] if u.has("i") else u.stats.range
  if reach<=0 or distance>reach:return 0.0
  var kind=u.k
- if secondary:kind="SMG" if u.k in ["MG","AT"] else "PULSE" if u.k=="HT" else "MG"
+ if secondary:kind="SMG" if u.k in ["MG","AT"] else "PULSE" if u.k=="HT" and u.rail else "MG"
  elif u.get("minigun",false):kind="MINI"
  elif u.get("rail",false):kind="RAIL"
  elif u.get("pulse",false):kind="PULSE"
@@ -638,7 +640,7 @@ func fire(u,t,secondary=false):
  if smg and (t.get("tank",false) or u.p.distance_to(t.p)>SECONDARY[u.k]):return
  if u.k=="MG" and not secondary and not u.has("i") and not in_range(u,t.p):return
  var gun="SMG" if smg else "MG" if secondary else u.k
- if secondary and u.k=="HT":gun="PULSE"
+ if secondary and u.k=="HT" and u.rail:gun="PULSE"
  if not secondary and u.get("rail",false):gun="RAIL"
  if not secondary and u.get("pulse",false):gun="PULSE"
  if not secondary and u.get("gauss",false):gun="GAUSS"
@@ -653,8 +655,8 @@ func fire(u,t,secondary=false):
   power=.65*max(0,ceili(u.hp*u.stats.troops/100)-first_shooter(u,gun))
   if power==0:return
  elif secondary:
-  u.mg=.55 if u.k=="HT" else .23
-  if u.k=="HT":power=5.4
+  u.mg=.55 if gun=="PULSE" else .23
+  if gun=="PULSE":power=5.4
  else:u.cd=u.stats.reload*(.85 if u.tank and supply.unlocked[u.side].has(3) else 1.0)
  if gun=="GAUSS" and t.get("tank",false):
   power*=2.5
@@ -864,6 +866,7 @@ func think_unit(u,dt):
     u.stats.range=REACH[2]
  if u.hp<(32 if u.tank else (46 if u.k=="ENG" else 24)) or u.morale<(12 if s else [24,12,9,6,2][priorities.get(p.p,1)]):u.retreat=true
  if u.retreat:
+  release_build(u)
   u.dig=-1.0
   u.hold=false
   u.wall=-1
@@ -916,6 +919,20 @@ func think_unit(u,dt):
  if u.k=="MED" and not u.hold:
   medic(u,dt)
   return
+ if u.has("build_site"):
+  var site=u.build_site
+  if not unfinished(site) or site.worker!=u.id:release_build(u)
+  elif u.incoming<=0 and u.sup<75:
+   if site.has("invoice"):
+    u.task="Await funds"
+    if u.p.distance_to(site.p)>1.35:move(u,site.p,dt)
+   elif site.has("index"):
+    supply.work(u,dt)
+    u.task="Build %d%%"%int(site.progress*100)
+    if u.p.distance_to(site.p)>1.35:move(u,site.p,dt)
+   else:work_post(u,dt)
+   if site.progress>=1:release_build(u)
+   return
  if u.k=="ENG" and u.repair:
   var vehicle=null
   for a in army:
@@ -961,13 +978,13 @@ func think_unit(u,dt):
   closest=min(closest,r)
   if r>u.stats.range:continue
   if not v.air and not on_roof(u) and not on_roof(v) and u.k not in ["MTR","ART","RKT"] and blocked(u.p,v.p):continue
-  if u.k in ["AT","MG"] and not v.tank and r<=SECONDARY[u.k] and (soft==null or v==designated or (soft!=designated and r<u.p.distance_to(soft.p))):soft=v
+  if u.k in ["AT","MG"] and not v.tank and r<=secondary_range(u) and (soft==null or v==designated or (soft!=designated and r<u.p.distance_to(soft.p))):soft=v
   if u.k=="MG" and u.mark!=null and u.dir.dot(u.p.direction_to(v.p))<cos(.65):continue
   if u.k=="SNP" and (v.tank or u.silent):continue
   if r<u.stats.get("minimum",0):continue
   if u.k=="AT" and not v.tank and not (r>SECONDARY.AT and v.covered and v.wall>=0):continue
   if u.k=="RIF" and not v.tank and not v.retreat and r<=10 and (grenade==null or v.k=="MG"):grenade=v
-  if u.k in ["HT","LT"] and not v.tank and r<=SECONDARY[u.k] and (soft==null or v==designated or (soft!=designated and r<u.p.distance_to(soft.p))):soft=v
+  if u.k in ["HT","LT"] and not v.tank and r<=secondary_range(u) and (soft==null or v==designated or (soft!=designated and r<u.p.distance_to(soft.p))):soft=v
   var cost=r+(8 if v.retreat else 0)-(11 if u.tank and v.tank else 0)
   if v.k in ["MTR","ART","RKT"]:cost-=80 if u.k in ["ART","RKT","MTR","AT","HT","LT"] else 26
   if u.k in ["LT","HT"] and v.tank:cost-=18
@@ -1221,9 +1238,9 @@ func think_unit(u,dt):
  else:
   if u.target==null or u.wall<0 or g!=walls[u.wall].p:u.wall=-1
   u.morale=min(u.max_morale,u.morale+dt*3)
- if u.k=="HT" and not u.hold and enemy!=null and enemy.has("wall") and not enemy.tank and u.p.distance_to(enemy.p)>SECONDARY.HT-.5:
+ if u.k=="HT" and not u.hold and enemy!=null and enemy.has("wall") and not enemy.tank and u.p.distance_to(enemy.p)>secondary_range(u)-.5:
   g=enemy.p
-  u.task="Close for pulse fire"
+  u.task="Close for pulse fire" if u.rail else "Close for MG fire"
  if ocean and u.target==null:
   u.erase("cross_goal")
   if g.x*u.p.x<0 and not ash.water(g):u.cross_goal=g
@@ -1922,20 +1939,35 @@ func construct(p,s,i):
 func post_data(p,s,i):
  return {"id":-1-posts.size(),"side":s,"p":p,"i":i,"hp":135,"progress":0.0,"cd":0.0,"worker":0,"k":"MG","stats":cfg.units.MG,"tank":false,"seen":false}
 
+func unfinished(site):
+ return site.side==0 and site.get("paid",true) and site.get("hp",0)>0 and site.progress<1
+
+func release_build(u):
+ if not u.has("build_site"):return
+ var site=u.build_site
+ if site.worker==u.id:site.worker=-1 if site.has("index") else 0
+ u.erase("build_site")
+
+func resume_build(u,site):
+ if u.side or u.k!="ENG" or u.hp<=0 or u.retreat or u.forced_return:return "Choose an available engineer"
+ if not unfinished(site):return "Choose unfinished friendly construction"
+ order([u],null)
+ for yard in supply.yards[0]:
+  if yard.worker==u.id:yard.worker=-1
+ for post in posts:
+  if post.worker==u.id:post.worker=0
+ site.worker=u.id
+ u.build_site=site
+ return "Assigned • awaiting funds" if site.has("invoice") else "Construction assigned"
+
 func engineer_place(u,p,code):
  if u.k!="ENG" or u.side or u.retreat or u.hp<=0:return "Choose an available engineer"
  var result=place(p,code)
  if not (result.begins_with("Queued") or result.begins_with("Placed")):return result
- order([u],null)
- for site in supply.yards[0]:
-  if site.worker==u.id:site.worker=-1
- for a in posts:
-  if a.worker==u.id:a.worker=0
- if code<10 or code==15:
-  if not posts.back().has("invoice"):posts.back().worker=u.id
+ if code<10 or code==15:resume_build(u,posts.back())
  else:
   for yard in supply.yards[0]:
-   if yard.paid and not yard.has("invoice") and yard.p==p:yard.worker=u.id
+   if yard.paid and yard.p==p:resume_build(u,yard)
  return result
 
 func work_post(u,dt):

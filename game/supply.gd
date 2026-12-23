@@ -5,7 +5,7 @@ const POSTS=["Power plant","Barracks","Barracks","Vehicle depot","Armory","Airfi
 const AIRFIELD=5
 const FLEET=["LST","DDG","CRS"]
 const TECH=["Ceramic plates","Thermal sights","Trauma kits","Loader assist","Composite armour","Miniguns","Gauss rifles","Energy shields","Railguns","Pulse rifles"]
-const BENEFIT=["Infantry take 15% less damage","Infantry sight +4, excluding snipers","Medics stabilise in 2 seconds instead of 3","Vehicle primary reload time −15%","Vehicles take 15% less damage","MG squads • 20 rounds/s after spin-up","Heavy infantry • range 115, 14 damage","Ground vehicles • 60 rechargeable HP","Heavy tanks • range 260, 68 damage","RIF • 7.2 damage, 90 m, 86% close"]
+const BENEFIT=["Infantry take 15% less damage","Infantry sight +4, excluding snipers","Medics stabilise in 2 seconds instead of 3","Vehicle primary reload time −15%","Vehicles take 15% less damage","MG squads • 20 rounds/s after spin-up","Heavy infantry • range 115, 14 damage","Ground vehicles • 60 rechargeable HP","Heavy tanks • railgun + heavy pulse gun","RIF • 7.2 damage, 90 m, 86% close"]
 const PRICE=[260,220,150,330,380,420,820,980,1250,760]
 const MINIGUN=5
 const GAUSS=6
@@ -262,7 +262,7 @@ func assign(s):
   if not b.paid or b.has("invoice") or b.progress>=1:continue
   var chosen=null
   for u in army:
-   if not available(u,s):continue
+   if not available(u,s) or (u.has("build_site") and not is_same(u.build_site,b)):continue
    if u.id==b.worker:
     chosen=u
     break

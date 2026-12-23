@@ -209,7 +209,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.63.0",12,GREY)
+ text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.64.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -390,7 +390,7 @@ func unit_stats(u,b):
  if u.k=="RIF":weapon="%s   Dmg %.1f   %d m   Hit %d–%d%%"%["Pulse" if u.pulse else "Rifle",stats.damage,stats.range,roundi(100*b.direct_accuracy(u,b.position_bonus(u),0)),roundi(100*b.direct_accuracy(u,b.position_bonus(u),stats.range))]
  if u.minigun:weapon="Damage %.2f    Range %s    20 rounds/s"%[stats.damage,reach]
  if u.k=="TH":weapon="0/1 squad  •  Right-click infantry to load" if u.cargo==null else "1/1  %s  •  %d/2 miniguns  •  75 m"%[u.cargo.k,b.Air.crew(u)]
- if u.k=="HT":weapon=("Railgun" if u.rail else "AP cannon")+" %d m  /  Heavy pulse 100 m"%stats.range
+ if u.k=="HT":weapon="%s %d m  /  %s %d m"%["Railgun" if u.rail else "AP cannon",stats.range,"Heavy pulse" if u.rail else "MG",b.secondary_range(u)]
  if u.k=="JET":weapon="Interceptor  •  %d missiles / %d bombs"%[u.missiles,u.bombs]
  if u.k=="AH":weapon="MG 105 m   /   Missiles 175 m   /   Damage 32"
  if u.k=="MED":weapon="Stabilise %ds    •    Treat on site 3s"%(2 if b.supply.unlocked[u.side].has(2) else 3)

@@ -1112,6 +1112,10 @@ func map_order(button):
   if selected.is_empty():
    message("Choose a front or platoon first")
    return
+  var unfinished_site=construction_at(mouse,true)
+  if unfinished_site!=null:
+   message(sim.resume_build(selected[0],unfinished_site))
+   return
   var ferry=group_ship(mouse,true)
   if ferry!=null:
    board_group(ferry)
@@ -1219,6 +1223,22 @@ func group_ship(pos,strategic):
   if pos.distance_to(xy)<(6 if strategic else 25):return ship
  return null
 
+func construction_at(pos,strategic=false):
+ if selected.size()!=1 or selected[0].k!="ENG":return null
+ var point=hud.map_point(pos) if strategic else ground(pos)
+ var best=INF
+ var result=null
+ for site in sim.supply.yards[0]+sim.posts:
+  if not sim.unfinished(site):continue
+  var distance=pos.distance_to(hud.map_xy(site.p) if strategic else screen(site.p))
+  if not strategic:
+   distance=minf(distance,pos.distance_to(screen(site.p,1.6)))
+   if site.has("index") and sim.supply.footprint(site.p,site.kind).has_point(point):distance=0
+  if distance<best and distance<=(9 if strategic else 22):
+   result=site
+   best=distance
+ return result
+
 func order_at(pos,shift=false):
  var p=ground(pos)
  for site in sim.points+sim.supply.depots:
@@ -1226,6 +1246,8 @@ func order_at(pos,shift=false):
  if shift:return ["aim",p]
  var enemy=enemy_at(pos)
  if enemy!=null:return ["attack",enemy]
+ var unfinished_site=construction_at(pos)
+ if unfinished_site!=null:return ["build",unfinished_site]
  var ferry=group_ship(pos,false)
  if ferry!=null:return ["load",ferry]
  if selected.size()==1:
@@ -1257,6 +1279,7 @@ func order_at(pos,shift=false):
  return ["move",p]
 
 func pointer_kind():
+ if strategy and strategy!=52 and placing<0 and hud.MAP.has_point(mouse) and construction_at(mouse,true)!=null:return "build"
  if strategy or dragging or middle_down or sim.victor>=0 or selected.is_empty():return ""
  if hud.over_ui(mouse):return ""
  if action==90:return "move" if sim.site_error(ground(mouse),placing)=="" else "blocked"
@@ -1425,6 +1448,9 @@ func _input(e):
    return
   var context=order_at(mouse,e.shift_pressed)
   var p=context[1]
+  if context[0]=="build":
+   message(sim.resume_build(selected[0],p))
+   return
   if context[0] in ["drop","occupied"]:
    message(sim.drop_order(selected[0],p))
    return

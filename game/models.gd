@@ -429,11 +429,7 @@ func unit(u):
    box(0,1.96,0,.44,.26,.26,INK)
    box(-.03,1.98,.24,.29,.25,.17,"56573a")
    flush(roof)
-   if u.k=="HT":
-    box(.58,2.05,0,.87,.17,.21,"363e49")
-    for j in 5:box(.32+j*.135,2.05,0,.046,.19,.24,"cc84ff")
-    box(1.0,2.05,0,.10,.12,.16,"f2cdff")
-   else:shaft(Vector3(.1,2.05,0),Vector3(1.05,2.05,0),.071,INK)
+   shaft(Vector3(.1,2.05,0),Vector3(1.05,2.05,0),.071,INK)
    fit_barrel(roof,Vector3(.16,2.05,0),Vector3(1.05,2.05,0),.035)
   painting_armour=false
  else:
@@ -853,6 +849,12 @@ func foliage():
  return leaf_texture
 
 func rail_turret(turret):
+ var roof=turret.get_parent().get_node("RoofMG")
+ roof.get_node("Barrel").free()
+ box(.58,2.05,0,.87,.17,.21,"363e49")
+ for j in 5:box(.32+j*.135,2.05,0,.046,.19,.24,"cc84ff")
+ box(1.0,2.05,0,.10,.12,.16,"f2cdff")
+ fit_barrel(roof,Vector3(.16,2.05,0),Vector3(1.05,2.05,0),.035)
  turret.get_node("Barrel").free()
  for child in turret.get_children():
   child.visible=false

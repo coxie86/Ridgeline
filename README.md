@@ -16,7 +16,11 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.63.0
+## Field guide for v0.64.0
+
+Heavy tanks start with a 210 m AP cannon and an independent 85 m machine gun. Railgun research replaces both weapons across the team with a 260 m railgun and a 100 m heavy pulse gun. The Heavy armour reserve retains its shield and uses the team's current weapons. Its price no longer includes a separate railgun surcharge.
+
+Select one engineer squad and right-click an unfinished friendly building or defence on the battlefield or strategy map. A yellow hammer marks eligible sites. The squad takes over construction without losing progress. For a ghost plan it moves to the site and waits for payment. A new move order releases the assignment.
 
 Weapon ranges and accuracy
 
@@ -24,7 +28,7 @@ On open ground, rifles reach 80 m, pulse rifles 90 m, heavy infantry 95 m and Ga
 
 Direct fire loses accuracy gradually after its close range band. In the open, rifle volleys go from 76% accuracy to about 30% at maximum range. Snipers and railguns retain more accuracy at distance. Deployment and garrisons still help. Choose Target and hover over a ground contact with a direct-fire unit to see distance and primary weapon accuracy before protection and armour.
 
-IFVs reach 125 m, light tanks 165 m and heavy tanks 210 m or 260 m with a railgun. Secondary mounts reach 85 m on light tanks and 100 m on heavy tanks. Each mount tracks accuracy separately.
+IFVs reach 125 m, light tanks 165 m and heavy tanks 210 m or 260 m with a railgun. Tank machine guns reach 85 m and upgraded heavy pulse guns reach 100 m. Each mount tracks accuracy separately.
 
 AT missiles reach 150 m, gunship missiles 175 m, SAMs 250 m and jet missiles 300 m. Guided missiles retain tracking and flare counterplay. Mortars reach 180 m, mobile artillery 290 m, rocket trucks 320 m and fixed artillery 330 m. Unguided fire spreads with distance. Cruiser range drops from 950 m to 550 m so bombardment requires a closer approach.
 
@@ -73,7 +77,7 @@ Both teams start with automatic research enabled. Change it in Strategy > Produc
 
 Train jets from the airfield. Select a jet, choose Bomb or Napalm and click a ground position. Jets carry four interceptors, three ground payloads and two automatic flares. Napalm burns for eight seconds. Damaged or depleted jets return to the runway to repair and rearm. Attack helicopters can intercept aircraft with their six missiles.
 
-Heavy tanks use a 100 m heavy pulse mount against infantry. They close to pulse range unless holding position. The main gun favours armour and can fire at infantry when armour is absent. Squad members stagger their shots. Pulse bursts deliver three timed hits on a successful volley. Gauss infantry charge for 0.75 seconds against vehicles and deliver 2.5 times the usual damage with a longer reload.
+Heavy tanks use their current roof weapon against infantry. They close to secondary range unless holding position. The main gun favours armour and can fire at infantry when armour is absent. Squad members stagger their shots. Pulse bursts deliver three timed hits on a successful volley. Gauss infantry charge for 0.75 seconds against vehicles and deliver 2.5 times the usual damage with a longer reload.
 
 Choose a grenade or ground-fire target outside range to order an approach. Ordinary movement and attack orders allow travel time and expire after arrival or a prolonged engagement. Urgent objectives can intervene after 20 seconds. Hold, deploy and garrison orders persist. Retreating ground units move 30% faster while returning.
 
@@ -269,7 +273,7 @@ Build multiple barracks and vehicle depots with the same buttons. Each has its o
 
 Energy shield (ground vehicles). Absorbs 60 points of incoming damage after armour. Excess hits the hull. Recharge begins six seconds after the last absorption and restores six points per second.
 
-Railgun (heavy tanks). Replaces the cannon with an armour-piercing weapon delivering 68 damage at up to 260 m every 5.5 seconds before research bonuses. The roof pulse gun stays independent. Both modules can be fitted to one tank.
+Railgun (heavy tanks). Replaces the cannon with an armour-piercing weapon delivering 68 damage at up to 260 m every 5.5 seconds before research bonuses. The roof MG becomes an independent heavy pulse gun. Both modules can be fitted to one tank.
 
 Squads keep individual footing on turns and route around traffic. Routine automatic orders briefly favour the current destination. Direct orders and urgent actions override that preference.
 

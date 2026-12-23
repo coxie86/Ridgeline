@@ -29,7 +29,7 @@ func _init():
    assert(u.stats.range>reach and u.stats.range<b.REACH[1])
    assert(b.direct_accuracy(u,0,36,true)==0)
   if k=="HT":
-   target.p=u.p+Vector2(90,0)
+   target.p=u.p+Vector2(80,0)
    var previous=u.miss
    b.fire(u,target,true)
    assert(u.miss==previous and u.secondary_miss>0)

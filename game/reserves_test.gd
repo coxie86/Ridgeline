@@ -21,7 +21,11 @@ func run():
  g.command(57)
  g.command(96)
  var heavy=g.selected[0]
- assert(heavy.lane==2 and heavy.rail and heavy.shield and heavy.charge==60 and heavy.stats.damage==68)
+ assert(heavy.lane==2 and not heavy.rail and heavy.shield and heavy.charge==60 and heavy.stats.damage==39)
+ for i in [0,4]:e.yards[0][i].progress=1
+ assert(e.research(0,e.RAIL).ends_with("equipped"))
+ g.sync()
+ assert(heavy.rail and heavy.stats.damage==68)
  assert(heavy.team and not heavy.hold and g.actors[heavy.id].has_meta("rail"))
  var paid=e.stock[0]
  assert(b.call_reserves(1,1) is String and e.stock[0]==paid)
