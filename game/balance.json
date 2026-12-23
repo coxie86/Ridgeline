@@ -5,7 +5,7 @@
     "RIF": {
       "troops": 10,
       "speed": 3.8,
-      "range": 80,
+      "range": 55,
       "damage": 6,
       "reload": 1.1,
       "armor": 1,
@@ -17,7 +17,7 @@
     "MG": {
       "troops": 4,
       "speed": 3,
-      "range": 160,
+      "range": 105,
       "damage": 2.4,
       "reload": 0.21,
       "armor": 1,
@@ -29,7 +29,7 @@
     "ENG": {
       "troops": 6,
       "speed": 3.5,
-      "range": 45,
+      "range": 35,
       "damage": 4,
       "reload": 1.2,
       "armor": 1,
@@ -65,7 +65,7 @@
     "SNP": {
       "troops": 2,
       "speed": 4.4,
-      "range": 190,
+      "range": 145,
       "damage": 22,
       "reload": 4.5,
       "cost": 110,
@@ -140,7 +140,7 @@
     "HVI": {
       "troops": 7,
       "speed": 2.95,
-      "range": 95,
+      "range": 70,
       "damage": 10,
       "reload": 0.98,
       "armor": 0.6,

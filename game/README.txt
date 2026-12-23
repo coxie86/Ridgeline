@@ -1,4 +1,10 @@
-RIDGELINE 3D     /     0.67.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.67.1     /     ASHFALL CRATER
+
+Infantry balance
+
+Rifle squads now engage at 55 m, MG squads at 105 m and miniguns at 115 m. Fixed heavy machine guns still outrange mobile teams at 145 m. Spotting distances and vehicle weapons are unchanged.
+
+Both sides aim for roughly one rifle squad in five infantry squads under automatic recruitment. Heavy infantry also count toward the two squads needed to hold the line. Automation can replace losses sooner if fewer than two remain. When a specialist hits its limit the barracks look for another underrepresented role. Manual recruitment and starting armies are unchanged.
 
 Automatic reinforcement and adaptive recruitment
 
@@ -38,7 +44,7 @@ Select one engineer squad and right-click an unfinished friendly building or def
 
 Weapon ranges and accuracy
 
-On open ground, rifles reach 80 m, pulse rifles 90 m, heavy infantry 95 m and Gauss rifles 115 m. Engineers reach 45 m. SMG escorts cover 35 m. MG squads reach 160 m, miniguns 175 m and fixed heavy machine guns 210 m. Snipers reach 190 m or 250 m from a tower.
+On open ground, rifles reach 55 m, pulse rifles 65 m, heavy infantry 70 m and Gauss rifles 85 m. Engineers reach 35 m. SMG escorts cover 25 m. MG squads reach 105 m, miniguns 115 m and fixed heavy machine guns 145 m. Snipers reach 145 m or 185 m from a tower.
 
 Direct fire loses accuracy gradually after its close range band. In the open, rifle volleys go from 76% accuracy to about 30% at maximum range. Snipers and railguns retain more accuracy at distance. Deployment and garrisons still help. Choose Target and hover over a ground contact with a direct-fire unit to see distance and primary weapon accuracy before protection and armour.
 
@@ -219,7 +225,7 @@ Each side has its own limits. At 1,000 population the recruitment limits are as 
 
 Starting units, transported squads and queued orders across all buildings count. Full means that additional orders are locked until a loss or refund frees a slot. A reinforcement package needs enough room for every unit in it. Rejected orders spend no resources and do not trigger a cooldown.
 
-Automatic recruitment skips full vehicle types and replaces capped infantry with rifle squads. Upgraded squads use the same slots as their original type. Fixed defences are separate.
+Automatic recruitment skips full vehicle types and balances infantry by role within the available limits. Upgraded squads use the same slots as their original type. Fixed defences are separate.
 
 The limits scale with the match population ceiling. For each capped type, multiply limit_per_1000 in balance.json by the population ceiling divided by 1,000, round down and allow at least one. A rate of zero leaves the type uncapped. At 2,000 population each side can have four sniper teams.
 
@@ -227,7 +233,7 @@ Pulse rifles
 
 Press B and open Production > Armory. Research Pulse rifles once for 76 manpower, 304 materiel and 380 energy. All current and future rifle squads receive the upgrade. Look for the PLS label and three-shot violet bursts.
 
-Base damage rises from 6 to 7.2, range from 80 to 90 m and close-range open-ground accuracy from 76% to 86%. Close-range deployed accuracy rises from 88% to 93%. Close-range garrisoned accuracy remains 100%. Reload time, armour penetration, grenades and smoke are unchanged. Heavy infantry and machine guns retain longer range and higher sustained damage.
+Base damage rises from 6 to 7.2, range from 55 to 65 m and close-range open-ground accuracy from 76% to 86%. Close-range deployed accuracy rises from 88% to 93%. Close-range garrisoned accuracy remains 100%. Reload time, armour penetration, grenades and smoke are unchanged. Heavy infantry and machine guns retain longer range and higher sustained damage.
 
 Team upgrades
 
@@ -245,9 +251,9 @@ Auto research can buy these in order after the five existing technologies. The h
 
 Heavy infantry and Gauss rifles
 
-Heavy infantry (HVI) start with 125 morale and armour that absorbs 40% of ordinary rifle damage. Their heavy-calibre rifles deal 10 base damage per squad volley at a range of 95 m and bypass 25% of body armour.
+Heavy infantry (HVI) start with 125 morale and armour that absorbs 40% of ordinary rifle damage. Their heavy-calibre rifles deal 10 base damage per squad volley at a range of 70 m and bypass 25% of body armour.
 
-Gauss rifles deal 14 base damage at a range of 115 m and bypass 75% of body armour. Their cyan tracers and GSS label identify upgraded squads. They can threaten light vehicles, but heavy tanks still resist most of the damage. Cover remains effective against both weapons.
+Gauss rifles deal 14 base damage at a range of 85 m and bypass 75% of body armour. Their cyan tracers and GSS label identify upgraded squads. They can threaten light vehicles, but heavy tanks still resist most of the damage. Cover remains effective against both weapons.
 
 Minigun conversion
 
@@ -528,8 +534,8 @@ and does not measure army strength.
 DEFENCE MARKERS
 Hover over a marker to see its full name and range. The battery's red
 inner ring marks its minimum firing distance. Ranges are in map units.
-MIN   Mine trigger 3            HMG   Heavy machine gun 210
-OBS   Sniper tower 250           POD   Anti-vehicle missiles 6–190
+MIN   Mine trigger 3            HMG   Heavy machine gun 145
+OBS   Sniper tower 185           POD   Anti-vehicle missiles 6–190
 BAT   Artillery battery 20–330   BNK   Bunker cover
 MED   Field hospital
 Towers require a sniper. Fixed weapons need spotted targets. Smoke and

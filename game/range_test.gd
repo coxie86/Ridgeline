@@ -27,7 +27,7 @@ func _init():
   if k=="MG":
    b.supply.equip(u,"minigun")
    assert(u.stats.range>reach and u.stats.range<b.REACH[1])
-   assert(b.direct_accuracy(u,0,36,true)==0)
+   assert(b.direct_accuracy(u,0,26,true)==0)
   if k=="HT":
    target.p=u.p+Vector2(80,0)
    var previous=u.miss
@@ -38,7 +38,7 @@ func _init():
  var post=b.posts.back()
  post.progress=1
  var foe=b.spawn(1,1,"RIF",0)
- foe.p=post.p+Vector2(155,0)
+ foe.p=post.p+Vector2(b.REACH[1]-1,0)
  b.spot()
  assert(not foe.seen)
  var scout=b.spawn(0,1,"RIF",0)

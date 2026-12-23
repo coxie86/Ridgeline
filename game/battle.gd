@@ -599,7 +599,7 @@ func crew_ready(u):
  return true
 
 const SIGHT={"SNP":195.0,"MG":145.0,"AT":105.0,"HT":160.0,"LT":140.0,"IFV":115.0,"HVI":85.0}
-const SECONDARY={"MG":35,"AT":35,"HT":100,"LT":85,"AH":105,"TH":75}
+const SECONDARY={"MG":25,"AT":25,"HT":100,"LT":85,"AH":105,"TH":75}
 # Each pair is the fraction of reach where accuracy begins dropping and
 # the fraction of close-range hits retained at maximum distance.
 const CURVES={"SNP":Vector2(.55,.68),"HT":Vector2(.4,.52),"LT":Vector2(.4,.48),
@@ -1898,7 +1898,7 @@ func medical_step(dt):
 const WORKS=["Mine","Heavy MG","Tower","Missile pod","Battery","Bunker","Field hospital","Trench","Sensor mast","Point defence","SAM battery"]
 const COST=[45,220,150,320,480,200,250,95,180,350,390]
 const MIN_REACH=[0,0,0,6,20,0,0,0,0,0,0]
-const REACH=[3,210,250,190,330,0,0,0,220,30,Air.RANGE]
+const REACH=[3,145,185,190,330,0,0,0,220,30,Air.RANGE]
 var fires=[]
 var posts=[]
 var targets_sites=[]

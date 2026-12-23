@@ -41,7 +41,7 @@ func _init():
  e.turn[0]=3
  e.plan(0)
  assert(e.queues[0].any(func(q):return q.k=="HT"))
- assert(e.queues[0].any(func(q):return q.k=="RIF"))
+ assert(e.queues[0].any(func(q):return not e.vehicle(q.k) and q.k!="RIF"))
  assert(not e.queues[0].any(func(q):return q.k in ["MTR","ART","RKT"]))
  print("PASS losses release slots and automation skips full types")
  b.cfg.population=2000

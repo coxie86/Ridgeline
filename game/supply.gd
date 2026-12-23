@@ -5,7 +5,7 @@ const POSTS=["Power plant","Barracks","Barracks","Vehicle depot","Armory","Airfi
 const AIRFIELD=5
 const FLEET=["LST","DDG","CRS"]
 const TECH=["Ceramic plates","Thermal sights","Trauma kits","Loader assist","Composite armour","Miniguns","Gauss rifles","Energy shields","Railguns","Pulse rifles"]
-const BENEFIT=["Infantry take 15% less damage","Infantry sight +4, excluding snipers","Medics stabilise in 2 seconds instead of 3","Vehicle primary reload time −15%","Vehicles take 15% less damage","MG squads • 20 rounds/s after spin-up","Heavy infantry • range 115, 14 damage","Ground vehicles • 60 rechargeable HP","Heavy tanks • railgun + heavy pulse gun","RIF • 7.2 damage, 90 m, 86% close"]
+const BENEFIT=["Infantry take 15% less damage","Infantry sight +4, excluding snipers","Medics stabilise in 2 seconds instead of 3","Vehicle primary reload time −15%","Vehicles take 15% less damage","MG squads • 20 rounds/s after spin-up","Heavy infantry • range 85, 14 damage","Ground vehicles • 60 rechargeable HP","Heavy tanks • railgun + heavy pulse gun","RIF • 7.2 damage, 65 m, 86% close"]
 const PRICE=[260,220,150,330,380,420,820,980,1250,760]
 const MINIGUN=5
 const GAUSS=6
@@ -205,13 +205,13 @@ func equip(u,key):
  u[key]=true
  if key=="pulse":
   u.stats=u.stats.duplicate()
-  u.stats.merge({"damage":7.2,"range":90},true)
+  u.stats.merge({"damage":7.2,"range":65},true)
  elif key=="gauss":
   u.stats=u.stats.duplicate()
-  u.stats.merge({"damage":14,"range":115},true)
+  u.stats.merge({"damage":14,"range":85},true)
  elif key=="minigun":
   u.stats=u.stats.duplicate()
-  u.stats.range=175
+  u.stats.range=115
   u.stats.damage=.72
   u.stats.reload=.05
   u.merge({"spin":0.0,"angle":0.0,"trigger":false})
@@ -370,6 +370,34 @@ func assignments(s):
 func saving(s):
  return auto_train[s] and vehicle_turn[s]==0 and yards[s][3].paid and not queues[s].any(func(q):return vehicle(q.k)) and not army.any(func(u):return u.side==s and u.tank)
 
+# Weight squads rather than soldiers. Include queued and embarked units.
+# Only automatic barracks orders participate in the replacement interval.
+const MIX={"RIF":20,"HVI":17,"MG":15,"AT":13,"MED":13,"ENG":12,"MTR":6,"SNP":4}
+var last_rifle=[-5,-5]
+
+func rifle_due(s,count):
+ if count.RIF+count.HVI<2:return true
+ var infantry=0
+ for k in MIX:infantry+=count[k]
+ return turn[s]-last_rifle[s]>=5 and count.RIF*5<infantry+1
+
+func infantry_choice(s,count):
+ var remaining=cfg.population-pop(s)
+ var best=""
+ var score=INF
+ for k in MIX:
+  if k=="RIF" and not rifle_due(s,count):continue
+  if cfg.units[k].pop>remaining or at_limit(s,k) or not afford(s,unit_cost(k)+split(100)):continue
+  var weight=(count[k]+.5)/float(MIX[k])
+  if k=="ENG" and count.ENG<2:weight=-4
+  elif k=="RIF" and count.RIF+count.HVI<2:weight=-3
+  elif k=="MED" and count.MED<2:weight=-2
+  elif k=="MG" and count.MG<1:weight=-1
+  if weight<score:
+   best=k
+   score=weight
+ return best
+
 func plan(s,battle=null):
  if auto_build[s]:
   for i in [0,1,3,4,2,AIRFIELD]:
@@ -404,7 +432,7 @@ func plan(s,battle=null):
    if count[ship]>0:continue
    if afford(s,unit_cost(ship)):recruit(s,ship,1,true,6)
    break
- while armour<online(s,3) and count.ENG>0 and count.RIF>=2:
+ while armour<online(s,3) and count.ENG>0 and count.RIF+count.HVI>=2:
   var types=["LT","IFV","ART","HT","RKT"]
   # Skip saturated types even when several depots order in the same tick.
   var k=types[vehicle_turn[s]%types.size()]
@@ -426,45 +454,27 @@ func plan(s,battle=null):
    vehicle_turn[s]+=1
    armour+=1
   else:break
- if ready_site(s,AIRFIELD) and count.ENG>0 and count.RIF>=2 and not queues[s].any(func(q):return q.site==AIRFIELD):
+ if ready_site(s,AIRFIELD) and count.ENG>0 and count.RIF+count.HVI>=2 and not queues[s].any(func(q):return q.site==AIRFIELD):
   var air_type="JET" if elapsed>=210 and count.AH>count.JET else "AH"
   var counter=battle.response.counter(battle,s,{"air":"JET"}) if battle!=null else ""
   if counter!="" and recruit(s,counter,battle.closest_lane(battle.response.requests[s].p.y),true,AIRFIELD).contains("queued"):
    battle.response.record_training(battle,s)
   elif afford(s,unit_cost(air_type)+split(100)):recruit(s,air_type,-1,true,AIRFIELD)
- var mix=["AT","MED","SNP","MTR","HVI","MED","MG","ENG","RIF"]
  while pending<online(s):
-  if count.ENG>0 and count.RIF>=2:
+  if count.ENG>0 and count.RIF+count.HVI>=2:
    if saving(s) and pop(s)+cfg.units.LT.pop<=cfg.population:break
    if auto_build[s] and not yards[s][4].paid and yards[s][3].paid:break
    if auto_research[s] and ready_site(s,4) and unlocked[s].is_empty():break
-  var k=mix[turn[s]%mix.size()]
-  if count.ENG<2:k="ENG"
-  elif count.MED<2 and count.RIF>=2:k="MED"
-  elif count.RIF<5:k="RIF"
-  elif count.MG<2:k="MG"
-  if battle!=null and count.ENG>=2 and count.RIF>=3:
-   var task=battle.response.training(battle,s)
-   if task!=null:
-    var lane=battle.closest_lane(task.p.y)
-    if recruit(s,task.k,lane,true).contains("queued"):
-     battle.response.record_training(battle,s)
-     count[task.k]+=1
-     pending+=1
-     continue
-  if at_limit(s,k):k="RIF"
-  if pop(s)+cfg.units[k].pop>cfg.population:
-   k="RIF"
-   if pop(s)+cfg.units.RIF.pop>cfg.population:
-    # Only a few population points remain. Never bypass a specialist cap.
-    k=""
-    for fallback in ["MG","MED","ENG"]:
-     if not at_limit(s,fallback) and pop(s)+cfg.units[fallback].pop<=cfg.population:
-      k=fallback
-      break
-    if k=="":break
-  if not afford(s,unit_cost(k)+split(100)) or pop(s)+cfg.units[k].pop>cfg.population:break
-  recruit(s,k,-1,true)
+  var task=null
+  if battle!=null and count.ENG>=2 and count.RIF+count.HVI>=2:
+   task=battle.response.training(battle,s)
+   if task!=null and task.k=="RIF" and not rifle_due(s,count):task=null
+  var k=task.k if task!=null else infantry_choice(s,count)
+  if k=="":break
+  var lane=battle.closest_lane(task.p.y) if task!=null else -1
+  if not recruit(s,k,lane,true).contains("queued"):break
+  if task!=null:battle.response.record_training(battle,s)
+  if k=="RIF":last_rifle[s]=turn[s]
   count[k]+=1
   pending+=1
   turn[s]+=1
