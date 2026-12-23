@@ -64,9 +64,17 @@ func in_bounds(p,margin=0):
  return abs(p.x)<=extent.x-margin and abs(p.y)<=extent.y-margin
 
 var city=false
+var ocean=false
+const Navy=preload("res://navy.gd")
 var base_x=210
-func _init(crater=false,size=2,quick=false,hq_only=false,urban=false):
+func _init(crater=false,size=2,quick=false,hq_only=false,urban=false,sea=false):
+ ocean=sea
  city=urban
+ if ocean:
+  base_x=700
+  for side in 2:
+   for pad in supply.yards[side]:pad.p.x+=(2*side-1)*490
+  Navy.setup(self)
  if city:
   base_x=840
   for side in 2:
@@ -75,8 +83,8 @@ func _init(crater=false,size=2,quick=false,hq_only=false,urban=false):
  annihilation=hq_only
  supply.sectors=points
  if quick:supply.stock=[Vector3(750,1250,500),Vector3(750,1250,500)]
- if city or crater:
-  ash=preload("res://city.gd").new() if city else preload("res://ash.gd").new()
+ if ocean or city or crater:
+  ash=preload("res://strait.gd").new() if ocean else preload("res://city.gd").new() if city else preload("res://ash.gd").new()
   extent=ash.EXTENT
  for y in lanes:
   points.append({"p":Vector2(0,y),"owner":-1,"cap":0.0,"busy":false})
@@ -125,7 +133,7 @@ func _init(crater=false,size=2,quick=false,hq_only=false,urban=false):
     walls.back().roof=ash.towers[at]
     walls.back().hp=1100
   for warehouse in ash.SHEDS:fort(ash.pos(warehouse),-1)
-  for at in [] if city else [Vector2(-28,-142),Vector2(12,-139),Vector2(-26,124),Vector2(12,128),Vector2(-134,-32),Vector2(148,-34)]:
+  for at in [] if city or ocean else [Vector2(-28,-142),Vector2(12,-139),Vector2(-26,124),Vector2(12,128),Vector2(-134,-32),Vector2(148,-34)]:
    fort(at,-1)
  else:
   for d in [-1,1]:
@@ -226,6 +234,7 @@ func spawn(s,i,k,slot):
   u.merge({"velocity":Vector2.ZERO,"pitch":0.0,"bank":0.0,"lift_time":1.0,"flare_height":Air.HEIGHT})
   u.merge({"altitude":Air.HEIGHT,"missiles":Air.MISSILES if k=="AH" else 4 if k=="JET" else 0,"service_at":-1.0,"turnaround":0.0,"departing":false,"gun_target":null,"flares":Air.CAPACITY,"flare_ready":0.0,"flare_time":-10.0,"flare_pos":p,"cargo":null})
   u.sight=52 if k=="JET" else 27
+ if k in Navy.TYPES:Navy.berth(self,u)
  for tech in supply.unlocked[s]:supply.apply_tech(u,tech)
  army.append(u)
  enlist(u)
@@ -301,6 +310,7 @@ func absorb(u,damage,source=null,gun=""):
 
 func retreat_to_hq(u):
  if u.tank:
+  if u.has("naval"):Navy.release_pair(self,u)
   u.retreat=true
   return
  if u.forced_return:return
@@ -321,6 +331,8 @@ func order(group,dest):
  var i=0
  for u in group:
   if u.forced_return:continue
+  if u.has("salvo"):u.erase("salvo")
+  if ocean and (u.has("ferry") or u.has("naval")):Navy.release_pair(self,u)
   u.erase("roof_wall")
   u.erase("mission")
   u.erase("payload")
@@ -725,6 +737,10 @@ func seek_shelter(u,dt):
  return true
 
 func think(u,dt):
+ if u.has("naval"):
+  Navy.update(self,u,dt)
+  return
+ if u.has("ferry") and Navy.march(self,u,dt):return
  if u.has("manual_until") and not u.hold and u.mark==null and not u.retreat and not inside(u) and not u.has("mission") and not u.get("pickup",0) and not u.has("drop"):
   if u.target!=null and u.p.distance_to(u.target)<2 and not u.pursuit:
    u.manual_until=minf(u.manual_until,clock+25)
@@ -796,6 +812,9 @@ func think_unit(u,dt):
   var alt=points[3+s]
   if alt.owner==s:alt=points[4-s]
   if u.lane==1 and (u.slot==1 or p.owner==s) and alt.owner!=s:p=alt
+ if ocean and u.target==null:
+  var west=u.p.x<0
+  p=points[(0 if west else 2) if u.lane==0 else (3 if west else 4)]
  if s==0 and u.target==null:
   var value=1
   for obj in points+supply.depots:
@@ -1104,6 +1123,7 @@ func think_unit(u,dt):
    if (site.owner!=s or site.busy) and (s==1 or priorities.get(site.p,1)>0):
     g=site.p
     raid=true
+ if ocean and u.target==null and u.p.x*d>0 and held and u.k in ["HVI","RIF","LT","HT","AT"]:g=h.p
  # Once a lane is secured, send the fighting line through to the HQ.
  if annihilation and not raid and u.target==null and u.k in ["HVI","RIF","MG","AT","IFV","LT","HT"]:
   if held or u.p.x*d>75 or (clock>100 and u.slot in [1,4]):
@@ -1345,7 +1365,7 @@ func step(dt):
   var before=u.p
   var stationary=u.still
   think(u,dt)
-  if before!=u.p and not u.air:
+  if before!=u.p and not u.air and not u.has("naval"):
    resolve_motion(u,before)
    if not u.moving:u.still=stationary+dt
   if victor>=0:
@@ -1355,12 +1375,13 @@ func step(dt):
  medical_step(dt)
  for u in army.duplicate():
   if u.hp>0:continue
-  if u.tank:casualty(u.p,u.side,u.dir.angle(),u.k)
+  if u.tank and not u.has("naval"):casualty(u.p,u.side,u.dir.angle(),u.k)
   army.erase(u)
   disband(u)
  for p in points+supply.depots:
   var count=[0,0]
   for u in army:
+   if ocean and u.has("naval") and p.p==Vector2.ZERO and u.p.length()<60:count[u.side]+=1
    if not u.tank and not u.retreat and u.p.distance_to(p.p)<4.2:count[u.side]+=1
   p.busy=count[0]>0 and count[1]>0
   if p.busy:continue
@@ -1423,7 +1444,7 @@ func blocked(a,b):
   if Geometry2D.get_closest_point_to_segment(cl.p,a,b).distance_squared_to(cl.p)<10.24:return true
  return false
 
-func visible_at(p,s=0,limit=100):
+func visible_at(p,s=0,limit=700):
  for mast in posts:
   if mast.i==8 and mast.side==s and mast.hp>0 and mast.progress>=1 and mast.p.distance_to(p)<min(limit,REACH[8]) and not blocked(mast.p,p):return true
  var h=bases[s].p
@@ -1442,7 +1463,7 @@ func spot():
  for a in targets_sites:
   a.seen=not a.has("invoice") and a.hp>0 and a.i!=0 and (a.progress<1 or a.i in [1,2,3,4,10]) and visible_at(a.p,1-a.side)
  for u in army:
-  var limit=100
+  var limit=700 if ocean else 100
   if u.k=="SNP":limit=14 if clock<u.reveal else 7
   u.seen=visible_at(u.p,1-u.side,limit) or (u.air and posts.any(func(a):return a.i==10 and a.hp>0 and a.progress>=1 and a.side!=u.side and a.p.distance_to(u.p)<=Air.RANGE))
 
@@ -1470,6 +1491,10 @@ func launch(u,p,k,power,tube=0,lock=null):
   var rack=Air.MISSILES-u.missiles
   var rail=Vector3(.95,-.22,(-1 if rack%2==0 else 1)*(1.23+floori(rack/2.0)*.39))
   origin=Vector3(u.p.x,surface(u.p)+u.altitude,u.p.y)+Air.frame(u)*(Vector3(0,-.4,0) if k=="ART" else rail)
+ if u.get("k","")=="CRS":
+  var pivot=u.p+u.dir*[-7,3,7][tube]
+  var muzzle_xy=pivot+Vector2.from_angle(u.bearing)*3.7
+  origin=Vector3(muzzle_xy.x,2.26,muzzle_xy.y)
  if u.get("i",-1)==10:
   var tube_end=u.p+u.p.direction_to(p)*1.17+u.p.direction_to(p).orthogonal()*.76
   origin=Vector3(tube_end.x,surface(u.p)+3.23,tube_end.y)
@@ -1508,7 +1533,7 @@ func launch(u,p,k,power,tube=0,lock=null):
  if lock!=null:
   r.lock=lock
   r.aerial=lock.air
- if ash and not mine and not r.get("aerial",false):
+ if ash and not ocean and not mine and not r.get("aerial",false):
   # Truncate the same parabola at first terrain contact, preserving velocity.
   var steps=ceili(dist*4)
   for j in range(1,steps):
@@ -1659,6 +1684,7 @@ func mortar(u,enemy,closest,dt):
 
 func passable(p,vehicle=false):
  if not in_bounds(p):return false
+ if ocean:return in_bounds(p) and not ash.water(p)
  if city:return ash.open(p)
  if ash and vehicle and ash.rubble.has(p.round()):return true
  return not ash or (ash.grid.is_in_boundsv(Vector2i(p.round())) and not ash.grid.is_point_solid(Vector2i(p.round())))
@@ -1967,6 +1993,11 @@ func focus_fire(group,enemy):
  var count=0
  for u in group:
   if u.forced_return:continue
+  if u.has("naval"):
+   if u.k!="LST" and enemy.get("air",false)==(u.k=="DDG"):
+    u.pursuit=enemy.id
+    count+=1
+   continue
   if u.k=="JET" and not enemy.get("air",false):continue
   if u.k=="TH" and (u.cargo==null or enemy.has("i") or enemy.k in ["LT","HT"]):continue
   if (enemy.get("air",false) and u.k not in ["AT","AH","JET"]) or u.k=="MED" or (u.k=="SNP" and (enemy.tank or enemy.has("i"))):continue
@@ -1988,6 +2019,10 @@ func approach(u,action,p,near_range,far_range):
  return "Moving into range"
 
 func ability(u,action,p):
+ if u.k=="CRS" and action==63:
+  if u.retreat or not in_bounds(p) or not in_range(u,p):return "Sail within 950 m of the target"
+  u.salvo=p
+  return "Broadside ordered"
  if u.forced_return:return "Retreating to HQ"
  if action==69 and u.dig>=0:
   order([u],null)

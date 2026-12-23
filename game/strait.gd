@@ -1,0 +1,162 @@
+extends RefCounted
+# Analytic shore and flat navigable water. No map-sized navigation grid.
+const EXTENT=Vector2(8000,8000)
+const NODES=[[-690,-120],[0,0],[690,120],[-645,110],[645,-110]]
+const NAMES=["West ridge","Shipping lane","East ridge","West beach","East beach"]
+const PLANTS=[[-772,-58],[772,58],[-780,95],[780,-95],[-2100,3100],[2100,-3100]]
+const FACILITIES=[[-890,-245],[890,-245],[-890,245],[890,245]]
+const GATES=[0,0,2,2,0,2,0,0,2,2]
+const SHEDS=[]
+const ROADS=[[[-700,-300],[-700,300]],[[700,-300],[700,300]]]
+var lots=[]
+var frontage={}
+var roads={}
+var rubble={}
+var shelter={}
+static func pos(a):return Vector2(a[0],a[1])
+static func coast(z):
+ var t=maxf(absf(z)-320,0)
+ return 620+t*.24+minf(t/1300,1)*(240*sin(z*.0019)+85*sin(z*.005))
+static func water(p):return absf(p.x)<coast(p.y)
+static func height(_p):return 0.0
+static func occluded(_a,_b):return false
+static func clear_run(a,b,_vehicle):return a.x*b.x>0 and not water(b)
+static func steer(u,g):
+ var d=signf(u.p.x)
+ var limit=coast(g.y)+1
+ if g.x*d<limit:g.x=d*limit
+ if absf(u.p.x)<coast(u.p.y)+2 and absf(g.y-u.p.y)>2:g.x=d*(coast(u.p.y)+8)
+ return g
+static func chart(h,c,k,span=8000):
+ var bounds=Vector2.ONE*span
+ h.draw_rect(Rect2(c-bounds*k,bounds*2*k),Color("21495e"))
+ for d in [-1,1]:
+  var edge=PackedVector2Array()
+  for z in range(-span,span+1,125):edge.append(c+Vector2(d*coast(z),z)*k)
+  var poly=edge.duplicate()
+  for z in [span,-span]:poly.append(c+Vector2(d*span,z)*k)
+  h.draw_colored_polygon(poly,Color("455940"))
+  h.draw_polyline(edge,Color("d4b588"),2)
+func _init():
+ for d in [-1,1]:
+  for z in [-140,-82,-50,54,84,153]:
+   var p=Vector2(d*(738+z%9),z)
+   lots.append(p)
+   frontage[p]=Vector2(-d,0)
+  for z in range(-300,301):
+   for x in range(697,704):roads[Vector2(x*d,z)]=true
+
+func render(g,k):
+ var surface=MeshInstance3D.new()
+ surface.mesh=PlaneMesh.new()
+ surface.mesh.size=EXTENT*2
+ var mat=ShaderMaterial.new()
+ mat.shader=Shader.new()
+ mat.shader.code="""shader_type spatial;
+ varying vec2 p;
+ void vertex(){p=VERTEX.xz;}
+ float grain(vec2 v){return fract(sin(dot(v,vec2(17.27,53.77)))*1735.81);}
+ void fragment(){
+ float t=max(abs(p.y)-320.,0.);
+ float shore=abs(p.x)-620.-t*.24-min(t/1300.,1.)*(240.*sin(p.y*.0019)+85.*sin(p.y*.005));
+ float n=grain(floor(p*4.));
+ float w=sin(p.x*1.7+sin(p.y*.76+TIME)+TIME*1.8)+sin(p.y*3.+p.x*.54-TIME)+n;
+ vec3 sea=mix(vec3(.016,.081,.14),vec3(.045,.32,.33),exp(min(shore*.035,0.)))+w*.013;
+ if(abs(shore+1.5+w*.52)<.45)sea+=vec3(.39);
+ vec3 grass=mix(vec3(.12,.16,.05),vec3(.24,.26,.105),.5+.24*sin(p.y*.12)+.24*sin(p.x*.15+p.y*.05));
+ vec3 land=mix(vec3(.57,.46,.28),grass,smoothstep(4.,13.,shore+2.*n))+n*.036;
+ if(abs(abs(p.x)-700.)<3.5 && abs(p.y)<300.)land=vec3(abs(abs(p.x)-700.)<.09 && mod(p.y,6.)<3.?.62:.105)+n*.022;
+ ALBEDO=shore<0.?sea:land;
+ ROUGHNESS=shore<0.?.45:1.;
+ }"""
+ surface.material_override=mat
+ g.add_child(surface)
+ var rng=RandomNumberGenerator.new()
+ rng.seed=813
+ k.tile_span=128
+ for d in [-1,1]:
+  for i in 4600:
+   var z=rng.randf_range(-7900,7900) if i>680 else rng.randf_range(-360,360)
+   var x=coast(z)+rng.randf_range(14,4300 if i>680 else 300)
+   if x<790 and absf(z)<145:continue
+   if absf(x-700)<5:continue
+   var p=Vector3(x*d,0,z)
+   k.part(p+Vector3.UP*1.4,Vector3(.45,3,.45),"574235",2)
+   k.part(p+Vector3.UP*3.8,Vector3(3,6,3),"374932" if i%2 else "465637",1)
+  for j in 200:
+   var z=rng.randf_range(-340,340)
+   k.part(Vector3(d*(coast(z)+rng.randf_range(1,9)),.04,z),Vector3(.7,.34,.55),"897f71",3)
+ k.flush(g.at(Vector2.ZERO))
+
+static func dock(root,k,side):
+ root.rotation.y=PI*side
+ k.box(0,.32,0,11,.64,9,"746e61")
+ for z in [-4,4]:
+  k.box(10,.35,z,13,.7,1.3,"928574")
+  for x in range(5,17,3):k.box(x,.65,z,.38,1.65,.38,"34373a")
+ for i in 3:k.box(-2,1.4,i*2-2,4,1.6,1.8,["925140","566775","be8b43"][i])
+ k.box(3,3,-3,1,6,1,"d39538")
+ k.box(6,6,-3,10,.55,.65,"e4aa43")
+ k.box(10,5,-3,.09,2,.09,"333333")
+ k.box(3,4,-2,1.7,1.6,1.5,k.TEAM[side])
+ k.flush(root)
+
+static func model(k,u):
+ var n=Node3D.new()
+ var length=20 if u.k=="CRS" else 15 if u.k=="DDG" else 11
+ var paint=k.TEAM[u.side]
+ k.box(0,.55,0,length,1.25,4,"374651")
+ k.box(0,1.21,0,length,.2,3.8,"73858b")
+ for d in [-1,1]:
+  k.box(0,.96,d*2,length*.84,.28,.08,paint)
+
+ k.box(-2,2,0,3,2,3.1,"637480")
+ k.box(-2,3.15,0,2.7,.61,2.9,"253948")
+ k.box(-2,3.6,0,3,.32,3.2,paint)
+ if u.k=="LST":
+  for d in [-1,1]:k.box(2,1.72,1.85*d,6,.8,.3,"637480")
+  k.box(5.45,1.85,0,.25,1.15,3.7,"b18f53")
+ else:
+  k.box(-1,5,0,.24,4,.24,"909fa5")
+  k.box(-1,6,0,.22,.15,2.8,"b2bcc0")
+  if u.k=="DDG":
+   k.part(Vector3(-1,7,0),Vector3.ONE*1.7,"cedadc",3)
+   for j in 6:k.box(2+j%3,2,-.6+floor(j/3.0)*1.2,.8,1.5,.8,"374651")
+  else:
+   for x in [-7,3,7]:
+    k.part(Vector3(x,1.8,0),Vector3(2.5,1.2,2.5),"54636e",2)
+ k.flush(n)
+ if u.k=="CRS":
+  for x in [-7,3,7]:
+   var gun=Node3D.new()
+   n.add_child(gun)
+   gun.position=Vector3(x,2.26,0)
+   gun.add_to_group("naval_guns")
+   for z in [-.42,.42]:k.box(1.7,0,z,4,.26,.26,"222e38")
+   k.flush(gun)
+ if u.k=="LST":
+  var deck=Node3D.new()
+  deck.name="Cargo"
+  n.add_child(deck)
+  k.box(2,2,0,4,1.4,2.7,"656949")
+  k.box(2,2.72,0,3.7,.12,.5,paint)
+  k.flush(deck)
+ var wake=Node3D.new()
+ wake.name="Wake"
+ n.add_child(wake)
+ for d in [-1,1]:
+  for j in 12:
+   k.box(-length*.5-j*.63,.05,d*(1.55+j*.25),.94,.08,.18+j*.03,"a3cccc" if j<6 else "638d97",d*.34)
+ k.flush(wake)
+ return n
+
+static func pose(a,u,now):
+ a.position=Vector3(u.p.x,.08*sin(now*1.4+u.id),u.p.y)
+ a.rotation.y=-u.dir.angle()
+ var wake=a.get_node("Wake")
+ wake.visible=u.moving
+ wake.position.x=-fmod(now*4,.6)
+ if u.k=="LST":a.get_node("Cargo").visible=u.cargo!=null
+ if u.k=="CRS":
+  for gun in a.get_children():
+   if gun.is_in_group("naval_guns"):gun.rotation.y=u.dir.angle()-u.bearing

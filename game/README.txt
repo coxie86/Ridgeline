@@ -1,4 +1,12 @@
-RIDGELINE 3D     /     0.58.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.59.0     /     ASHFALL CRATER
+
+Choose Meridian in match setup for Meridian Strait, a 16 × 16 km battlefield. Two land masses face each other across a 1.24 km shipping lane at the ports. Four coastal objectives are captured by infantry. Bring ships within 60 m of the centre of B to capture the shipping lane. In Strategy, switch between Port view and Full ocean.
+
+Both teams start with a powered dock. Select it or open Strategy > Production > Dock to train ships. View home dock centres the camera on the harbour. Training shares the existing resource and population systems.
+
+* LST transport carries one infantry squad or one ground vehicle. Select the ship and right-click a friendly unit, or reverse the selection. Both head to the same beach. Wait for Carrying, then right-click land on the other coast to unload. Right-click open water to sail without unloading. The cargo still uses population and is lost if the ship sinks.
+* DDG destroyer detects contacts within 650 m and automatically engages aircraft within 380 m with guided missiles.
+* CRS cruiser fires three shells per salvo out to 950 m. Choose Bombard ground or Shift + right-click a location on the strategy map. Sail within range before ordering a salvo. Destroyers can spot targets for cruisers.
 
 Open Build from Strategy or a selected engineer. Base contains production and support buildings. Fortifications contains trenches, bunkers, towers, hospitals and sensors. Weapons contains mines, guns, launchers and interceptors.
 

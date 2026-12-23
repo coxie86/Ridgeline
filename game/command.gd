@@ -75,7 +75,7 @@ func _draw():
   return
  environment_fx(b)
  if game.fog or game.explore:
-  var size_factor=4 if b.city else 1
+  var size_factor=32 if b.ocean else 4 if b.city else 1
   var corner=game.screen(Vector2(-252,-280)*size_factor)
   draw_set_transform_matrix(Transform2D(game.screen(Vector2(-251,-280)*size_factor)-corner,game.screen(Vector2(-252,-279)*size_factor)-corner,corner))
   if game.fog:draw_texture(game.mist,Vector2.ZERO)
@@ -201,7 +201,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.58.0",12,GREY)
+ text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.59.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -239,7 +239,7 @@ func _draw():
  var single=game.selected[0] if game.selected.size()==1 else null
  var vehicle=single!=null and single.tank
  if not game.selected.is_empty():
-  if game.selected.any(func(v):return v.k!="MED"):button(60,263,723,112,"Target",game.action==60)
+  if game.selected.any(func(v):return v.k not in ["MED","LST"]):button(60,263,723,112,"Target",game.action==60)
   button(4,384,723,102,"F  Auto")
   button(5,495,723,105,"R  Refit")
   if game.selected.all(func(v):return v.k!="MED"):button(65,609,723,100,"Hold",game.selected.all(func(v):return v.hold))
@@ -264,11 +264,11 @@ func _draw():
  if b.ash:
   var ground=game.ground(game.mouse)
   if b.in_bounds(ground):
-   var kind="Ash"
+   var kind=("Ocean" if b.ash.water(ground) else "Coast") if b.ocean else "Ash"
    if b.ash.roads.has(b.ash.cell(ground) if b.city else ground.round()):kind="Road"
    if b.ash.shelter.has(ground.round()):kind="Terrain cover"
    if b.ash.rubble.has(ground.round()):kind="Rubble • vehicles only"
-   elif not b.passable(ground):kind="Blocked"
+   elif not b.ocean and not b.passable(ground):kind="Blocked"
    cue="%s   /   Elevation %+.1f"%[kind,b.ash.height(ground)]
  if single!=null and b.in_tower(single):
   button(96,1080,723,250,"Return inside" if b.on_roof(single) else "Move to rooftop")
@@ -288,7 +288,12 @@ func _draw():
   else:
    button(83,1080,723,250,"Armory   /   Miniguns")
  elif vehicle:
-  if single.air:
+  if single.has("naval"):
+   var tip="Radar escort    /    Automatic anti-air" if single.k=="DDG" else "Shift + right click on map for a salvo"
+   if single.k=="CRS":button(63,718,723,184,"Bombard ground",game.action==63)
+   if single.k=="LST":tip="Right click friendly infantry or a vehicle to embark" if single.cargo==null else single.cargo.k+" aboard    /    Right click land to disembark"
+   text(Vector2(919 if single.k=="CRS" else 723,746),tip,15,GOLD)
+  elif single.air:
    if single.k=="JET":
     button(160,710,723,110,"Bomb")
     button(161,825,723,118,"Napalm")
@@ -369,6 +374,7 @@ func _draw():
 func unit_stats(u,b):
  var stats=u.stats
  var people="Gunship" if u.k=="AH" else "Transport" if u.k=="TH" else "Railgun" if u.rail else "Vehicle" if u.tank else "%d / %d troops"%[ceili(u.hp*stats.troops/100),stats.troops]
+ if u.has("naval"):people=b.Navy.TITLES[b.Navy.TYPES.find(u.k)]
  var reach="%d–%d"%[stats.get("minimum",0),stats.range]
  var reload=stats.reload*(.85 if u.tank and b.supply.unlocked[u.side].has(3) else 1.0)
  var weapon="Damage %.1f    Range %s    Reload %.2fs"%[stats.damage,reach,reload]
@@ -440,10 +446,21 @@ func panel(e):
  text(Vector2(1280,108),"%d / %d pop"%[e.pop(0),e.cfg.population],14,GOLD,true)
  var rates=e.income(0)
  text(Vector2(1000,135),"MP / MAT / EN   + %.1f / %.1f / %.1f per sec"%[rates.x,rates.y,rates.z],14,GREY)
- for i in 5:
-  button(95 if i==4 else 80+i,991+i*70,151,68,["Base","Infantry","Vehicles","Armory","Air"][i],game.production_tab==i)
+ var sea=game.sim.ocean
+ for i in (6 if sea else 5):
+  var w=58 if sea else 70
+  button(-20 if i==5 else 95 if i==4 else 80+i,991+i*w,151,w-2,(["Base","Inf","Veh","Tech","Air","Dock"] if sea else ["Base","Infantry","Vehicles","Armory","Air"])[i],game.production_tab==i)
  var tab=game.production_tab
- if tab==0:
+ if tab==5:
+  button(-26,997,498,334,"View home dock")
+  for i in 3:
+   var code=e.FLEET[i]
+   var spec=e.cfg.units[code]
+   var y=210+i*99
+   button(-21-i,997,y,334,"%s    %ds     %d / %d"%[game.sim.Navy.TITLES[i],spec.seconds,e.committed(0,code),e.unit_limit(code)])
+   text(Vector2(1001,y+55),e.label(e.unit_cost(code))+"   •   %d pop"%spec.pop,14,GOLD)
+   text(Vector2(1001,y+77),["Carries one squad or ground vehicle","650 m radar   /   380 m anti-air missiles","950 m guns   /   Three-shell salvo"][i],14,GREY)
+ elif tab==0:
   button(11,995,201,162,"Auto build "+("ON" if e.auto_build[0] else "OFF"),e.auto_build[0])
   button(12,1165,201,166,"Auto recruit "+("ON" if e.auto_train[0] else "OFF"),e.auto_train[0])
   text(Vector2(999,263),"Choose a building, then click the map.",14,GREY)
@@ -574,9 +591,12 @@ func tactical(b):
    ring(u.mark,2,GOLD)
   if u.k=="MG":
    for angle in [-.65,.65]:draw_line(game.screen(u.p),game.screen(u.p+u.dir.rotated(angle)*u.stats.range),GOLD,1.5)
+  if u.k=="DDG":
+   ring(u.p,u.stats.range,GOLD)
+   ring(u.p,u.sight,TEAM[0])
   if u.stats.has("minimum"):
    ring(u.p,u.stats.range,Color(GOLD,.5))
-   ring(u.p,u.stats.minimum,TEAM[1])
+   if u.stats.minimum>0:ring(u.p,u.stats.minimum,TEAM[1])
  for cl in b.smoke:
   if game.fog and not b.visible_at(cl.p) and not b.army.any(func(u):return u.side==0 and cl.p.distance_to(u.p)<14):continue
   game.damage.screen_smoke(self,cl)
@@ -745,13 +765,15 @@ var MAP_SCALE=Vector2(2,1.125)
 var MAP=Rect2(31,112,912,576)
 const PRIORITY=["Low","Normal","High","Critical","Absolute"]
 var fog_region=Rect2(24,24,456,512)
+var harbour=true
 func set_extent(extent):
  if game.sim.ash:
   MAP=Rect2(199,112,576,576)
   MINI=Rect2(1156,505,187.5,187.5)
  MAP_SCALE=MAP.size/(extent*2)
  MINI_SCALE=MINI.size.x/(extent.x*2)
- var span=extent/4 if game.sim.city else extent
+ if game.sim.ocean and harbour:MAP_SCALE=MAP.size/2000.0
+ var span=extent/32 if game.sim.ocean else extent/4 if game.sim.city else extent
  fog_region=Rect2(Vector2(252,280)-span,span*2)
 
 func map_xy(p):
@@ -802,16 +824,19 @@ func strategic(b):
   button(tab[0],tab[1],16,tab[2],tab[3],game.strategy==tab[0])
  draw_rect(MAP,Color("604a3e" if b.ash else "304a3e"))
  if b.ash:
-  b.ash.chart(self,MAP.get_center(),MAP_SCALE)
-  text(Vector2(35,150),"RIVERBEND" if b.city else "ASHFALL",22,GOLD)
-  text(Vector2(35,177),"2 × 2 km" if b.city else "500 × 500 m",16,WHITE)
-  text(Vector2(35,205),"Cyan  /  Roof" if b.city else "Grid  /  50 m",14,GREY)
+  if b.ocean and harbour:
+   b.ash.chart(self,MAP.get_center(),MAP_SCALE,1000)
+  else:b.ash.chart(self,MAP.get_center(),MAP_SCALE)
+  if b.ocean:button(-25,28,535,151,"Full ocean" if harbour else "Port view")
+  text(Vector2(35,150),"MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL",22,GOLD)
+  text(Vector2(35,177),("Port view" if harbour else "16 × 16 km") if b.ocean else "2 × 2 km" if b.city else "500 × 500 m",16,WHITE)
+  text(Vector2(35,205),"Naval theatre" if b.ocean else "Cyan  /  Roof" if b.city else "Grid  /  50 m",14,GREY)
   for i in 5:
    var pt=b.points[i]
    text(Vector2(35,264+i*38),"ABCDE"[i]+"   "+b.ash.NAMES[i],14,TEAM[pt.owner] if pt.owner>=0 else WHITE)
   text(Vector2(35,479),"$   Materiel depot",14,GOLD)
   text(Vector2(35,509),"F   Fuel or power",14,GOLD)
-  text(Vector2(35,632),"400 m" if b.city else "100 m",14,GREY)
+  text(Vector2(35,632),("400 m" if harbour else "3.2 km") if b.ocean else "400 m" if b.city else "100 m",14,GREY)
   draw_line(Vector2(35,647),Vector2(150.2,647),WHITE,3)
   text(Vector2(801,150),"FACILITIES",16,GOLD)
   for i in b.facilities.size():
@@ -832,15 +857,17 @@ func strategic(b):
   var y=112+i*(57.6 if b.ash else 48)
   draw_line(Vector2(MAP.position.x,y),Vector2(MAP.end.x,y),Color("dee8ef18"))
  if game.fog:
-  draw_texture_rect_region(game.mist,MAP,fog_region,Color(1,1,1,.72))
- if game.explore:draw_texture_rect_region(game.shroud,MAP,fog_region)
+  draw_texture_rect_region(game.mist,MAP,Rect2(220.75,248.75,62.5,62.5) if b.ocean and harbour else fog_region,Color(1,1,1,.72))
+ if game.explore:draw_texture_rect_region(game.shroud,MAP,Rect2(220.75,248.75,62.5,62.5) if b.ocean and harbour else fog_region)
  draw_territory(b)
  for a in b.bases:
   var p=map_xy(a.p)
+  if b.ocean and not MAP.has_point(p):continue
   draw_rect(Rect2(p-Vector2(16,12),Vector2(32,24)),TEAM[a.side])
   text(p+Vector2(0,5),"HQ",14,BG,true)
  for a in b.points+e.depots:
   var p=map_xy(a.p)
+  if b.ocean and not MAP.has_point(p):continue
   var col=TEAM[a.owner] if a.owner>=0 else GOLD
   draw_circle(p,14,BG)
   draw_circle(p,14,col,false,2,true)
@@ -853,6 +880,7 @@ func strategic(b):
  for a in e.yards[0]+b.posts+b.hospitals:
   if not b.clinic_active(a) or a.side or not a.get("paid",true) or a.get("hp",1)<=0:continue
   var p=map_xy(a.p)
+  if b.ocean and not MAP.has_point(p):continue
   if a.has("i") and not a.has("index"):
    var hover=game.mouse.distance_to(p)<16
    if hover and b.REACH[a.i]>0:
@@ -867,12 +895,20 @@ func strategic(b):
  for a in b.army:
   if a.side and game.fog and not a.seen:continue
   var p=map_xy(a.p)
+  if b.ocean and not MAP.has_point(p):continue
   if game.mouse.distance_to(p)<5:text(p+Vector2(0,-13),a.k+" "+str(a.id),13,WHITE,true)
   if game.selected.has(a):
    if a.target!=null and (not a.pursuit or b.contact(a)!=null):draw_dashed_line(p,map_xy(a.target),Color(GOLD,.62),1,5)
    draw_circle(p,7,WHITE,false,1.6,true)
   draw_circle(p,4 if a.tank else 3,TEAM[a.side])
  draw_rect(MAP,Color("849898"),false,1)
+ if b.ocean and game.selected.size()==1 and game.selected[0].has("naval"):
+  var vessel=game.selected[0]
+  if vessel.k=="CRS":text(Vector2(28,602),"Shift + RMB  /  Salvo",13,GOLD)
+  if vessel.k=="DDG":text(Vector2(28,602),"Radar   /   650 m",13,GOLD)
+  if MAP.has_point(game.mouse):
+   var distance=vessel.p.distance_to(map_point(game.mouse))
+   text(game.mouse+Vector2(14,-14),"%d m"%distance,14,GOLD if distance<=vessel.stats.range else WHITE)
  if game.placing>=0 and MAP.has_point(game.mouse):
   var problem=b.site_error(map_point(game.mouse),game.placing)
   var color=TEAM[1] if problem!="" else GOLD
@@ -1251,10 +1287,10 @@ func stats_panel(b):
  var e=b.supply
  var queued=0
  for q in e.queues[0]:queued+=b.cfg.units[q.k].pop
- var totals=[0,0,0]
+ var totals=[0,0,0,0]
  for u in b.army:
   if u.side:continue
-  totals[2 if u.air else 1 if u.tank else 0]+=1
+  totals[3 if u.has("naval") else 2 if u.air else 1 if u.tank else 0]+=1
   if u.get("cargo")!=null:totals[0]+=1
  var used=e.pop(0)
  draw_rect(Rect2(980,76,368,622),BG)
@@ -1263,7 +1299,7 @@ func stats_panel(b):
  bar(Vector2(1000,133),326,float(used)/b.cfg.population,TEAM[0],6)
  var rows=[
   ["Deployed population",used-queued],["Reserved in queues",queued],["Available population",b.cfg.population-used],
-  ["Infantry squads",totals[0]],["Ground vehicles",totals[1]],["Aircraft",totals[2]],
+  ["Infantry squads",totals[0]],["Ground / Ships","%d / %d"%[totals[1],totals[3]]],["Aircraft",totals[2]],
   ["Awaiting rescue",b.wounded.filter(func(w):return not w.side).size()],["Soldiers rescued",b.rescues[0]],["Manpower recovered",b.rescues[0]*b.RECOVERY_MP],
   ["Control points held",b.points.filter(func(o):return o.owner==0).size()],["Resource sites held",e.depots.filter(func(o):return o.owner==0).size()],["Unfunded plans",e.plans[0].size()]]
  for j in rows.size():

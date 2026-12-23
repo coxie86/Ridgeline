@@ -4,6 +4,7 @@ var pointers=preload("res://pointers.gd").new()
 
 static var crater=true
 static var city=false
+static var ocean=false
 const CAPS=[500,1000,1500,2000]
 static var cap=1000
 static var size_choice=2
@@ -14,7 +15,7 @@ var weapons=preload("res://weapon_light.gd").new()
 var lighting=preload("res://lighting.gd").new()
 static var quick=false
 static var hq_only=false
-var sim=preload("res://battle.gd").new(crater,size_choice,quick,hq_only,city)
+var sim=preload("res://battle.gd").new(crater,size_choice,quick,hq_only,city,ocean)
 var kit=preload("res://scenery.gd").new()
 var audio=preload("res://audio.gd").new()
 var cam=Camera3D.new()
@@ -52,7 +53,7 @@ func inspect_site(index):
  construction=false
  placing=-1
  index=sim.supply.yards[0][index].kind
- production_tab=4 if index==5 else 2 if index==3 else 3 if index==4 else 1 if index in [1,2] else 0
+ production_tab=5 if index==6 else 4 if index==5 else 2 if index==3 else 3 if index==4 else 1 if index in [1,2] else 0
  if strategy:strategy=10
 
 func site_at(pos,on_map):
@@ -120,7 +121,8 @@ func sync_yards():
   while built_models[side]<sites.size():
    var site=sites[built_models[side]]
    var model=at(site.p)
-   kit.base_site(model,site.kind,side)
+   if site.kind==6:sim.ash.dock(model,kit,side)
+   else:kit.base_site(model,site.kind,side)
    buildings.append([site,model])
    built_models[side]+=1
 
@@ -138,7 +140,7 @@ func ground(p):
  var ray=cam.project_ray_normal(p)
  var start=cam.project_ray_origin(p)
  var hit=start-ray*start.y/ray.y
- if sim.ash:
+ if sim.ash and not ocean:
   # Walk from above the rim to the first visible triangle, including
   # steep crater walls where fixed-point projection can oscillate.
   var top=15.0
@@ -500,7 +502,7 @@ func _ready():
  weapons.setup(self)
  if sim.ash:sim.ash.render(self,kit)
  else:kit.landscape(self,sim.CROSSINGS)
- if not city:kit.landscape_detail(self,sim)
+ if not city and not ocean:kit.landscape_detail(self,sim)
  for p in sim.supply.depots:
   kit.driveway(at(p.p),p,sim)
   kit.compound(at(p.p),p)
@@ -560,7 +562,10 @@ func aim():
  conditions.advance(0)
  if paused:lighting.update(self)
 func survey(center,r):
- if city:
+ if ocean:
+  center=center/32.0
+  r=maxf(1.2,r/32.0)
+ elif city:
   center=center/4.0
   r=r/4.0
  for y in range(max(0,int(center.y+280-r)),min(560,ceili(center.y+280+r))):
@@ -702,10 +707,13 @@ func sync():
  for u in sim.army:
   live[u.id]=u
   if not actors.has(u.id):
-   actors[u.id]=kit.unit(u)
+   actors[u.id]=sim.ash.model(kit,u) if u.has("naval") else kit.unit(u)
    add_child(actors[u.id])
   var a=actors[u.id]
   a.visible=(not fog or not u.side or u.seen) and not indoors(u)
+  if u.has("naval"):
+   sim.ash.pose(a,u,sim.clock)
+   continue
   if u.rail and not a.has_meta("rail"):
    kit.rail_turret(a.get_node("Turret"))
    a.set_meta("rail",true)
@@ -745,7 +753,7 @@ func sync():
    actors.erase(id)
  lighting.update(self)
  weapons.update(self)
- selected=selected.filter(func(u):return u.hp>0)
+ selected=selected.filter(func(u):return u.hp>0 and not u.has("aboard"))
  if selected.size()!=1 or selected[0].k!="ENG":construction=false
  if action==90 and not selected.has(caster):action=-1
  for e in beams.duplicate():
@@ -805,6 +813,23 @@ func command(i):
    selected=result
    sync()
    message("Reinforcements selected   /   "+["North","Centre","South"][selected[0].lane])
+  return
+ if i==-26:
+  command(58)
+  focus=world(sim.supply.yards[0][6].p+Vector2(31,0))
+  cam.size=70
+  aim()
+  return
+ if i==-25:
+  hud.harbour=not hud.harbour
+  hud.set_extent(sim.extent)
+  hud.sectors.clear()
+  return
+ if i==-20:
+  inspect_site(6)
+  return
+ if i in [-21,-22,-23]:
+  message(econ.recruit(0,econ.FLEET[-21-i],1,false,6))
   return
  if i==53:
   message(econ.recruit(0,"JET",lane,false,facility))
@@ -1011,6 +1036,19 @@ func map_order(button):
     placing=-1
     sync()
    return
+  if ocean:
+   var closest=6.0
+   var vessel=null
+   for v in sim.army:
+    if v.side or not v.has("naval"):continue
+    var distance_px=mouse.distance_to(hud.map_xy(v.p))
+    if distance_px<closest:
+     vessel=v
+     closest=distance_px
+   if vessel!=null:
+    selected=[vessel]
+    facility=-1
+    return
   var site=site_at(mouse,true)
   if site>=0:
    inspect_site(site)
@@ -1036,6 +1074,27 @@ func map_order(button):
  elif button==MOUSE_BUTTON_RIGHT:
   if selected.is_empty():
    message("Choose a front or platoon first")
+   return
+  if ocean and selected.size()==1:
+   var u=selected[0]
+   if u.k=="CRS" and Input.is_key_pressed(KEY_SHIFT):
+    message(sim.ability(u,63,p))
+    return
+   if u.k=="LST" and u.cargo!=null:
+    sim.order([u],p)
+    message("Sailing" if sim.ash.water(p) else "Landing at the shoreline")
+    return
+   for v in sim.army:
+    if v==u or v.side or mouse.distance_to(hud.map_xy(v.p))>6:continue
+    var ship=u if u.k=="LST" else v
+    var rider=v if u.k=="LST" else u
+    if ship.k=="LST" and sim.Navy.valid(rider):
+     message(sim.Navy.pickup(sim,ship,rider))
+     selected=[ship]
+     return
+  if ocean and selected.all(func(v):return v.has("naval")):
+   sim.order(selected,p)
+   message("Fleet under way")
    return
   var site=site_at(mouse,true)
   if site>=0:
@@ -1075,6 +1134,16 @@ func tower_at(pos,roof_only=false):
  return best
 
 func transport_at(pos,u):
+ if ocean and not u.retreat:
+  if u.k=="LST" and u.cargo!=null:
+   var point=ground(pos)
+   if not sim.ash.water(point):return ["unload",u,point]
+  for v in sim.army:
+   if v.side!=u.side or v==u:continue
+   var ship=u if u.k=="LST" else v
+   var rider=v if u.k=="LST" else u
+   if ship.k!="LST" or ship.cargo!=null or ship.retreat or not sim.Navy.valid(rider):continue
+   if minf(pos.distance_to(unit_screen(v)),pos.distance_to(unit_screen(v)-Vector2(0,15)))<24:return ["load",ship,rider]
  if u.retreat or u.hp<=0 or (u.tank and u.k!="TH"):return []
  if u.k=="TH" and u.cargo!=null:
   if pos.distance_to(screen(u.p,u.altitude))<24 or pos.distance_to(screen(u.p))<17:
@@ -1293,7 +1362,11 @@ func _input(e):
    return
   if context[0]=="load":
    selected=[p]
-   message(sim.Air.request_pickup(sim,p,context[2]))
+   message(sim.Navy.pickup(sim,p,context[2]) if p.k=="LST" else sim.Air.request_pickup(sim,p,context[2]))
+   return
+  if context[0]=="unload" and p.k=="LST":
+   sim.order([p],context[2])
+   message("Landing at the nearest shore")
    return
   if context[0] in ["unload","hover"]:
    message(sim.Air.cargo_action(sim,p))
@@ -1301,7 +1374,7 @@ func _input(e):
   if context[0]=="aim":
    var result="Select an MG, mortar or artillery crew"
    for u in selected:
-    if u.k in ["MTR","ART","RKT","MG"]:result=sim.ability(u,63,p)
+    if u.k in ["MTR","ART","RKT","MG","CRS"]:result=sim.ability(u,63,p)
    message(result)
    return
   if context[0]=="blocked":

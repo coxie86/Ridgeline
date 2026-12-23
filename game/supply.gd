@@ -3,6 +3,7 @@ extends RefCounted
 const TYPES=["RIF","MG","ENG","LT","HT","SNP","MTR","AT","MED","IFV","ART","HVI","RKT","AH","TH","JET"]
 const POSTS=["Power plant","Barracks","Barracks","Vehicle depot","Armory","Airfield"]
 const AIRFIELD=5
+const FLEET=["LST","DDG","CRS"]
 const TECH=["Ceramic plates","Thermal sights","Trauma kits","Loader assist","Composite armour","Miniguns","Gauss rifles","Energy shields","Railguns","Pulse rifles"]
 const BENEFIT=["Infantry take 15% less damage","Infantry sight +4, excluding snipers","Medics stabilise in 2 seconds instead of 3","Vehicle primary reload time −15%","Vehicles take 15% less damage","MG squads • 20 rounds/s after spin-up","Heavy infantry • range 17, 14 damage","Ground vehicles • 60 rechargeable HP","Heavy tanks • range 30, 68 damage","RIF • 7.2 damage, 13 range, 86% accuracy"]
 const PRICE=[260,220,150,330,380,420,820,980,1250,760]
@@ -110,6 +111,7 @@ func online(s,kind=1):
  return n
 
 func title(yard):
+ if yard.kind==6:return "Dock"
  var label=POSTS[yard.kind]
  if yard.kind in [1,3]:
   var n=0
@@ -140,7 +142,7 @@ func price(i):
  return [cfg.plant_cost,cfg.barracks_cost,cfg.barracks_cost,cfg.depot_cost,cfg.armory_cost,cfg.airfield_cost][i]
 
 func ready_site(s,i):
- return yards[s][0].progress>=1 and yards[s][i].progress>=1
+ return i<yards[s].size() and (yards[s][i].kind==6 or yards[s][0].progress>=1) and yards[s][i].progress>=1
 
 func vehicle(k):
  return cfg.units[k].troops==0
@@ -285,7 +287,8 @@ func at_limit(s,k):
  return limit>0 and committed(s,k)>=limit
 
 func recruit(s,k,lane=-1,automatic=false,site=-1):
- var kind=AIRFIELD if k in ["AH","TH","JET"] else 3 if vehicle(k) else 1
+ var kind=6 if k in FLEET else AIRFIELD if k in ["AH","TH","JET"] else 3 if vehicle(k) else 1
+ if kind==6 and online(s,6)==0:return "Dock required"
  if kind==AIRFIELD and not ready_site(s,AIRFIELD):return "Complete the airfield and power first"
  if site>=0 and (site>=yards[s].size() or yards[s][site].kind!=kind or not ready_site(s,site)):return "Choose a compatible powered building"
  if kind==3 and online(s,3)==0:return "Complete the vehicle depot and power first"
@@ -358,7 +361,7 @@ func plan(s):
    break
  if not auto_train[s]:return
  var count={}
- for code in TYPES:count[code]=0
+ for code in TYPES+FLEET:count[code]=0
  for u in army:
   if u.side==s and u.hp>0:
    count[u.k]+=1
@@ -367,9 +370,14 @@ func plan(s):
  var armour=0
  for q in queues[s]:
   count[q.k]+=1
-  if q.site==AIRFIELD:continue
+  if q.site==AIRFIELD or q.k in FLEET:continue
   if vehicle(q.k):armour+=1
   else:pending+=1
+ if s==1 and online(s,6) and not queues[s].any(func(q):return q.k in FLEET):
+  for ship in ["LST","CRS","DDG"]:
+   if count[ship]>0:continue
+   if afford(s,unit_cost(ship)):recruit(s,ship,1,true,6)
+   break
  while armour<online(s,3) and count.ENG>0 and count.RIF>=2:
   var types=["LT","IFV","ART","HT","RKT"]
   # Skip saturated types even when several depots order in the same tick.
@@ -455,9 +463,10 @@ func update(battle,dt):
    var q=queue[i]
    if q.left>.000001:continue
    queue.remove_at(i)
-   var slot={"RIF":produced[s]%2,"MG":2,"ENG":3,"LT":4,"HT":4,"SNP":1,"MTR":2,"AT":3,"ART":2,"HVI":0,"RKT":2,"MED":3,"IFV":4,"AH":4,"TH":4,"JET":4}[q.k]
+   var slot=0 if q.k in FLEET else {"RIF":produced[s]%2,"MG":2,"ENG":3,"LT":4,"HT":4,"SNP":1,"MTR":2,"AT":3,"ART":2,"HVI":0,"RKT":2,"MED":3,"IFV":4,"AH":4,"TH":4,"JET":4}[q.k]
    var u=battle.spawn(s,q.lane,q.k,slot)
-   if u.air:
+   if q.k in FLEET:pass
+   elif u.air:
     u.p=yards[s][AIRFIELD].p+Vector2(0,-10)
     if u.k=="JET":
      u.p=yards[s][AIRFIELD].p+Vector2(0,-9)
