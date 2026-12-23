@@ -65,6 +65,8 @@ func in_bounds(p,margin=0):
 
 var city=false
 var ocean=false
+var next_ferry=0.0
+var next_ship=[0.0,0.0]
 const Navy=preload("res://navy.gd")
 var base_x=210
 func _init(crater=false,size=2,quick=false,hq_only=false,urban=false,sea=false):
@@ -331,6 +333,7 @@ func order(group,dest):
  var i=0
  for u in group:
   if u.forced_return:continue
+  u.erase("cross_goal")
   if u.has("salvo"):u.erase("salvo")
   if ocean and (u.has("ferry") or u.has("naval")):Navy.release_pair(self,u)
   u.erase("roof_wall")
@@ -1187,6 +1190,11 @@ func think_unit(u,dt):
  if u.k=="HT" and not u.hold and enemy!=null and enemy.has("wall") and not enemy.tank and u.p.distance_to(enemy.p)>13.5:
   g=enemy.p
   u.task="Close for pulse fire"
+ if ocean and u.target==null:
+  u.erase("cross_goal")
+  if g.x*u.p.x<0 and not ash.water(g):u.cross_goal=g
+  elif held and u.p.x*d<0 and u.k in ["RIF","AT","HVI","LT","HT","IFV"] and u.slot!=1:
+   u.cross_goal=points[4-s].p
  g=g.clamp(-extent,extent)
  move(u,g,dt)
  u.covered=u.wall>=0 and u.p.distance_to(g)<0.6
@@ -1337,6 +1345,9 @@ func step(dt):
  if victor>=0:return
  clock+=dt
  trim_remains()
+ if ocean and clock>=next_ferry:
+  next_ferry=clock+1
+  for side in 2:Navy.dispatch(self,side)
  supply.update(self,dt)
  if clock>=reorg:
   reorg=clock+2

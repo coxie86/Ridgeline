@@ -95,12 +95,16 @@ func income(s):
    total.x+=redirect/3.0
  return total
 
+func passengers(u):
+ if u.k=="LST":return u.manifest
+ return [u.cargo] if u.get("cargo")!=null else []
+
 func pop(s):
  var count=0
  for u in army:
   if u.side==s:
    count+=cfg.units[u.k].pop
-   if u.get("cargo")!=null:count+=cfg.units[u.cargo.k].pop
+   for v in passengers(u):count+=cfg.units[v.k].pop
  for q in queues[s]:count+=cfg.units[q.k].pop
  return int(count)
 
@@ -159,7 +163,7 @@ func research(s,i):
  for u in army:
   if u.side!=s:continue
   apply_tech(u,i)
-  if u.get("cargo")!=null:apply_tech(u.cargo,i)
+  for v in passengers(u):apply_tech(v,i)
  return TECH[i]+" equipped"
 
 func apply_tech(u,i):
@@ -277,7 +281,8 @@ func committed(s,k):
  for u in army:
   if u.side!=s or u.hp<=0:continue
   if u.k==k:total+=1
-  if u.get("cargo")!=null and u.cargo.k==k:total+=1
+  for v in passengers(u):
+   if v.k==k:total+=1
  for q in queues[s]:
   if q.k==k:total+=1
  return total
@@ -365,7 +370,7 @@ func plan(s):
  for u in army:
   if u.side==s and u.hp>0:
    count[u.k]+=1
-   if u.get("cargo")!=null:count[u.cargo.k]+=1
+   for v in passengers(u):count[v.k]+=1
  var pending=0
  var armour=0
  for q in queues[s]:
@@ -374,7 +379,7 @@ func plan(s):
   if vehicle(q.k):armour+=1
   else:pending+=1
  if s==1 and online(s,6) and not queues[s].any(func(q):return q.k in FLEET):
-  for ship in ["LST","CRS","DDG"]:
+  for ship in ["CRS","DDG"]:
    if count[ship]>0:continue
    if afford(s,unit_cost(ship)):recruit(s,ship,1,true,6)
    break

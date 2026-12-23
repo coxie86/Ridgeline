@@ -16,13 +16,15 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.59.0
+## Field guide for v0.60.0
 
-Choose Meridian in match setup for Meridian Strait, a 16 × 16 km battlefield. Two land masses face each other across a 1.24 km shipping lane at the ports. Four coastal objectives are captured by infantry. Bring ships within 60 m of the centre of B to capture the shipping lane. In Strategy, switch between Port view and Full ocean.
+Choose Meridian in match setup for Meridian Strait, a 8 × 8 km battlefield. Two land masses face each other across a 1.24 km shipping lane at the ports. Four coastal objectives are captured by infantry. Bring ships within 60 m of the centre of B to capture the shipping lane. In Strategy, switch between Port view and Full ocean.
 
 Both teams start with a powered dock. Select it or open Strategy > Production > Dock to train ships. View home dock centres the camera on the harbour. Training shares the existing resource and population systems.
 
-* LST transport carries one infantry squad or one ground vehicle. Select the ship and right-click a friendly unit, or reverse the selection. Both head to the same beach. Wait for Carrying, then right-click land on the other coast to unload. Right-click open water to sail without unloading. The cargo still uses population and is lost if the ship sinks.
+On Meridian, order ground units to a destination on the opposite land mass. Both teams arrange shoreline pickups, cross in groups and continue to the ordered destination. Auto recruit allows each team to order a transport when needed. Additional automatic orders require at least four spaces of outstanding demand, no transport already queued and a 45-second interval. The automatic fleet target is capped at three. Existing transports remain available when Auto recruit is off.
+
+* LST transports have four spaces. An infantry squad uses one and a ground vehicle uses two. For manual pickup, select a group and right-click a transport. When boarding finishes, right-click land to unload or open water to sail. Embarked units count toward population and are lost if their ship sinks.
 * DDG destroyer detects contacts within 650 m and automatically engages aircraft within 380 m with guided missiles.
 * CRS cruiser fires three shells per salvo out to 950 m. Choose Bombard ground or Shift + right-click a location on the strategy map. Sail within range before ordering a salvo. Destroyers can spot targets for cruisers.
 

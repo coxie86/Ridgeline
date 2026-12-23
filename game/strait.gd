@@ -1,6 +1,6 @@
 extends RefCounted
 # Analytic shore and flat navigable water. No map-sized navigation grid.
-const EXTENT=Vector2(8000,8000)
+const EXTENT=Vector2(4000,4000)
 const NODES=[[-690,-120],[0,0],[690,120],[-645,110],[645,-110]]
 const NAMES=["West ridge","Shipping lane","East ridge","West beach","East beach"]
 const PLANTS=[[-772,-58],[772,58],[-780,95],[780,-95],[-2100,3100],[2100,-3100]]
@@ -16,7 +16,7 @@ var shelter={}
 static func pos(a):return Vector2(a[0],a[1])
 static func coast(z):
  var t=maxf(absf(z)-320,0)
- return 620+t*.24+minf(t/1300,1)*(240*sin(z*.0019)+85*sin(z*.005))
+ return 620+t*.18+minf(t/1300,1)*(240*sin(z*.0019)+85*sin(z*.005))
 static func water(p):return absf(p.x)<coast(p.y)
 static func height(_p):return 0.0
 static func occluded(_a,_b):return false
@@ -27,7 +27,7 @@ static func steer(u,g):
  if g.x*d<limit:g.x=d*limit
  if absf(u.p.x)<coast(u.p.y)+2 and absf(g.y-u.p.y)>2:g.x=d*(coast(u.p.y)+8)
  return g
-static func chart(h,c,k,span=8000):
+static func chart(h,c,k,span=4000):
  var bounds=Vector2.ONE*span
  h.draw_rect(Rect2(c-bounds*k,bounds*2*k),Color("21495e"))
  for d in [-1,1]:
@@ -58,7 +58,7 @@ func render(g,k):
  float grain(vec2 v){return fract(sin(dot(v,vec2(17.27,53.77)))*1735.81);}
  void fragment(){
  float t=max(abs(p.y)-320.,0.);
- float shore=abs(p.x)-620.-t*.24-min(t/1300.,1.)*(240.*sin(p.y*.0019)+85.*sin(p.y*.005));
+ float shore=abs(p.x)-620.-t*.18-min(t/1300.,1.)*(240.*sin(p.y*.0019)+85.*sin(p.y*.005));
  float n=grain(floor(p*4.));
  float w=sin(p.x*1.7+sin(p.y*.76+TIME)+TIME*1.8)+sin(p.y*3.+p.x*.54-TIME)+n;
  vec3 sea=mix(vec3(.016,.081,.14),vec3(.045,.32,.33),exp(min(shore*.035,0.)))+w*.013;
@@ -76,8 +76,8 @@ func render(g,k):
  k.tile_span=128
  for d in [-1,1]:
   for i in 4600:
-   var z=rng.randf_range(-7900,7900) if i>680 else rng.randf_range(-360,360)
-   var x=coast(z)+rng.randf_range(14,4300 if i>680 else 300)
+   var z=rng.randf_range(-3900,3900) if i>680 else rng.randf_range(-360,360)
+   var x=coast(z)+rng.randf_range(14,4000-coast(z) if i>680 else 300)
    if x<790 and absf(z)<145:continue
    if absf(x-700)<5:continue
    var p=Vector3(x*d,0,z)
@@ -156,7 +156,7 @@ static func pose(a,u,now):
  var wake=a.get_node("Wake")
  wake.visible=u.moving
  wake.position.x=-fmod(now*4,.6)
- if u.k=="LST":a.get_node("Cargo").visible=u.cargo!=null
+ if u.k=="LST":a.get_node("Cargo").visible=not u.manifest.is_empty()
  if u.k=="CRS":
   for gun in a.get_children():
    if gun.is_in_group("naval_guns"):gun.rotation.y=u.dir.angle()-u.bearing

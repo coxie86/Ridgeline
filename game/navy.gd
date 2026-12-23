@@ -20,46 +20,76 @@ static func berth(b,u):
  u.sight={"LST":85,"DDG":650,"CRS":220}[u.k]
  u.home=u.p
  u.goal=u.p
- u.cargo=null
- u.pickup=0
+ u.manifest=[]
+ u.waiting=[]
+ u.crossing=null
  u.naval=true
  u.dir=Vector2(-d,0)
 
 static func shore(p,offset):
- var z=clampf(p.y,-7980,7980)
+ var z=clampf(p.y,-3980,3980)
  return Vector2(signf(p.x)*(Coast.coast(z)+offset),z)
 
 static func valid(v):
  return not v.air and not v.has("naval") and not v.retreat and not v.forced_return and v.hp>0 and not v.has("aboard")
 
-static func pickup(b,u,v):
- if u.k!="LST" or u.cargo!=null or not valid(v) or v.side!=u.side:return "Pickup unavailable"
- b.order([u],null)
+const CAPACITY=4
+const AUTO_LIMIT=3
+
+static func slots(v):
+ return 2 if v.tank else 1
+
+static func used(ship):
+ var total=0
+ for v in ship.manifest:total+=slots(v)
+ for v in ship.waiting:total+=slots(v)
+ return total
+
+static func can_board(ship,v):
+ return ship.k=="LST" and not ship.retreat and ship.hp>0 and valid(v) and v.side==ship.side and used(ship)+slots(v)<=CAPACITY and not v.has("ferry") and (ship.waiting.is_empty() or ship.waiting[0].p.x*v.p.x>0)
+
+# A manual pickup remains at the beach until the player chooses a landing.
+static func pickup(b,u,v,destination=null):
+ if not can_board(u,v):return "Pickup unavailable"
+ if u.waiting.is_empty():
+  b.order([u],null)
+  var p=v.p
+  if absf(p.y+28)<17:p.y=-10
+  u.target=shore(p,-6)
+  u.crossing=destination
+  u.first_board=-1.0
+  u.last_progress=b.clock
+  u.pickup_distance=INF
+ elif (destination==null)!=(u.crossing==null):return "Already on a crossing"
  b.order([v],null)
- var p=v.p
- if absf(p.y+28)<17:p.y=-10
- u.pickup=v.id
  v.ferry=u.id
- v.beach=shore(p,2.5)
- u.target=shore(p,-6)
- return "Meet at the shoreline"
+ v.beach=shore(u.target,3)
+ v.beach.y+=[0,4,-4,8][u.waiting.size()]
+ v.beach=shore(v.beach,3)
+ v.after_landing=destination
+ u.waiting.append(v)
+ return "Shore pickup   /   %d of 4 spaces reserved"%used(u)
 
 static func release_pair(b,u):
- var other=u.get("pickup",u.get("ferry",0))
- if other:
-  for v in b.army:
-   if v.id==other:
-    if v.has("naval"):
-     v.pickup=0
-     v.target=null
-    else:v.erase("ferry")
-    break
- u.erase("ferry")
- if u.has("naval"):u.pickup=0
+ if u.has("ferry"):
+  for ship in b.army:
+   if ship.id==u.ferry:ship.waiting.erase(u)
+  u.erase("ferry")
+  u.erase("after_landing")
+ if u.k!="LST":return
+ for v in u.waiting:
+  v.erase("ferry")
+  if v.get("after_landing")!=null:v.target=v.after_landing
+  v.erase("after_landing")
+ u.waiting.clear()
+ u.crossing=null
+ for v in u.manifest:v.erase("after_landing")
 
 static func march(b,v,dt):
- if v.retreat or v.hp<24 or not b.army.any(func(a):return a.id==v.ferry and a.hp>0 and a.pickup==v.id):
+ if v.retreat or v.hp<24 or v.morale<=0 or not b.army.any(func(a):return a.id==v.ferry and a.hp>0 and a.waiting.has(v)):
+  var goal=v.get("after_landing")
   release_pair(b,v)
+  if goal!=null:v.target=goal
   return false
  v.task="Boarding"
  v.moving=false
@@ -67,27 +97,102 @@ static func march(b,v,dt):
  return true
 
 static func land(b,u):
- var v=u.cargo
- for j in 25:
-  var p=shore(u.target,3)+Vector2(signf(u.target.x)*floor(j/5.0)*3,(j%5-2)*3)
-  if not b.passable(p,v.tank) or b.army.any(func(a):return a.p.distance_to(p)<2.5):continue
-  if (b.posts+b.walls+b.supply.yards[0]+b.supply.yards[1]).any(func(a):return a.p.distance_to(p)<5):continue
-  u.cargo=null
-  v.erase("aboard")
-  v.p=p
-  v.home=p
-  v.seen=b.visible_at(p,1-v.side)
-  v.still=0
-  v.moving=false
-  v.goal=p
-  v.path.clear()
-  b.army.append(v)
-  b.enlist(v)
-  b.order([v],null if v.side else p+Vector2(signf(p.x)*6,0))
+ for v in u.manifest.duplicate():
+  for j in 64:
+   var p=shore(u.target,3)+Vector2(signf(u.target.x)*floor(j/8.0)*3,(j%8-3)*3)
+   if not b.passable(p,v.tank) or b.army.any(func(a):return a.p.distance_to(p)<2.5):continue
+   if (b.posts+b.walls+b.supply.yards[0]+b.supply.yards[1]).any(func(a):return a.p.distance_to(p)<5):continue
+   u.manifest.erase(v)
+   v.erase("aboard")
+   v.p=p
+   v.home=p
+   v.seen=b.visible_at(p,1-v.side)
+   v.still=0
+   v.moving=false
+   v.goal=p
+   v.path.clear()
+   b.army.append(v)
+   b.enlist(v)
+   var goal=v.get("after_landing",p+Vector2(signf(p.x)*6,0))
+   v.erase("after_landing")
+   b.order([v],goal if goal!=null else p+Vector2(signf(p.x)*6,0))
+   break
+ if u.manifest.is_empty():
   u.target=null
+  u.crossing=null
   u.task="Landed"
+ else:u.task="Beach blocked"
+
+static func transport(b,u):
+ if u.retreat:return
+ if not u.waiting.is_empty():
+  u.task="Rendezvous"
+  var distance=u.p.distance_to(u.target)
+  for v in u.waiting.duplicate():
+   if not valid(v) or v.hp<24 or v.get("ferry",0)!=u.id:
+    release_pair(b,v)
+    continue
+   distance+=v.p.distance_to(v.beach)
+   if u.moving or v.p.distance_to(v.beach)>3:continue
+   u.waiting.erase(v)
+   v.erase("ferry")
+   v.aboard=true
+   b.disband(v)
+   b.army.erase(v)
+   u.manifest.append(v)
+   if u.first_board<0:u.first_board=b.clock
+  if distance<u.pickup_distance-.5:
+   u.pickup_distance=distance
+   u.last_progress=b.clock
+  if b.clock-u.last_progress>20 or (u.first_board>=0 and b.clock-u.first_board>14):
+   for v in u.waiting.duplicate():
+    var goal=v.get("after_landing")
+    release_pair(b,v)
+    if goal!=null:b.order([v],goal)
+  if not u.waiting.is_empty():return
+ if u.manifest.is_empty():
+  if not u.moving and not u.hold:u.target=null
+  u.crossing=null
   return
- u.task="Beach blocked"
+ u.task="Carrying %d"%u.manifest.size()
+ if u.crossing!=null and u.target!=u.crossing:
+  u.target=u.crossing
+  return
+ if not u.moving and u.target!=null and not Coast.water(u.target):land(b,u)
+
+# Meridian has two connected land regions. Batch compatible journeys once per second.
+static func dispatch(b,s):
+ var demand=[]
+ var fleet=[]
+ var e=b.supply
+ for v in b.army:
+  if v.side!=s or v.hp<=0:continue
+  if v.k=="LST":
+   if not v.retreat and not v.hold and v.manifest.is_empty() and v.waiting.is_empty() and v.target==null:fleet.append(v)
+   continue
+  if not valid(v) or v.has("ferry") or v.hold or v.hp<24 or v.wall>=0 or v.dig>=0:continue
+  var goal=v.target
+  if goal==null:goal=v.get("cross_goal")
+  if goal==null or v.p.x*goal.x>=0 or Coast.water(goal):continue
+  var job={"unit":v,"dest":goal}
+  if v.target!=null:demand.push_front(job)
+  else:demand.append(job)
+ for ship in fleet:
+  if demand.is_empty():return
+  var first=demand[0]
+  for job in demand.duplicate():
+   if first.unit.p.distance_to(job.unit.p)>140 or first.dest.distance_to(job.dest)>200:continue
+   if not can_board(ship,job.unit):continue
+   pickup(b,ship,job.unit,job.dest)
+   demand.erase(job)
+   if used(ship)==CAPACITY:break
+ if demand.is_empty() or not e.auto_train[s]:return
+ var count=e.committed(s,"LST")
+ if count>=AUTO_LIMIT or e.queues[s].any(func(q):return q.k=="LST"):return
+ var backlog=0
+ for job in demand:backlog+=slots(job.unit)
+ if count>0 and (backlog<CAPACITY or b.clock<b.next_ship[s]):return
+ if e.recruit(s,"LST",1,true,6).contains("queued"):b.next_ship[s]=b.clock+45
 
 static func sail(u,dt):
  u.moving=false
@@ -119,31 +224,7 @@ static func update(b,u,dt):
  u.task="On station"
  sail(u,dt)
  if u.k=="LST":
-  if u.cargo!=null:u.task="Carrying "+u.cargo.k
-  if u.pickup:
-   for v in b.army:
-    if v.id!=u.pickup:continue
-    if not valid(v) or v.get("ferry",0)!=u.id:break
-    u.task="Rendezvous"
-    if not u.moving and v.p.distance_to(v.beach)<3:
-     release_pair(b,u)
-     b.order([v],null)
-     v.aboard=true
-     b.disband(v)
-     b.army.erase(v)
-     u.cargo=v
-     u.target=null
-    return
-   u.pickup=0
-  elif u.cargo!=null and not u.moving and u.target!=null and not Coast.water(u.target):
-   land(b,u)
-  elif u.side and not u.retreat:
-   if u.cargo!=null:u.target=Vector2(-640,55)
-   else:
-    for v in b.army:
-     if v.side==u.side and valid(v) and v.p.x>620 and v.k in ["RIF","HVI","LT","HT","AT"] and not v.has("ferry"):
-      pickup(b,u,v)
-      break
+  transport(b,u)
   return
  if u.side and u.target==null:u.target=Vector2(0,0 if u.k=="CRS" else -48)
  if u.cd>0:return

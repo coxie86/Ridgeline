@@ -21,7 +21,7 @@ func run():
  e.auto_build=[false,false]
  e.auto_research=[false,false]
  e.stock[0]=Vector3.ONE*3000
- assert(b.extent==Vector2(8000,8000) and not b.passable(Vector2.ZERO))
+ assert(b.extent==Vector2(4000,4000) and not b.passable(Vector2.ZERO))
  g.inspect_site(6)
  for id in [-21,-22,-23]:g.command(id)
  assert(e.queues[0].size()==3)
@@ -41,15 +41,15 @@ func run():
   b.Navy.pickup(b,ship,v)
   for i in 1300:
    b.step(.05)
-   if ship.cargo!=null:break
+   if not ship.manifest.is_empty():break
   print(kind," boarding ",v.p,ship.p,ship.task)
-  assert(ship.cargo==v and not b.army.has(v) and e.pop(0)==total)
+  assert(ship.manifest.has(v) and not b.army.has(v) and e.pop(0)==total)
   var land=Vector2(-sign(v.p.x)*720,16)
   b.order([ship],land)
   for i in 1300:
    b.step(.05)
    assert(b.ash.water(ship.p))
-   if ship.cargo==null:break
+   if ship.manifest.is_empty():break
   assert(b.army.has(v) and b.passable(v.p) and v.p.x*land.x>0 and e.pop(0)==total)
   print("PASS shoreline pickup and delivery ",kind)
  var air=b.spawn(1,1,"AH",0)
@@ -89,6 +89,21 @@ func run():
  g.map_order(MOUSE_BUTTON_LEFT)
  assert(g.selected==[gun])
  print("PASS naval setup, manual barrage and dock menu")
+ g.command(58)
+ var riders=[]
+ for i in 5:
+  var squad=b.spawn(0,1,"RIF",0)
+  squad.p=Vector2(-640,35+4*i)
+  riders.append(squad)
+ g.selected=riders
+ assert(g.order_at(g.unit_screen(ship))[0]=="load")
+ g.board_group(ship)
+ assert(ship.waiting.size()==4 and not riders[4].has("ferry"))
+ for j in 450:
+  b.step(.05)
+  if ship.manifest.size()==4:break
+ assert(ship.manifest.size()==4 and b.Navy.used(ship)==4)
+ print("PASS manual group loading and overflow")
  g.queue_free()
  await process_frame
  quit()

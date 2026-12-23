@@ -22,7 +22,7 @@ func option(id,x,y,w,msg,active=false):
  label(x+(11 if w<110 else 18),y+34,msg,16 if w<110 else 18,INK if active else PAPER)
  if id==hover:draw_rect(rect,PAPER,false,2)
 func loc(a):
- if Match.ocean:return Vector2(398,430)+Sea.pos(a)*.0265
+ if Match.ocean:return Vector2(398,430)+Sea.pos(a)*.053
  if Match.city:return Vector2(398,430)+City.pos(a)*.212
  if Match.crater:return Vector2(398,430)+Ash.pos(a)*Vector2(.848,.848)
  return Vector2(84+a[0]*.145,430+(a[1]-1560)*.075)
@@ -36,11 +36,11 @@ func _draw():
  for i in 35:draw_line(Vector2(i*40,0),Vector2(i*40,800),Color("19272d"))
  label(65,67,"RIDGELINE    /    3D",23,GOLD)
  option(13,942,25,195,"‹   Main menu")
- label(1175,67,"V  0.59.0",16,DIM)
+ label(1175,67,"V  0.60.0",16,DIM)
  draw_line(Vector2(65,95),Vector2(1290,95),Color("42545d"))
  var layout_map=Sea if Match.ocean else City if Match.city else Ash
  label(65,162,"Meridian Strait" if Match.ocean else "Riverbend" if Match.city else "Ashfall Crater" if Match.crater else "Kestrel Valley",42)
- label(66,197,"16 × 16 km    /    05 OBJECTIVES    /    02 DOCKS    /    10 RESOURCE SITES" if Match.ocean else ("2 × 2 km" if Match.city else "500 × 500 m")+"    /    05   OBJECTIVES    /    10   DEPOTS    /    04   FACILITIES" if Match.crater else "03   OBJECTIVES     /     04   DEPOTS    /    04   FACILITIES",15,DIM)
+ label(66,197,"8 × 8 km    /    05 OBJECTIVES    /    02 DOCKS    /    10 RESOURCE SITES" if Match.ocean else ("2 × 2 km" if Match.city else "500 × 500 m")+"    /    05   OBJECTIVES    /    10   DEPOTS    /    04   FACILITIES" if Match.crater else "03   OBJECTIVES     /     04   DEPOTS    /    04   FACILITIES",15,DIM)
  draw_rect(Rect2(65,218,666,424),Color("18272e" if Match.crater else "30493d"))
  var rng=RandomNumberGenerator.new()
  rng.seed=791
@@ -48,9 +48,9 @@ func _draw():
   var p=Vector2(rng.randf_range(95,700),rng.randf_range(248,610))
   draw_circle(p,rng.randf_range(5,30),Color("c1986620" if Match.crater else "70ab8521"))
  if Match.crater:
-  layout_map.chart(self,Vector2(398,430),Vector2.ONE*(.0265 if Match.ocean else .212 if Match.city else .848))
+  layout_map.chart(self,Vector2(398,430),Vector2.ONE*(.053 if Match.ocean else .212 if Match.city else .848))
   label(83,254,"NORTH  ↑",14,GOLD)
-  label(83,568,"3.2 km" if Match.ocean else "400 m" if Match.city else "100 m",14,DIM)
+  label(83,568,"1.6 km" if Match.ocean else "400 m" if Match.city else "100 m",14,DIM)
   draw_line(Vector2(83,580),Vector2(167.8,580),PAPER,3)
   for i in 5:
    label(621,273+61*i,"ABCDE"[i],16,GOLD)
@@ -68,7 +68,7 @@ func _draw():
  for i in (0 if Match.crater else 10):draw_line(Vector2(65,250+i*40),Vector2(731,250+i*40),Color("e4efe918"))
  if Match.ocean:
   for side in 2:
-   var x=398+(side*2-1)*19
+   var x=398+(side*2-1)*37
    draw_circle(Vector2(x,430),7,BLUE if side==0 else Color("ff8767"))
    label(x+(-73 if not side else 14),435,"PORT",15)
  else:

@@ -563,8 +563,8 @@ func aim():
  if paused:lighting.update(self)
 func survey(center,r):
  if ocean:
-  center=center/32.0
-  r=maxf(1.2,r/32.0)
+  center=center/16.0
+  r=maxf(1.2,r/16.0)
  elif city:
   center=center/4.0
   r=r/4.0
@@ -1075,23 +1075,27 @@ func map_order(button):
   if selected.is_empty():
    message("Choose a front or platoon first")
    return
+  var ferry=group_ship(mouse,true)
+  if ferry!=null:
+   board_group(ferry)
+   return
   if ocean and selected.size()==1:
    var u=selected[0]
    if u.k=="CRS" and Input.is_key_pressed(KEY_SHIFT):
     message(sim.ability(u,63,p))
     return
-   if u.k=="LST" and u.cargo!=null:
-    sim.order([u],p)
-    message("Sailing" if sim.ash.water(p) else "Landing at the shoreline")
-    return
    for v in sim.army:
     if v==u or v.side or mouse.distance_to(hud.map_xy(v.p))>6:continue
     var ship=u if u.k=="LST" else v
     var rider=v if u.k=="LST" else u
-    if ship.k=="LST" and sim.Navy.valid(rider):
+    if sim.Navy.can_board(ship,rider):
      message(sim.Navy.pickup(sim,ship,rider))
      selected=[ship]
      return
+   if u.k=="LST" and not u.manifest.is_empty():
+    sim.order([u],p)
+    message("Sailing" if sim.ash.water(p) else "Landing at the shoreline")
+    return
   if ocean and selected.all(func(v):return v.has("naval")):
    sim.order(selected,p)
    message("Fleet under way")
@@ -1135,15 +1139,15 @@ func tower_at(pos,roof_only=false):
 
 func transport_at(pos,u):
  if ocean and not u.retreat:
-  if u.k=="LST" and u.cargo!=null:
-   var point=ground(pos)
-   if not sim.ash.water(point):return ["unload",u,point]
   for v in sim.army:
    if v.side!=u.side or v==u:continue
    var ship=u if u.k=="LST" else v
    var rider=v if u.k=="LST" else u
-   if ship.k!="LST" or ship.cargo!=null or ship.retreat or not sim.Navy.valid(rider):continue
+   if not sim.Navy.can_board(ship,rider):continue
    if minf(pos.distance_to(unit_screen(v)),pos.distance_to(unit_screen(v)-Vector2(0,15)))<24:return ["load",ship,rider]
+  if u.k=="LST" and not u.manifest.is_empty():
+   var point=ground(pos)
+   if not sim.ash.water(point):return ["unload",u,point]
  if u.retreat or u.hp<=0 or (u.tank and u.k!="TH"):return []
  if u.k=="TH" and u.cargo!=null:
   if pos.distance_to(screen(u.p,u.altitude))<24 or pos.distance_to(screen(u.p))<17:
@@ -1163,11 +1167,28 @@ func transport_at(pos,u):
    best=["load",heli,squad]
  return best
 
+func board_group(ship):
+ var result="No room for these units"
+ for v in selected:
+  if sim.Navy.can_board(ship,v):result=sim.Navy.pickup(sim,ship,v)
+ selected=[ship]
+ message(result)
+
+func group_ship(pos,strategic):
+ if not ocean or selected.size()<2:return null
+ for ship in sim.army:
+  if ship.k!="LST" or ship.side or selected.has(ship):continue
+  var xy=hud.map_xy(ship.p) if strategic else unit_screen(ship)
+  if pos.distance_to(xy)<(6 if strategic else 25):return ship
+ return null
+
 func order_at(pos,shift=false):
  var p=ground(pos)
  for site in sim.points+sim.supply.depots:
   if screen(site.p).distance_to(pos)<26 or screen(site.p,3).distance_to(pos)<22:p=site.p
  if shift:return ["aim",p]
+ var ferry=group_ship(pos,false)
+ if ferry!=null:return ["load",ferry]
  if selected.size()==1:
   var selected_unit=selected[0]
   if city:
@@ -1361,6 +1382,9 @@ func _input(e):
    message(sim.drop_order(selected[0],p))
    return
   if context[0]=="load":
+   if context.size()==2:
+    board_group(p)
+    return
    selected=[p]
    message(sim.Navy.pickup(sim,p,context[2]) if p.k=="LST" else sim.Air.request_pickup(sim,p,context[2]))
    return
