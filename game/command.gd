@@ -209,7 +209,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.65.0",12,GREY)
+ text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.66.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -868,7 +868,8 @@ func strategic(b):
  if game.fog:
   draw_texture_rect_region(game.mist,MAP,Rect2(189.5,217.5,125,125) if b.ocean and harbour else fog_region,Color(1,1,1,.72))
  if game.explore:draw_texture_rect_region(game.shroud,MAP,Rect2(189.5,217.5,125,125) if b.ocean and harbour else fog_region)
- draw_territory(b)
+ if layer==0:draw_territory(b)
+ else:draw_layer(b)
  for a in b.bases:
   var p=map_xy(a.p)
   if b.ocean and not MAP.has_point(p):continue
@@ -881,7 +882,7 @@ func strategic(b):
   draw_circle(p,14,BG)
   draw_circle(p,14,col,false,2,true)
   text(p+Vector2(0,5),"F" if a.has("facility") else "$" if a.has("depot") else "ABCDE"[b.points.find(a)],14,col,true)
-  if not b.ash or a.busy or game.mouse.distance_to(p)<18:
+  if layer==0 and (not b.ash or a.busy or game.mouse.distance_to(p)<18):
    text(p+Vector2(0,30),a.get("facility","")+" "+e.yield_text(a) if not a.busy else "Contested",13,WHITE,true)
   if a.busy:draw_arc(p,17,0,TAU,32,GOLD,2,true)
   var priority=b.priorities.get(a.p,1)
@@ -892,7 +893,7 @@ func strategic(b):
   if b.ocean and not MAP.has_point(p):continue
   if a.has("i") and not a.has("index"):
    var hover=game.mouse.distance_to(p)<16
-   if hover and b.REACH[a.i]>0:
+   if hover and layer!=5 and b.REACH[a.i]>0:
     map_ring(p,b.REACH[a.i],GOLD)
     if b.MIN_REACH[a.i]:map_ring(p,b.MIN_REACH[a.i],TEAM[1])
    badge(p,a,hover,b)
@@ -943,7 +944,9 @@ func strategic(b):
  button(5,745,720,112,"R   Refit")
  if game.strategy==52 and game.strike_choice>=0:
   text(Vector2(28,783),"Click to set flight direction    /    Right click or Esc to cancel" if game.strike_origin!=null else "Click a target on the map    /    Right click or Esc to cancel",15,GOLD)
- else:text(Vector2(28,783),"Click an objective to change priority    /    Right click to order selected forces    /    Click open ground to return there",15,GREY)
+ else:
+  for i in LAYERS.size():button(-80-i,28+i*128,759,122,LAYERS[i],layer==i)
+  text(Vector2(941,782),"L   Cycle layers     /     Hover map for details",14,GREY)
  if game.age<game.expiry:text(Vector2(884,743),game.notice,15,GOLD)
  elif game.placing>=0:text(Vector2(884,743),"Place on map    /    Esc cancels",15,GOLD)
  else:
@@ -961,26 +964,30 @@ func prepare_sectors(points):
  sectors.clear()
  shares.clear()
  for site in points:
-  var poly=PackedVector2Array([MAP.position,Vector2(MAP.end.x,MAP.position.y),MAP.end,Vector2(MAP.position.x,MAP.end.y)])
-  var origin=map_xy(site.p)
-  for other in points:
-   if other.p==site.p:continue
-   var normal=map_xy(other.p)-origin
-   var midpoint=origin+normal*.5
-   normal.y*=pow(MAP_SCALE.x/MAP_SCALE.y,2)
-   var clipped=PackedVector2Array()
-   for i in poly.size():
-    var a=poly[i]
-    var b=poly[(i+1)%poly.size()]
-    var da=normal.dot(a-midpoint)
-    var db=normal.dot(b-midpoint)
-    if da<=0:clipped.append(a)
-    if (da<=0)!=(db<=0):clipped.append(a.lerp(b,da/(da-db)))
-   poly=clipped
+  var poly=sector_polygon(site,points)
   var twice_area=0.0
   for i in poly.size():twice_area+=poly[i].cross(poly[(i+1)%poly.size()])
   shares.append(abs(twice_area)*.5/MAP.get_area())
   sectors.append(poly)
+
+func sector_polygon(site,points):
+ var poly=PackedVector2Array([MAP.position,Vector2(MAP.end.x,MAP.position.y),MAP.end,Vector2(MAP.position.x,MAP.end.y)])
+ var origin=map_xy(site.p)
+ for other in points:
+  if other.p==site.p:continue
+  var normal=map_xy(other.p)-origin
+  var midpoint=origin+normal*.5
+  normal.y*=pow(MAP_SCALE.x/MAP_SCALE.y,2)
+  var clipped=PackedVector2Array()
+  for i in poly.size():
+   var a=poly[i]
+   var b=poly[(i+1)%poly.size()]
+   var da=normal.dot(a-midpoint)
+   var db=normal.dot(b-midpoint)
+   if da<=0:clipped.append(a)
+   if (da<=0)!=(db<=0):clipped.append(a.lerp(b,da/(da-db)))
+  poly=clipped
+ return poly
 
 func territory(points):
  if sectors.size()!=points.size():prepare_sectors(points)
@@ -1384,3 +1391,120 @@ func intel_panel(b):
  text(Vector2(1000,618),"Relative scores near the sector centre.",14,GREY)
  text(Vector2(1000,643),"Estimates fade as sightings age.",14,GREY)
  text(Vector2(1000,668),"Monitoring only   •   No orders issued",14,GOLD)
+
+const LAYERS=["Territory","Strength","Pressure","Intelligence","Economy","Defences","Logistics"]
+const PRESSURE=["Unknown","Critical","Threatened","Contested","Advantage","Dominant"]
+const HEAT=[Color("8596a4"),Color("ff515b"),Color("ff9948"),Color("f6d468"),Color("8bda90"),Color("22c7ab")]
+const LEGENDS=["","Blue / estimated Red   •   combined capability points","Critical   /   Threatened   /   Contested   /   Advantage   /   Dominant   •   Grey = unknown",
+ "Red = current    /    Amber = last known    /    Grey = old    •    Hollow markers show previous positions",
+ "Potential income per second   •   Team colour shows control   /   Contested income stops",
+ "Friendly reach   •   Gold = ground    /    Cyan = air    /    Violet = sensors    /    Red = minimum",
+ "Inbound units   •   Cyan = movement   /   Gold = transports   /   Green = retreat"]
+var layer=0
+var layer_polys=[]
+var layer_scale=Vector2.ZERO
+
+func layer_value(b,row,index):
+ var known=row.seen+row.stale>0
+ match layer:
+  1:
+   var blue=0.0
+   var red=0.0
+   for j in 6:
+    blue+=row.own[j]
+    red+=row.enemy[j]
+   return ["%d / %s"%[roundi(blue),str(roundi(red)) if known else "?"],HEAT[0] if not known else TEAM[0] if blue>=red else TEAM[1]]
+  2:
+   var level=b.intel.pressure(row)
+   return [PRESSURE[level],HEAT[level]]
+  3:
+   if not known:return ["Unknown",HEAT[0]]
+   return ["Live" if row.seen else "%ds ago"%int(row.age),TEAM[1] if row.seen else GOLD if row.age<30 else HEAT[0]]
+  4:
+   var site=b.points[index] if index<b.points.size() else b.supply.depots[index-b.points.size()] if index<b.points.size()+b.supply.depots.size() else null
+   if site==null:return ["",HEAT[0]]
+   if site.busy:return ["Paused",GOLD]
+   return [row.value,TEAM[site.owner] if site.owner>=0 else HEAT[0]]
+  5:return ["%d posts"%row.forts,TEAM[0] if row.forts else HEAT[0]]
+  _:return ["+%d inbound"%row.incoming,TEAM[0] if row.incoming else HEAT[0]]
+
+func draw_layer(b):
+ var rows=b.intel.views[0]
+ if rows.is_empty():
+  text(Vector2(487,82),"Start the match to collect sector reports",15,GOLD,true)
+  return
+ if layer_scale!=MAP_SCALE or layer_polys.size()!=rows.size():
+  layer_polys.clear()
+  layer_scale=MAP_SCALE
+  for row in rows:layer_polys.append(sector_polygon(row,rows))
+ var hover=b.intel.nearest(rows,map_point(game.mouse)) if MAP.has_point(game.mouse) else -1
+ var labels=[]
+ var occupied=[]
+ for i in rows.size():
+  var row=rows[i]
+  var poly=layer_polys[i]
+  if poly.size()<3:continue
+  var value=layer_value(b,row,i)
+  var tint=value[1]
+  draw_colored_polygon(poly,Color(tint,.38 if i==hover else .27 if layer==2 else .16))
+  var outline=poly.duplicate()
+  outline.append(poly[0])
+  draw_polyline(outline,Color(WHITE if i==hover else tint,.8),2 if i==hover else 1,true)
+  var pos=map_xy(row.p)
+  if not MAP.has_point(pos) or value[0]=="":continue
+  var width=ThemeDB.fallback_font.get_string_size(value[0],HORIZONTAL_ALIGNMENT_LEFT,-1,12).x+12
+  var rect=Rect2(pos+Vector2(-width*.5,18),Vector2(width,20))
+  if not MAP.encloses(rect) or occupied.any(func(r):return r.intersects(rect)):continue
+  occupied.append(rect)
+  labels.append([rect,value])
+ if layer==3:
+  for c in b.intel.memory[0].values():
+   var p=map_xy(c.p)
+   var age=b.clock-c.time
+   if age<1 or not MAP.has_point(p):continue
+   var tint=GOLD if age<30 else GREY
+   if c.fixed:draw_rect(Rect2(p-Vector2.ONE*6,Vector2.ONE*12),tint,false,2)
+   else:draw_circle(p,6,tint,false,1.5,true)
+ elif layer==5:
+  for a in b.posts:
+   if a.side or a.hp<=0 or a.progress<1 or a.has("invoice") or a.i not in [0,1,3,4,8,9,10]:continue
+   var tint=TEAM[0] if a.i in [9,10] else Color("cdaaff") if a.i==8 else GOLD
+   coverage(map_xy(a.p),b.REACH[a.i],tint)
+   if b.MIN_REACH[a.i]>0:coverage(map_xy(a.p),b.MIN_REACH[a.i],TEAM[1])
+ elif layer==6:
+  for u in b.army:
+   if u.side or not u.moving or u.hp<=0:continue
+   var p=map_xy(u.p)
+   var goal=u.target if u.target!=null else u.get("goal",u.p)
+   if u.pursuit or not MAP.has_point(p):continue
+   var end=map_xy(goal)
+   if not MAP.has_point(end) or p.distance_to(end)<8:continue
+   var tint=HEAT[4] if u.retreat else GOLD if u.k in ["LST","TH"] else TEAM[0]
+   draw_line(p,end,Color(tint,.65),1.4)
+   for angle in [-.5,.5]:draw_line(end,end+end.direction_to(p).rotated(angle)*7,tint,1.5)
+ for label in labels:
+  draw_rect(label[0],BG)
+  text(label[0].get_center()+Vector2(0,4),label[1][0],12,label[1][1],true)
+ text(Vector2(31,76),LAYERS[layer].to_upper(),14,GOLD)
+ if layer==2:
+  for i in 6:
+   var x=155+i*129
+   draw_circle(Vector2(x,71),5,HEAT[i])
+   text(Vector2(x+10,76),PRESSURE[i],13,WHITE)
+ else:text(Vector2(154,76),LEGENDS[layer],13,WHITE)
+ if hover>=0:
+  var r=rows[hover]
+  var status=layer_value(b,r,hover)[0]
+  var report="No contacts" if r.seen+r.stale==0 else "%d current   /   %d historical   /   %d%% confidence"%[r.seen,r.stale,roundi(r.confidence*100)]
+  text(Vector2(31,99),"%s    •    %s     |     %d friendly    +%d inbound     |     %s"%[r.label,status,r.units,r.incoming,report],14,WHITE)
+ else:text(Vector2(31,99),"Hover a sector to inspect it. Click a point to change its priority.",13,GREY)
+
+func coverage(center,radius,tint):
+ var line=PackedVector2Array()
+ for i in 65:
+  var p=center+Vector2.from_angle(i*TAU/64)*MAP_SCALE*radius
+  if MAP.has_point(p):line.append(p)
+  elif not line.is_empty():
+   if line.size()>1:draw_polyline(line,Color(tint,.75),1.4,true)
+   line.clear()
+ if line.size()>1:draw_polyline(line,Color(tint,.75),1.4,true)

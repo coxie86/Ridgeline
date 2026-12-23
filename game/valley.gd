@@ -788,6 +788,10 @@ func toggle_menu():
  hud.queue_redraw()
 
 func command(i):
+ if strategy and not menu_open and i>=-86 and i<=-80:
+  hud.layer=-80-i
+  hud.queue_redraw()
+  return
  if strategy==59 and i in [-70,-71,-72] and not menu_open:
   if i==-70:hud.intel_open=not hud.intel_open
   else:hud.sector_index+=1 if i==-72 else -1
@@ -1321,6 +1325,7 @@ func _input(e):
     placing=-1
     message("Placement cancelled")
    elif e.keycode in [KEY_ESCAPE,KEY_B]:command(58)
+   elif e.keycode==KEY_L:command(-80-(hud.layer+1)%hud.LAYERS.size())
    elif e.keycode==KEY_P:command(15)
    elif e.keycode==KEY_SPACE:command(6)
    elif e.keycode==KEY_TAB:command(7)

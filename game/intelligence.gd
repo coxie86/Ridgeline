@@ -140,3 +140,19 @@ func effectiveness(ratings,mix):
  var total=mix[0]+mix[1]+mix[2]+mix[3]
  if total==0:return 0.0
  return (ratings[0]*mix[0]+ratings[1]*mix[1]+ratings[2]*mix[2]+ratings[4]*mix[3])/total
+
+# Compare firepower against the observed mix. Defence moderates the ratio,
+# but cannot give an unarmed sector an offensive capability.
+func pressure(row):
+ if row.age>=30 or row.confidence<.25:return 0
+ if row.units+row.forts==0:return 1
+ if row.balance<=0 and row.opposition<=0:return 0
+ # Stored scores are confidence-weighted. Age alone must not turn a
+ # threatened sector green while its last sighting fades.
+ var ratio=row.balance/maxf(.001,row.opposition/row.confidence)
+ ratio*=sqrt((20.0+row.own[5])/(20.0+row.enemy[5]/row.confidence))
+ if ratio<.5:return 1
+ if ratio<.8:return 2
+ if ratio<1.25:return 3
+ if ratio<=1.75:return 4
+ return 5

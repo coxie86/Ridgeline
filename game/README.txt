@@ -1,4 +1,18 @@
-RIDGELINE 3D     /     0.65.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.66.0     /     ASHFALL CRATER
+
+Strategy map layers
+
+Open Strategy with B. Select a layer along the bottom or press L to cycle. Hover over a sector for its name, friendly and inbound units, observed and historical contacts, and confidence. Click objectives to change priority as usual. The extra layers start collecting data when play begins.
+
+* Territory shows control and the overall area split. Other layers include sectors around resource sites and headquarters.
+* Strength compares combined capability points for Blue and estimated Red. A question mark indicates no contact data.
+* Pressure compares weapons against the opposing force mix and adjusts for defence. Critical is below 50%, Threatened below 80%, Contested below 125%, Advantage through 175% and Dominant above 175%. These are relative estimates, not victory odds. Grey means unknown, including reports at least 30 seconds old.
+* Intelligence shows current contacts and hollow last-known markers. Mobile reports expire after two minutes or when the position is checked. Squares mark remembered emplacements.
+* Economy shows potential production or victory points per second. Contested sites pause production.
+* Defences shows friendly ground, air and sensor coverage. Range outlines do not account for intervening terrain.
+* Logistics shows inbound counts and movement arrows. Gold highlights transports and green marks withdrawals. Arrows show destinations, not exact paths.
+
+The overlays help assess the situation. They do not automatically reassign units or change production.
 
 Battlefield intelligence • first pass
 
