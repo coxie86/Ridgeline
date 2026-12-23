@@ -102,7 +102,10 @@ func add_scar(p):
 var page=0
 static var start_fog=true
 static var start_explored=false
-var fog=start_fog
+var fog=start_fog:
+ set(value):
+  fog=value
+  sim.command_fog=value
 var explore=not start_explored
 var shroud
 var explored=Image.create(504,560,false,Image.FORMAT_RGBA8)
@@ -123,6 +126,7 @@ func sync_yards():
    var model=at(site.p)
    if site.kind==6:sim.ash.dock(model,kit,side)
    else:kit.base_site(model,site.kind,side)
+   model.scale=Vector3.ONE*sim.supply.model_scale(site.kind)
    buildings.append([site,model])
    built_models[side]+=1
 
@@ -464,6 +468,7 @@ func draw_round(start,finish,rotary,gun,a,b,source):
  weapons.last_ray.beam=n
  beams.append([n,sim.clock+(1.0 if gun=="SNP" else .105),gun])
 func _ready():
+ sim.command_fog=fog
  sim.cfg.population=cap
  sim.opening()
  if city:sim.ash.index_doors()
@@ -514,6 +519,7 @@ func _ready():
   kit.clear_ground(Rect2(base.p+Vector2(-48 if base.side else 0,-7),Vector2(48,14)))
   kit.clear_ground(sim.supply.footprint(base.p,-1).grow(4))
   kit.base_site(root,-1,base.side)
+  root.scale=Vector3.ONE*sim.supply.model_scale(-1)
  for w in sim.walls:wall(w.p,w.side)
  sim.hospital.connect(func(p):
   var n=at(p)
@@ -710,7 +716,7 @@ func sync():
   pair[1].visible=pair[0].paid and (not fog or not pair[0].side or sim.visible_at(pair[0].p))
   paint_plan(pair[1],pair[0].has("invoice"))
   if pair[0].has("invoice"):pair[1].visible=pair[0].side==0
-  pair[1].scale.y=1.0 if pair[0].has("invoice") else max(.18,pair[0].progress)
+  pair[1].scale.y=sim.supply.model_scale(site.kind)*(1.0 if site.has("invoice") else max(.18,site.progress))
  var live={}
  for u in sim.army:
   live[u.id]=u
@@ -989,15 +995,38 @@ func _notification(what):
 
 func enemy_at(pos):
  var best=null
- var radius=21
+ var score=INF
+ var pixels=cam_scale()
  for v in sim.army+sim.targets_sites:
-  if not v.side or not v.seen or v.hp<=0:continue
-  if v.has("i") and not sim.targetable(v):continue
-  var at_pos=unit_screen(v)
-  var distance=min(pos.distance_to(at_pos),pos.distance_to(at_pos-Vector2(0,15)))
-  if v.has("i"):distance=min(distance,pos.distance_to(screen(v.p,[.5,2.6,7,3.6,4.5,0,0,0,0,0,4,2][v.i])-Vector2(0,9)))
-  if distance<radius:
-   radius=distance
+  if not sim.selectable_enemy(v):continue
+  var centre=unit_screen(v)
+  var delta=pos.distance_to(centre)
+  var label=centre-Vector2(0,15)
+  if v.has("i"):label=screen(v.p,[.5,2.6,7,3.6,4.5,0,0,0,0,0,4,2][v.i])-Vector2(0,9)
+  var distance=minf(delta,pos.distance_to(label))
+  var hit=distance<=23
+  # Only project individual soldiers for squads near the pointer.
+  if not v.has("i") and delta<32+pixels*14:
+   if v.tank:
+    var half={"CRS":10,"DDG":7.5,"LST":5.5,"HT":3.2,"AH":4,"TH":4,"JET":5}.get(v.k,2.4)
+    var axis=Vector2.from_angle(-actors[v.id].rotation.y) if actors.has(v.id) else v.dir
+    var h=v.altitude if v.air else 1.3
+    var line=Geometry2D.get_closest_point_to_segment(pos,screen(v.p-axis*half,h),screen(v.p+axis*half,h))
+    var hull=pos.distance_to(line)
+    if hull<=maxf(14,pixels*(2.1 if v.has("naval") else 1.55)):
+     hit=true
+     distance=minf(distance,hull+delta*.04)
+   elif actors.has(v.id) and not indoors(v):
+    for man in actors[v.id].get_children():
+     if not man.visible:continue
+     var foot=cam.unproject_position(man.global_position)
+     var head=cam.unproject_position(man.global_position+Vector3.UP*(.5 if v.prone else 1.65))
+     var gap=pos.distance_to(Geometry2D.get_closest_point_to_segment(pos,foot,head))
+     if gap<=maxf(12,pixels*.55):
+      hit=true
+      distance=minf(distance,gap+2)
+  if hit and distance<score:
+   score=distance
    best=v
  return best
 
@@ -1195,6 +1224,8 @@ func order_at(pos,shift=false):
  for site in sim.points+sim.supply.depots:
   if screen(site.p).distance_to(pos)<26 or screen(site.p,3).distance_to(pos)<22:p=site.p
  if shift:return ["aim",p]
+ var enemy=enemy_at(pos)
+ if enemy!=null:return ["attack",enemy]
  var ferry=group_ship(pos,false)
  if ferry!=null:return ["load",ferry]
  if selected.size()==1:
@@ -1223,8 +1254,6 @@ func order_at(pos,shift=false):
    if w.side==1 and fog and not sim.visible_at(w.p):continue
    if sim.army.any(func(a):return a.id!=selected[0].id and a.wall==i and a.side==0 and a.hp>0):return ["blocked",w]
    return ["garrison",w]
- var enemy=enemy_at(pos)
- if enemy!=null:return ["attack",enemy]
  return ["move",p]
 
 func pointer_kind():
@@ -1324,7 +1353,10 @@ func _input(e):
     if not (result.begins_with("Queued") or result.begins_with("Placed")):return
     placing=-1
     sync()
-   elif action==60:message(sim.focus_fire(selected,enemy_at(mouse)))
+   elif action==60:
+    var result=sim.focus_fire(selected,enemy_at(mouse))
+    message(result.message)
+    if not result.ok:return
    elif action==66 and caster!=null:
     var point=ground(mouse)
     var near=22
@@ -1373,6 +1405,13 @@ func _input(e):
   for u in choice:
    if not selected.has(u):selected.append(u)
  elif e.pressed and e.button_index==MOUSE_BUTTON_RIGHT:
+  if action==60 and not hud.over_ui(mouse):
+   var enemy=enemy_at(mouse)
+   if enemy!=null:
+    var result=sim.focus_fire(selected,enemy)
+    message(result.message)
+    if result.ok:action=-1
+    return
   if action>=0:
    action=-1
    message("Cancelled")
@@ -1425,7 +1464,7 @@ func _input(e):
    message("Assault position" if p.get("occupant",-1)==1 else "Occupy position")
    return
   if context[0]=="attack":
-   message(sim.focus_fire(selected,p))
+   message(sim.focus_fire(selected,p).message)
    return
   sim.order(selected,p)
   message("Attack move  /  %d squads"%selected.size())

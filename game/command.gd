@@ -201,7 +201,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.61.0",12,GREY)
+ text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.62.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -334,7 +334,7 @@ func _draw():
   var tint=GOLD if b.site_error(point,game.placing)=="" else TEAM[1]
   if game.placing>=10 and game.placing!=15:preview_pad(point,tint,false)
   else:ring(point,3,tint)
-  if game.placing==16:ring(b.bases[0].p,42,GOLD)
+  if game.placing==16:ring(b.bases[0].p,50,GOLD)
   if game.placing==6:ring(point,b.CLINIC_RADIUS,TEAM[0])
   if game.placing==15:ring(point,b.Air.RANGE,GOLD)
   if game.placing<10:
@@ -472,7 +472,7 @@ func panel(e):
     status="Built" if yard.progress>=1 else ("Waiting for engineer" if yard.worker<0 else "%d%%"%int(yard.progress*100))
    if yard.has("invoice"):status="Awaiting funds"
    button(40+i,995,278+(i-1 if i>2 else i)*46,336,e.POSTS[i]+"    /    "+status,game.placing==(16 if i==5 else 10+i))
-  text(Vector2(999,509),"Airfield must be within 42 m of HQ.",14,GREY)
+  text(Vector2(999,509),"Airfield must be within 50 m of HQ.",14,GREY)
   text(Vector2(999,530),"Power plant required for all production.",14,GREY)
  elif tab==3:
   var ready=e.ready_site(0,4)
@@ -915,7 +915,7 @@ func strategic(b):
   var color=TEAM[1] if problem!="" else GOLD
   if game.placing>=10 and game.placing!=15:preview_pad(map_point(game.mouse),color,true)
   else:draw_circle(game.mouse,10,color,false,2,true)
-  if game.placing==16:map_ring(map_xy(b.bases[0].p),42,GOLD)
+  if game.placing==16:map_ring(map_xy(b.bases[0].p),50,GOLD)
   if game.placing==15:map_ring(game.mouse,b.Air.RANGE,Color(color,.65))
   if game.placing<10 and b.REACH[game.placing]>0:map_ring(game.mouse,b.REACH[game.placing],Color(color,.65))
   if game.placing<10 and b.MIN_REACH[game.placing]:map_ring(game.mouse,b.MIN_REACH[game.placing],TEAM[1])
@@ -1281,7 +1281,7 @@ func build_panel(b):
   text(Vector2(1009,y+23),title,14,ink)
   text(Vector2(1240,y+23),price,14,ink if active else GOLD,true)
   row+=1
- text(Vector2(998,517),["Airfields require a site within 42 m of HQ.","Hospitals boost healing within 14 m.","Check the range ring before placing."][group],14,WHITE)
+ text(Vector2(998,517),["Airfields require a site within 50 m of HQ.","Hospitals boost healing within 14 m.","Check the range ring before placing."][group],14,WHITE)
  text(Vector2(998,550),"Unfunded plans wait for supplies.",14,GREY)
  text(Vector2(998,577),"Right click to cancel placement.",14,GREY)
 

@@ -30,7 +30,7 @@ func _init():
  assert(e.queues[0][0].left==10 and e.queues[0][1].left==28)
  e.update(b,28)
  var tank=b.army.filter(func(u):return u.tank)[0]
- assert(tank.p==e.yards[0][3].p+Vector2(9,0))
+ assert(tank.p==e.yards[0][3].p+Vector2(11,0))
  print("PASS parallel training and vehicle depot deployment")
  e.stock[0]=Vector3.ZERO
  assert(e.research(0,0)=="Insufficient manpower")

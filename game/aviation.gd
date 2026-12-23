@@ -163,7 +163,7 @@ static func door_fire(b,u,lock,dt):
  var targets=[null,null]
  var scores=[INF,INF]
  for v in b.army:
-  if v.side==u.side or v.hp<=0 or not v.seen or v.air or v.k in ["LT","HT"]:continue
+  if v.side==u.side or v.hp<=0 or (not v.seen and v!=lock) or v.air or v.k in ["LT","HT"]:continue
   var offset=v.p-u.p
   if offset.length_squared()>144:continue
   var across=u.dir.cross(offset)
@@ -220,7 +220,7 @@ static func transport(b,u,lock,dt):
 # queue so a helicopter parked on the pad cannot hold up a jet on final.
 static func runway(b,u,dt):
  var pad=b.supply.yards[u.side][b.supply.AIRFIELD]
- var centre=pad.p+Vector2(0,-9)
+ var centre=pad.p+Vector2(0,-9)*b.supply.model_scale(5)
  var axis=Vector2(1-2*u.side,0)
  var inbound=axis if b.in_bounds(centre-axis*36,1) else -axis
  if not b.supply.ready_site(u.side,pad.index):
@@ -285,7 +285,7 @@ static func jet(b,u,dt):
  var best=INF
  var ground=null
  for v in b.army:
-  if v.side==u.side or not v.seen or v.hp<=0:continue
+  if v.side==u.side or (not v.seen and v!=lock) or v.hp<=0:continue
   var r=u.p.distance_to(v.p)
   if v.air and r<=u.stats.range and (r<best or v==lock):
    victim=v
@@ -362,8 +362,8 @@ static func update(b,u,dt):
  var best=INF
  var nearest=INF
  for v in b.army+b.targets_sites:
-  if v.side==u.side or v.hp<=0 or not v.seen:continue
-  if v.has("i") and not b.targetable(v):continue
+  if v.side==u.side or v.hp<=0 or (not v.seen and v!=lock):continue
+  if v.has("i") and not b.targetable(v) and v!=lock:continue
   var distance=u.p.distance_to(v.p)
   var priority=distance-(100 if v==lock else 0)-(65 if v.get("air",false) else 30 if v.tank else 0)
   var gun_priority=distance+(25 if v.tank else 0)-(100 if v==lock else 0)

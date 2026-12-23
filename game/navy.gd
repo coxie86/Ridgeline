@@ -237,7 +237,7 @@ static func update(b,u,dt):
  var victim=null
  var best=INF
  for v in b.army:
-  if v.side==u.side or v.hp<=0 or not v.seen or v.air!=(u.k=="DDG"):continue
+  if v.side==u.side or v.hp<=0 or (not v.seen and (v.id!=u.pursuit or not b.selectable_enemy(v))) or v.air!=(u.k=="DDG"):continue
   var dist=u.p.distance_to(v.p)
   if dist>u.stats.range:continue
   var rank=dist-(2000 if u.pursuit==v.id else 400 if v.has("naval") else 0)

@@ -182,7 +182,7 @@ func opening():
   for u in army:
    if u.side!=side:continue
    for attempt in 160:
-    var p=h+Vector2(d*(9+floori(slot/7.0)*3.6),[0,-1,1,-2,2,-3,3][slot%7]*3.8)
+    var p=h+Vector2(d*(11+floori(slot/7.0)*3.6),[0,-1,1,-2,2,-3,3][slot%7]*3.8)
     slot+=1
     if not in_bounds(p,2) or not passable(p):continue
     if supply.yards[side].any(func(y):return y.p.distance_to(p)<4):continue
@@ -287,7 +287,7 @@ func call_reserves(index,lane):
   var k=package.units[i]
   var slot={"HT":4,"ENG":3,"MED":3,"MG":2,"AT":2}.get(k,i%2)
   var u=spawn(0,lane,k,slot)
-  var entry=bases[0].p+Vector2(8,(lane-1)*6+(i-1)*3.5)
+  var entry=bases[0].p+Vector2(12,(lane-1)*6+(i-1)*3.5)
   u.p=exit_position(u,entry)
   u.goal=u.p
   if k=="HT":
@@ -923,9 +923,12 @@ func think_unit(u,dt):
  var best=INF
  var grenade=null
  var closest=INF
- for v in (spotted[1-s] if indexed_count and indexed_count==army.size() else army):
+ var candidates=spotted[1-s] if indexed_count and indexed_count==army.size() else army
+ if designated!=null and not designated.seen and not designated.has("i") and indexed_count and indexed_count==army.size():
+  candidates=candidates+[designated]
+ for v in candidates:
   if v.side==s or v.hp<=0 or (v.air and u.k!="AT"):continue
-  if not v.seen:continue
+  if not v.seen and v.id!=u.pursuit:continue
   var r=u.p.distance_to(v.p)
   closest=min(closest,r)
   if r>u.stats.range:continue
@@ -955,7 +958,7 @@ func think_unit(u,dt):
    enemy=v
  if u.k not in ["MED","SNP"]:
   for a in targets_sites:
-   if a.side==s or not targetable(a):continue
+   if a.side==s or (not targetable(a) and a.id!=u.pursuit):continue
    if not in_range(u,a.p):continue
    if u.k not in ["MTR","ART","RKT"] and blocked(u.p,a.p):continue
    if u.k=="MG" and u.mark!=null and u.dir.dot(u.p.direction_to(a.p))<cos(.65):continue
@@ -967,7 +970,7 @@ func think_unit(u,dt):
     enemy=a
  if designated!=null and enemy!=designated and u.k not in ["MTR","ART","RKT"] and u.incoming<=0:
   enemy=null
- if armour!=null and (designated==null or not designated.has("i")):enemy=armour
+ if armour!=null and designated==null:enemy=armour
  u.focus=enemy.id if enemy!=null else null
  if u.gauss:
   if enemy==null or not enemy.get("tank",false):u.erase("charge_target")
@@ -1991,15 +1994,24 @@ func aid_limit(u):
   if w.unit==u.id:missing+=1
  return max(1,100-100.0*missing/u.stats.troops)
 
+# Fog is a player display option. A manual order against an exposed model
+# must survive the next spotting tick without granting the CPU extra sight.
+var command_fog=true
+func selectable_enemy(v):
+ if v==null or v.hp<=0 or v.side!=1 or (command_fog and not v.seen):return false
+ if v.has("i"):return not v.has("invoice") and v.i!=0 and (v.progress<1 or v.i in [1,2,3,4,10])
+ return true
+
 func contact(u):
  if u.pursuit:
   for enemy in (targets_sites if u.pursuit<0 else army):
-   if enemy.has("i") and not targetable(enemy):continue
-   if enemy.id==u.pursuit and enemy.hp>0 and enemy.seen and enemy.side!=u.side:return enemy
+   if enemy.id!=u.pursuit:continue
+   if not u.side:return enemy if selectable_enemy(enemy) else null
+   if enemy.hp>0 and enemy.seen and enemy.side!=u.side:return enemy
  return null
 
 func focus_fire(group,enemy):
- if enemy==null or not enemy.seen or enemy.hp<=0 or enemy.side!=1:return "Choose a spotted enemy"
+ if not selectable_enemy(enemy):return {"ok":false,"message":"Choose a visible enemy"}
  var count=0
  for u in group:
   if u.forced_return:continue
@@ -2015,8 +2027,8 @@ func focus_fire(group,enemy):
   u.silent=false
   u.pursuit=enemy.id
   count+=1
- if not count:return "Selected units cannot engage this target"
- return "%d assigned to %s %02d"%[count,enemy.k,enemy.id]
+ if not count:return {"ok":false,"message":"Selected units cannot engage this target"}
+ return {"ok":true,"message":"%d assigned to %s %02d"%[count,enemy.k,enemy.id]}
 
 func deployment_action(group):
  for u in group:
@@ -2108,14 +2120,14 @@ func site_error(p,code,side=0):
  if not in_bounds(p,4) or not passable(p):return "Outside build area"
  if not ash and abs(p.x)<5:return "Keep river crossings clear"
  if code==16:
-  if p.distance_to(bases[side].p)>42:return "Place within 42 m of HQ"
+  if p.distance_to(bases[side].p)>50:return "Place within 50 m of HQ"
   for x in [-17,-8,0,8,17]:
    for y in [-12,-9,-6]:
-    var edge=p+Vector2(x,y)
+    var edge=p+Vector2(x,y)*supply.model_scale(5)
     if not in_bounds(edge,1) or not passable(edge) or absf(surface(edge)-surface(p))>.75:return "Allow space for a level runway"
   if not in_bounds(p,9):return "Allow space around the helipad"
   for i in 8:
-   var edge=p+Vector2.from_angle(i*PI/4)*6
+   var edge=p+Vector2.from_angle(i*PI/4)*6*supply.model_scale(5)
    if not passable(edge) or absf(surface(edge)-surface(p))>.75:return "Choose open, level terrain"
  var radius=7.0 if code==16 else 3.0 if code>=10 or code==7 else 1.6
  var index=supply.AIRFIELD if code==16 else code-10
@@ -2137,7 +2149,7 @@ func site_error(p,code,side=0):
  if building:
   var yard=supply.yards[side][index]
   if code not in [11,13] and yard.progress>0:return "Construction already started"
-  if code in [11,13] and not passable(p+Vector2((1-2*side)*(9 if code==13 else 7),0)):return "Keep the deployment exit clear"
+  if code in [11,13] and not passable(p+Vector2((1-2*side)*(11 if code==13 else 9),0)):return "Keep the deployment exit clear"
  return ""
 
 func place(p,code):

@@ -50,14 +50,20 @@ func _init(config,forces):
 
 # Ground footprints in metres, including stairs, loading bays and the runway.
 const LANE=6.0
+static func model_scale(kind):
+ return 1.5 if kind in [-1,0] else 1.0 if kind==6 else 1.25
+
 static func footprint(p,kind):
- if kind==5:return Rect2(p-Vector2(17,12),Vector2(34,18))
+ var factor=model_scale(kind)
+ if kind==5:return Rect2(p-Vector2(17,12)*factor,Vector2(34,18)*factor)
  var half=Vector2(6,5) if kind==-1 else [Vector2(5,4),Vector2(5,4.5),Vector2(5,4.5),Vector2(6,4.5),Vector2(4.5,4),Vector2.ZERO,Vector2(17,5)][kind]
+ half*=factor
  return Rect2(p-half,half*2)
 
 func layout(side,hq,crater):
  # Leave the east-west approach open. Keep Ashfall's northwest fuel terminal clear.
- var offsets=[Vector2(-10,-17),Vector2(10,17),Vector2(29,17),Vector2(12,-17),Vector2(-10,17),Vector2(2,40 if crater else -36)]
+ var offsets=[Vector2(-9,-20),Vector2(12,20),Vector2(34,20),Vector2(14,-20),Vector2(-10,20),Vector2(-6,48) if crater and side==0 else Vector2(5,-40)]
+ if crater and side==1:offsets[2]=Vector2(36,-16)
  for i in offsets.size():
   yards[side][i].p=hq+offsets[i]*Vector2(1-2*side,1)
 
@@ -488,13 +494,13 @@ func update(battle,dt):
    elif u.air:
     u.p=yards[s][AIRFIELD].p+Vector2(0,-10)
     if u.k=="JET":
-     u.p=yards[s][AIRFIELD].p+Vector2(0,-9)
+     u.p=yards[s][AIRFIELD].p+Vector2(0,-9)*model_scale(AIRFIELD)
      u.altitude=1.36
      u.departing=true
      u.retreat=true
      u.service_at=battle.clock
     if u.k=="TH":u.target=u.p+Vector2(11*(1-2*s),0)
-   else:u.p=battle.exit_position(u,yards[s][active[i]].p+Vector2((1-2*s)*(9 if vehicle(q.k) else 7),0))
+   else:u.p=battle.exit_position(u,yards[s][active[i]].p+Vector2((1-2*s)*(11 if vehicle(q.k) else 9),0))
    produced[s]+=1
   if review<=0:plan(s,battle)
  if review<=0:review=1

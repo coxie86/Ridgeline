@@ -15,7 +15,7 @@ func run():
     pads.append(area)
     yard.paid=true
    assert(b.posts.filter(func(a):return a.side==side).size()==3)
-   for x in range(7,42):
+   for x in range(10,42):
     var p=b.bases[side].p+Vector2(x*(1-2*side),0)
     assert(b.passable(p,true) and not pads.any(func(area):return area.has_point(p)))
  print("PASS separated pads and open HQ route, both sides on four maps")

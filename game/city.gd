@@ -421,7 +421,7 @@ func districts(k):
     if i%4==0:
      k.box(x,3,(39 if sign_z>0 else -70),.2,6,.2,"545556")
      k.box(x,6,(39 if sign_z>0 else -70),1,.3,1,"d6cf9c")
-   for i in 5:vehicle(k,Vector2(side*(852+i*5),(31 if sign_z>0 else -62)),PI*.5,i)
+   for i in 5:vehicle(k,Vector2(side*(852+i*5),(31 if sign_z>0 else -76)),PI*.5,i)
    for j in 10:
     var x=side*(772+13*j)
     var z=sign_z*((50 if sign_z>0 else 82)+sin(j)*6)

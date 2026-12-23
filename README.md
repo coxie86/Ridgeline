@@ -16,7 +16,11 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.61.0
+## Field guide for v0.62.0
+
+HQs and power plants are 50% larger. Barracks, vehicle depots, armories and airfields are 25% larger. The six-metre placement gap remains. Airfields can now sit within 50 m of HQ to accommodate the larger runway. Docks and field defences keep their existing dimensions.
+
+Select a friendly unit and right-click a visible enemy soldier, vehicle or unit badge to focus fire. You can also choose Target and click with either mouse button. A missed left click leaves Target active. Press Esc to cancel. Enemy targeting takes priority over nearby buildings. With fog off, you can order attacks against visible enemies beyond friendly sight. Weapon range and line of fire still apply.
 
 Bases now leave at least 6 m between building footprints, including HQ. The inner placement outline shows the structure and the outer line shows the spacing allowance. Automatic builders look for another site if the preferred one is occupied. Recruits leave barracks and vehicle depots beyond their walls.
 
@@ -101,7 +105,7 @@ For slower GPUs, open Options, change Graphics to Performance and choose Apply a
 
 Both modes skip distant scenery in smaller sections, share infantry meshes, batch impact marks, and avoid repeating animation updates between simulation ticks. The strategy screen hides the 3D scene while the simulation continues.
 
-Build one powered Airfield within 42 m of HQ using Strategy > Build > Base or an engineer. Select the airfield or open Production > Air to order attack and transport helicopters. The airfield trains aircraft independently of ground vehicle depots. Automatic recruitment can order gunships. Transports remain manual.
+Build one powered Airfield within 50 m of HQ using Strategy > Build > Base or an engineer. Select the airfield or open Production > Air to order attack and transport helicopters. The airfield trains aircraft independently of ground vehicle depots. Automatic recruitment can order gunships. Transports remain manual.
 
 Gunships carry six missiles for vehicles and emplacements. Their separate 18 m machine gun targets infantry and light vehicles.
 
