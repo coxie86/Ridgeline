@@ -1,6 +1,6 @@
 extends RefCounted
 
-const TYPES=["RIF","MG","ENG","LT","HT","SNP","MTR","AT","MED","IFV","ART","HVI","RKT","AH","TH","JET"]
+const TYPES=["RIF","MG","ENG","LT","HT","SNP","MTR","AT","MED","IFV","ART","HVI","RKT","AH","TH","JET","DRN"]
 const POSTS=["Power plant","Barracks","Barracks","Vehicle depot","Armory","Airfield"]
 const AIRFIELD=5
 const FLEET=["LST","DDG","CRS"]
@@ -290,7 +290,7 @@ func lane_for(s,k):
 # Scale by the match ceiling. Casualties elsewhere do not revoke existing slots.
 func unit_stage(k):
  if k=="HT":return 3
- if k in ["JET","ART","RKT"]:return 2
+ if k in ["JET","ART","RKT","DRN"]:return 2
  return 0
 func unit_limit(k):
  var rate=cfg.units[k].get("limit_per_1000",0)
@@ -372,7 +372,7 @@ func saving(s):
 
 # Weight squads rather than soldiers. Include queued and embarked units.
 # Only automatic barracks orders participate in the replacement interval.
-const MIX={"RIF":20,"HVI":17,"MG":15,"AT":13,"MED":13,"ENG":12,"MTR":6,"SNP":4}
+const MIX={"RIF":20,"HVI":17,"MG":15,"AT":13,"MED":13,"ENG":12,"MTR":6,"SNP":4,"DRN":4}
 var last_rifle=[-5,-5]
 
 func rifle_due(s,count):
@@ -386,6 +386,7 @@ func infantry_choice(s,count):
  var best=""
  var score=INF
  for k in MIX:
+  if wait_for(unit_stage(k)):continue
   if k=="RIF" and not rifle_due(s,count):continue
   if cfg.units[k].pop>remaining or at_limit(s,k) or not afford(s,unit_cost(k)+split(100)):continue
   var weight=(count[k]+.5)/float(MIX[k])
@@ -518,7 +519,7 @@ func update(battle,dt):
    var q=queue[i]
    if q.left>.000001:continue
    queue.remove_at(i)
-   var slot=0 if q.k in FLEET else {"RIF":produced[s]%2,"MG":2,"ENG":3,"LT":4,"HT":4,"SNP":1,"MTR":2,"AT":3,"ART":2,"HVI":0,"RKT":2,"MED":3,"IFV":4,"AH":4,"TH":4,"JET":4}[q.k]
+   var slot=0 if q.k in FLEET else {"RIF":produced[s]%2,"MG":2,"ENG":3,"LT":4,"HT":4,"SNP":1,"MTR":2,"AT":3,"ART":2,"HVI":0,"RKT":2,"MED":3,"IFV":4,"AH":4,"TH":4,"JET":4,"DRN":2}[q.k]
    var u=battle.spawn(s,q.lane,q.k,slot)
    if q.k in FLEET:pass
    elif u.air:

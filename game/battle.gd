@@ -228,6 +228,7 @@ func spawn(s,i,k,slot):
  u.morale=u.max_morale
  u.pulse=false
  u.gauss=false
+ if k=="DRN":u.merge({"drone_ready":0.0,"auto_drone":true,"scan_at":0.0})
  u.minigun=false
  u.air=k in ["AH","TH","JET"]
  if k=="JET":u.merge({"bombs":3,"missiles":4})
@@ -642,7 +643,7 @@ func fire(u,t,secondary=false):
  var smg=secondary and u.k in ["AT","MG"]
  if smg and (t.get("tank",false) or u.p.distance_to(t.p)>SECONDARY[u.k]):return
  if u.k=="MG" and not secondary and not u.has("i") and not in_range(u,t.p):return
- var gun="SMG" if smg else "MG" if secondary else u.k
+ var gun="SMG" if smg else "MG" if secondary else "SMG" if u.k=="DRN" else u.k
  if secondary and u.k=="HT" and u.rail:gun="PULSE"
  if not secondary and u.get("rail",false):gun="RAIL"
  if not secondary and u.get("pulse",false):gun="PULSE"
@@ -905,6 +906,7 @@ func think_unit(u,dt):
    move(u,goal.clamp(-extent,extent),dt)
    return
   u.erase("mission")
+  if job.action in [162,163]:u.target=u.p
   ability(u,job.action,job.p)
   return
  if u.dig>=0 and u.sup<75:u.dig=min(4.0,u.dig+dt)
@@ -965,6 +967,7 @@ func think_unit(u,dt):
   u.task="Pinned"
   u.morale=max(0,u.morale-4*dt)
   return
+ if u.k=="DRN" and u.auto_drone and u.drone_ready<=clock and u.scan_at<=clock:auto_launch(u,p.p)
  var enemy=null
  var armour=null
  var armour_score=INF
@@ -1107,6 +1110,7 @@ func think_unit(u,dt):
   if u.k=="RIF" and u.slot==1 and u.lane!=1:
    var depot=supply.depots[(s+ (4 if u.lane==2 else 0)) if ash else (s*2+int(u.lane==2))]
    if depot.owner!=s and (u.p.x*d < -14 or depot.busy):g=depot.p
+  if u.k=="DRN":g=(p.p+Vector2(-d*90,4)).clamp(-extent,extent)
   if u.k=="SNP":
    g=p.p+Vector2(-d*7,5)
    for a in posts:
@@ -1408,6 +1412,7 @@ func clear_index():
 func step(dt):
  if victor>=0:return
  clock+=dt
+ update_drones(dt)
  trim_remains()
  if ocean and clock>=next_ferry:
   next_ferry=clock+1
@@ -1483,7 +1488,7 @@ func enlist(u):
  elif u.k=="AT" and has_armour(u):role="Armour"
  elif u.k in ["MG","MTR","RKT","ART","AT"]:role="Heavy weapons"
  elif u.tank or u.k=="AT":role="Armour"
- elif u.k in ["ENG","MED"]:role="Support"
+ elif u.k in ["ENG","MED","DRN"]:role="Support"
  var group=null
  for t in teams:
   if t.side==u.side and t.role==role and t.members.size()<t.limit and t.members[0].lane==u.lane:
@@ -1526,6 +1531,8 @@ func post_sight(a):
  return 65 if a.get("starter",false) else 135
 
 func visible_at(p,s=0,limit=700):
+ for drone in drones:
+  if drone.side==s and drone.active and drone.p.distance_squared_to(p)<=minf(limit,UAV_RADIUS)**2:return true
  for mast in posts:
   if mast.i in [1,3,8] and mast.side==s and mast.hp>0 and mast.progress>=1 and mast.p.distance_to(p)<min(limit,post_sight(mast)) and not blocked(mast.p,p):return true
  var h=bases[s].p
@@ -2136,6 +2143,17 @@ func ability(u,action,p):
   return "Undeployed • automatic movement restored"
  if u.retreat or u.sup>=75:return "Unavailable while pinned or retreating"
  var dist=u.p.distance_to(p)
+ if action in [162,163]:
+  if u.k!="DRN" or u.hp<=0 or not army.has(u) or not in_bounds(p):return "Invalid launch"
+  if u.drone_ready>clock:return "Drone ready in %ds"%ceili(u.drone_ready-clock)
+  if dist>DRONE_RANGE:
+   var result=approach(u,action,p,0,DRONE_RANGE)
+   u.target=p.move_toward(u.p,DRONE_RANGE-.8)
+   return result
+  u.erase("mission")
+  u.auto_drone=false
+  launch_drone(u,p,action==163)
+  return "Surveillance UAV launched" if action==163 else "Strike drone launched"
  if action in [160,161] and u.k=="JET":
   if u.bombs<=0:return "Returning to rearm"
   order([u],p)
@@ -2250,3 +2268,64 @@ func place(p,code):
  yard.p=p
  yard.worker=-1
  return "Placed "+supply.POSTS[index]
+
+const DRONE_RANGE=155.0
+const UAV_RADIUS=65.0
+const STRIKE_RADIUS=5.0
+const DRONE_RELOAD=45.0
+var drones=[]
+
+func launch_drone(u,p,scout):
+ u.drone_ready=clock+DRONE_RELOAD
+ drones.append({"side":u.side,"p":u.p,"goal":p,"scout":scout,"active":false,
+  "bearing":u.p.direction_to(p).angle(),"until":0.0,"source":u.record,"k":"FRAG"})
+
+func auto_launch(u,objective):
+ u.scan_at=clock+2
+ var nearest=DRONE_RANGE
+ var target=null
+ for v in army:
+  if v.side==u.side or v.hp<=0 or v.tank or not v.seen:continue
+  var dist=u.p.distance_to(v.p)
+  if dist>nearest:continue
+  if drones.any(func(r):return r.side==u.side and not r.scout and r.goal.distance_to(v.p)<STRIKE_RADIUS):continue
+  nearest=dist
+  target=v
+ if target!=null:
+  launch_drone(u,target.p,false)
+ elif u.p.distance_to(objective)<=DRONE_RANGE and not visible_at(objective,u.side):
+  if not drones.any(func(r):return r.side==u.side and r.scout and r.goal.distance_to(objective)<UAV_RADIUS):
+   launch_drone(u,objective,true)
+
+func update_drones(dt):
+ for i in range(drones.size()-1,-1,-1):
+  var r=drones[i]
+  if r.active:
+   if clock>=r.until:
+    drones.remove_at(i)
+    visibility_due=0
+   continue
+  r.p=r.p.move_toward(r.goal,dt*48)
+  if r.p!=r.goal:continue
+  if r.scout:
+   r.active=true
+   r.until=clock+18
+   visibility_due=0
+   continue
+  drones.remove_at(i)
+  shot.emit(r.p,r.p,"wreck",r)
+  for v in army:
+   if v.tank or v.side==r.side or v.hp<=0:continue
+   var distance=v.p.distance_to(r.p)
+   if distance>STRIKE_RADIUS:continue
+   var power=85*(1-.7*distance/STRIKE_RADIUS)*supply.damage_scale(v)
+   power*=[1.0,.75,.52][position_bonus(v)]
+   if v.covered or entrenched(v):power*=.65
+   elif v.prone:power*=.85
+   if v.k=="HVI":power*=resistance(v,"FRAG")
+   hit_unit(v,power,r.source)
+   v.sup=minf(100,v.sup+30)
+   v.incoming=2
+
+func drone_height(r):
+ return 12+.18*sin(clock*3) if r.scout else minf(7,r.p.distance_to(r.goal)*.6)

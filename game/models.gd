@@ -436,7 +436,16 @@ func unit(u):
   var sample=Node3D.new()
   soldier(sample,u,col,suit)
   for i in int(u.stats.troops):
-   var man=sample.duplicate() if u.k in ["MG","AT"] or i>0 else sample
+   var man=sample.duplicate() if u.k in ["MG","AT","DRN"] or i>0 else sample
+   if u.k=="DRN":
+    if i==0:
+     box(-.41,.32,0,.22,.57,.58,"394343")
+     for y in [.11,.31,.51]:box(-.53,y,0,.03,.055,.52,"c49949")
+    else:
+     shaft(Vector3(-.29,.47,.19),Vector3(-.29,1.14,.19),.029,INK)
+     box(.34,.39,-.13,.08,.22,.32,INK)
+     box(.386,.39,-.13,.015,.17,.26,"55d3dc")
+    flush(man.get_node("Body"))
    if u.k=="AT" and i<2:
     shaft(Vector3(-.57,.55,.245),Vector3(.89,.55,.245),.165,"545935")
     for x in [-.57,-.36,.55,.86]:shaft(Vector3(x,.55,.245),Vector3(x+.064,.55,.245),.199,INK)
@@ -467,7 +476,7 @@ func unit(u):
    man.position=Vector3(-floor(i/3.0)*.94+.68,0,(i%3-1)*.96)
    root.add_child(man)
   if u.k=="MTR":launcher(root.get_child(0),"MTR")
-  if u.k in ["MG","AT"]:sample.free()
+  if u.k in ["MG","AT","DRN"]:sample.free()
  return root
 func landscape(parent,lanes):
  rng.seed=402
@@ -1049,3 +1058,23 @@ func strike_aircraft():
    shaft(Vector3(-1.23,-.25,z),Vector3(.22,-.25,z),.29,"353e3e")
  flush(jet)
  return jet
+
+func drone():
+ var craft=Node3D.new()
+ box(0,0,0,.55,.2,.32,"293235")
+ box(.26,-.065,0,.13,.14,.2,"72cbd4")
+ box(0,.11,0,.33,.06,.26,"b99755")
+ for x in [-.39,.39]:
+  for z in [-.35,.35]:
+   beam(Vector3.ZERO,Vector3(x,0,z),.063,"363b38")
+   box(x,.04,z,.1,.14,.1,"1c2426")
+ flush(craft)
+ for x in [-.39,.39]:
+  for z in [-.35,.35]:
+   var rotor=Node3D.new()
+   rotor.position=Vector3(x,.13,z)
+   rotor.set_meta("rotor",true)
+   craft.add_child(rotor)
+   box(0,0,0,.57,.018,.055,"939892")
+   flush(rotor)
+ return craft

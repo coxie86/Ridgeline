@@ -62,6 +62,18 @@
       "pop": 70,
       "limit_per_1000": 2
     },
+    "DRN": {
+      "troops": 2,
+      "speed": 4.1,
+      "range": 25,
+      "damage": 3,
+      "reload": 1.2,
+      "cost": 180,
+      "seconds": 18,
+      "pop": 12,
+      "armor": 1,
+      "limit_per_1000": 2
+    },
     "SNP": {
       "troops": 2,
       "speed": 4.4,

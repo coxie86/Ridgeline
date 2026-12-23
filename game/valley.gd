@@ -641,7 +641,26 @@ func sync_deployment(u,actor):
  breastworks[u.id].scale.y=maxf(.01,smoothstep(0.0,4.0,u.dig))
  breastworks[u.id].visible=actor.visible
 
+var drone_nodes=[]
+func sync_drones():
+ while drone_nodes.size()>sim.drones.size():
+  drone_nodes.pop_back().queue_free()
+ for i in sim.drones.size():
+  var r=sim.drones[i]
+  if i==drone_nodes.size():
+   var craft=kit.drone()
+   add_child(craft)
+   drone_nodes.append(craft)
+  var node=drone_nodes[i]
+  node.visible=not r.side or not fog or sim.visible_at(r.p)
+  node.position=world(r.p,sim.drone_height(r))
+  node.rotation.y=-r.bearing
+  node.rotation.z=0 if r.active else -.22
+  for blade in node.get_children():
+   if blade is Node3D and blade.has_meta("rotor"):blade.rotation.y=sim.clock*97+i
+
 func sync():
+ sync_drones()
  motion.tick(self)
  sync_flags()
  delayed_fire()
@@ -691,6 +710,8 @@ func sync():
    if mast.i in [1,3,8] and mast.side==0 and mast.progress>=1 and mast.hp>0:survey(mast.p,sim.post_sight(mast))
   for u in sim.army:
    if not u.side and not u.retreat:survey(u.p,u.sight)
+  for drone in sim.drones:
+   if not drone.side and drone.active:survey(drone.p,sim.UAV_RADIUS)
   mist.update(mask)
   if explore:shroud.update(explored)
   for i in barricades.size():
@@ -866,6 +887,23 @@ func command(i):
  if i in [-21,-22,-23]:
   message(econ.recruit(0,econ.FLEET[-21-i],1,false,6))
   return
+ if i==-24:
+  message(econ.recruit(0,"DRN",lane,false,facility))
+  return
+ if not strategy and i in [162,163,164]:
+  if selected.size()!=1 or selected[0].k!="DRN":return
+  var team=selected[0]
+  if i==164:
+   team.auto_drone=not team.auto_drone
+   return
+  if team.drone_ready>sim.clock:
+   message("Drone ready in %ds"%ceili(team.drone_ready-sim.clock))
+   return
+  caster=team
+  action=i
+  team.auto_drone=false
+  message("Choose strike point • manual mode" if i==162 else "Choose surveillance area • manual mode")
+  return
  if i==53:
   message(econ.recruit(0,"JET",lane,false,facility))
   return
@@ -947,7 +985,7 @@ func command(i):
  if i==49 and sim.clock==0:
   get_tree().change_scene_to_file("res://Setup.tscn")
   return
- if i>=20 and i<20+econ.TYPES.size():
+ if i>=20 and i<35:
   message(econ.recruit(0,econ.TYPES[i-20],lane,false,facility))
   return
  if i==95 or (i>=80 and i<=83):

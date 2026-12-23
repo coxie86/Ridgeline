@@ -84,6 +84,15 @@ func _draw():
  game.damage.draw(self)
  weapon_effects()
  strike_effects(b)
+ for r in b.drones:
+  if r.side and game.fog and not b.visible_at(r.p):continue
+  var centre=game.screen(r.p,b.drone_height(r))
+  draw_arc(centre,9,0,TAU,20,TEAM[r.side],1.5)
+  if not r.side:
+   if r.active:
+    ring(r.p,b.UAV_RADIUS,Color(TEAM[0],.5))
+    text(centre+Vector2(0,-12),"UAV %ds"%ceili(r.until-b.clock),13,WHITE,true)
+   elif not r.scout:ring(r.goal,b.STRIKE_RADIUS,GOLD)
  tactical(b)
  for i in b.points.size():
   var site=b.points[i]
@@ -126,7 +135,10 @@ func _draw():
   if game.action==66:
    for ally in b.army:
     if not ally.side and not ally.air and ally.tank and ally.hp<100:ring(ally.p,2.2,TEAM[0])
-  if game.action in [61,62]:
+  if game.action in [162,163]:
+   ring(a.p,b.DRONE_RANGE,GOLD)
+   ring(point,b.UAV_RADIUS if game.action==163 else b.STRIKE_RADIUS,TEAM[0] if a.p.distance_to(point)<=b.DRONE_RANGE else GOLD)
+  elif game.action in [61,62]:
    ring(a.p,10,GOLD)
    ring(point,3.5 if game.action==61 else 3.2,TEAM[0] if a.p.distance_to(point)<=10 else TEAM[1])
   elif game.action==63:
@@ -209,7 +221,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.67.1",12,GREY)
+ text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.67.2",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -256,7 +268,12 @@ func _draw():
    button(69,982,723,90,command,command=="Undeploy")
   if game.selected.size()==1:
    var u=game.selected[0]
-   if u.k=="RIF":
+   if u.k=="DRN":
+    var cd=ceili(u.drone_ready-b.clock)
+    button(162,718,723,91,"Strike" if cd<=0 else "Strike %ds"%cd,game.action==162)
+    button(163,814,723,80,"UAV" if cd<=0 else "UAV %ds"%cd,game.action==163)
+    button(164,899,723,77,"Auto" if u.auto_drone else "Manual",u.auto_drone)
+   elif u.k=="RIF":
     button(61,718,723,118,"Frag  %ds"%ceili(u.frag-b.clock) if u.frag>b.clock else "Frag",game.action==61)
     button(62,845,723,127,"Smoke  %ds"%ceili(u.smoke_at-b.clock) if u.smoke_at>b.clock else "Smoke",game.action==62)
    elif u.k in ["MG","ART","MTR","RKT"]:
@@ -520,7 +537,7 @@ func panel(e):
   for i in e.TYPES.size():
    var k=e.TYPES[i]
    if (k in ["AH","TH","JET"])!=aviation or (not aviation and e.vehicle(k)!=vehicles):continue
-   var title=["Rifle","MG","Engineer","Light tank","Heavy tank","Sniper","Mortar","AT","Medic","IFV","Artillery","Heavy inf","Rocket truck","Gunship","Transport","Jet"][i]
+   var title=["Rifle","MG","Engineer","Light tank","Heavy tank","Sniper","Mortar","AT","Medic","IFV","Artillery","Heavy inf","Rocket truck","Gunship","Transport","Jet","Drone team"][i]
    var spec=e.cfg.units[k]
    var limit=e.unit_limit(k)
    var label="%s   %ds"%[title,spec.seconds]
@@ -534,8 +551,9 @@ func panel(e):
      label="%s  %d/%d  %s"%[k,used,limit,"Full" if full else "%ds"%spec.seconds]
    var tier=e.unit_stage(k)
    if e.wait_for(tier):label="%s • %ds"%[title,e.wait_for(tier)]
-   button(53 if k=="JET" else 20+i,995+(row%2)*171,294+floor(row/2.0)*60,165,label,full)
-   text(Vector2(1000+(row%2)*171,346+floor(row/2.0)*60),e.label(e.unit_cost(k))+"   •   %d pop"%spec.pop,13,GREY)
+   var spacing=49 if not vehicles and not aviation else 60
+   button(-24 if k=="DRN" else 53 if k=="JET" else 20+i,995+(row%2)*171,294+floor(row/2.0)*spacing,165,label,full)
+   text(Vector2(1000+(row%2)*171,342+floor(row/2.0)*spacing),e.label(e.unit_cost(k))+"   •   %d pop"%spec.pop,13,GREY)
    row+=1
  var q=[]
  var active=[]
