@@ -92,6 +92,9 @@ func _draw():
    if r.active:
     ring(r.p,b.UAV_RADIUS,Color(TEAM[0],.5))
     text(centre+Vector2(0,-12),"UAV %ds"%ceili(r.until-b.clock),13,WHITE,true)
+   elif r.drone_id:
+    ring(r.goal,2,GOLD)
+    text(centre+Vector2(0,-12),"AT",13,GOLD,true)
    elif not r.scout:ring(r.goal,b.STRIKE_RADIUS,GOLD)
  tactical(b)
  for i in b.points.size():
@@ -137,7 +140,18 @@ func _draw():
     if not ally.side and not ally.air and ally.tank and ally.hp<100:ring(ally.p,2.2,TEAM[0])
   if game.action in [162,163]:
    ring(a.p,b.DRONE_RANGE,GOLD)
-   ring(point,b.UAV_RADIUS if game.action==163 else b.STRIKE_RADIUS,TEAM[0] if a.p.distance_to(point)<=b.DRONE_RANGE else GOLD)
+   var radius=b.UAV_RADIUS if game.action==163 else b.STRIKE_RADIUS
+   if game.action==162:
+    var enemy=game.enemy_at(game.mouse)
+    var label="Infantry strike"
+    if enemy!=null:
+     point=enemy.p
+     if not b.drone_target(enemy):label="Invalid target"
+     elif enemy.tank:
+      radius=2
+      label="Anti-vehicle"
+    text(game.mouse+Vector2(16,-20),label,14,GOLD)
+   ring(point,radius,TEAM[0] if a.p.distance_to(point)<=b.DRONE_RANGE else GOLD)
   elif game.action in [61,62]:
    ring(a.p,10,GOLD)
    ring(point,3.5 if game.action==61 else 3.2,TEAM[0] if a.p.distance_to(point)<=10 else TEAM[1])
@@ -221,7 +235,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.67.2",12,GREY)
+ text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.67.3",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points

@@ -902,7 +902,7 @@ func command(i):
   caster=team
   action=i
   team.auto_drone=false
-  message("Choose strike point • manual mode" if i==162 else "Choose surveillance area • manual mode")
+  message("Select infantry, ground vehicle or area" if i==162 else "Choose surveillance area • manual mode")
   return
  if i==53:
   message(econ.recruit(0,"JET",lane,false,facility))
@@ -1436,6 +1436,10 @@ func _input(e):
     if not (result.begins_with("Queued") or result.begins_with("Placed")):return
     placing=-1
     sync()
+   elif action==162 and caster!=null and selected.has(caster):
+    var enemy=enemy_at(mouse)
+    if enemy==null:message(sim.ability(caster,162,ground(mouse)))
+    else:message(sim.focus_fire([caster],enemy).message)
    elif action==60:
     var result=sim.focus_fire(selected,enemy_at(mouse))
     message(result.message)

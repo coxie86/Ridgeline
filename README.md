@@ -16,17 +16,19 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.67.2
+## Field guide for v0.67.3
 
 Drone team (DRN)
 
 Recruit a two-person support team from the barracks at 3:30. Each team takes 18 seconds to train, uses 12 population and counts toward a limit of two per 1,000 population. The carrier wears a rack of drone cases. The operator carries a radio and controller.
 
-Select the team and choose Strike or UAV, then click the ground. Both share a 45-second cooldown from launch. Range is 155 m. The team moves into range if needed.
+Select the team and choose Strike or UAV, then click the ground. All drones share a 45-second cooldown from launch. Range is 155 m. The team moves into range if needed.
 
-* Strike sends a one-way drone to the marked position. It damages enemy infantry within 5 m. Moving squads can escape before impact. Armour and cover reduce damage.
+* Right-click an enemy or use Target or Strike to select the payload automatically.
+* Against a ground vehicle the drone tracks the visible target and deals 65 base damage to it alone. Armour and shields apply. If contact is lost before launch the team cancels its approach. After launch the drone flies to the last known position and misses unless it regains contact. Aircraft, ships and buildings are excluded.
+* Against infantry or empty ground, Strike sends a one-way drone to the marked position. It damages enemy infantry within 5 m. Moving squads can escape before impact. Armour and cover reduce damage.
 * UAV reveals a 65 m radius for 18 seconds after arrival. It provides vision over obstacles. Concealed snipers still require close detection.
-* Auto starts enabled. The team targets spotted infantry or scouts an unseen objective. Choosing a drone switches the team to manual mode, even if you cancel aiming. Press Manual to restore automatic launches.
+* Auto starts enabled. The team targets spotted infantry or ground vehicles, or scouts an unseen objective. Choosing a drone switches the team to manual mode, even if you cancel aiming. Press Manual to restore automatic launches.
 
 Infantry balance
 

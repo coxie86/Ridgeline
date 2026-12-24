@@ -897,6 +897,13 @@ func think_unit(u,dt):
  if fight_inside(u):return
  if u.has("mission") and u.sup<75:
   var job=u.mission
+  if job.has("drone_id"):
+   var tracked=drone_contact(job.drone_id,u.side)
+   if tracked==null:
+    order([u],null)
+    return
+   job.p=tracked.p
+   u.target=job.p.move_toward(u.p,job.far-.8)
   var distance=u.p.distance_to(job.p)
   if distance>job.far or distance<job.near:
    var direction=job.p.direction_to(u.p)
@@ -907,7 +914,7 @@ func think_unit(u,dt):
    return
   u.erase("mission")
   if job.action in [162,163]:u.target=u.p
-  ability(u,job.action,job.p)
+  ability(u,job.action,job.p,job.get("drone_id",0))
   return
  if u.dig>=0 and u.sup<75:u.dig=min(4.0,u.dig+dt)
  if u.k=="MED" and not inside(u) and (u.incoming>0 or u.sup>=35):
@@ -2104,8 +2111,16 @@ func contact(u):
 func focus_fire(group,enemy):
  if not selectable_enemy(enemy):return {"ok":false,"message":"Choose a visible enemy"}
  var count=0
+ var feedback=""
  for u in group:
   if u.forced_return:continue
+  if u.k=="DRN":
+   if not drone_target(enemy):
+    feedback="Select infantry or a ground vehicle"
+    continue
+   feedback=ability(u,162,enemy.p,enemy.id if enemy.tank else 0)
+   if feedback.contains("launched") or feedback=="Moving into range":count+=1
+   continue
   if u.has("naval"):
    if u.k!="LST" and enemy.get("air",false)==(u.k=="DDG"):
     u.pursuit=enemy.id
@@ -2118,6 +2133,7 @@ func focus_fire(group,enemy):
   u.silent=false
   u.pursuit=enemy.id
   count+=1
+ if feedback!="" and (not count or group.size()==1):return {"ok":count>0,"message":feedback}
  if not count:return {"ok":false,"message":"Selected units cannot engage this target"}
  return {"ok":true,"message":"%d assigned to %s %02d"%[count,enemy.k,enemy.id]}
 
@@ -2131,7 +2147,7 @@ func approach(u,action,p,near_range,far_range):
  u.mission={"action":action,"p":p,"near":near_range,"far":far_range}
  return "Moving into range"
 
-func ability(u,action,p):
+func ability(u,action,p,drone_id=0):
  if u.k=="CRS" and action==63:
   if u.retreat or not in_bounds(p) or not in_range(u,p):return "Sail within 550 m of the target"
   u.salvo=p
@@ -2146,13 +2162,15 @@ func ability(u,action,p):
  if action in [162,163]:
   if u.k!="DRN" or u.hp<=0 or not army.has(u) or not in_bounds(p):return "Invalid launch"
   if u.drone_ready>clock:return "Drone ready in %ds"%ceili(u.drone_ready-clock)
+  u.auto_drone=false
   if dist>DRONE_RANGE:
    var result=approach(u,action,p,0,DRONE_RANGE)
+   if drone_id:u.mission.drone_id=drone_id
    u.target=p.move_toward(u.p,DRONE_RANGE-.8)
    return result
   u.erase("mission")
-  u.auto_drone=false
-  launch_drone(u,p,action==163)
+  launch_drone(u,p,action==163,drone_id)
+  if drone_id:return "Anti-vehicle drone launched"
   return "Surveillance UAV launched" if action==163 else "Strike drone launched"
  if action in [160,161] and u.k=="JET":
   if u.bombs<=0:return "Returning to rearm"
@@ -2275,24 +2293,34 @@ const STRIKE_RADIUS=5.0
 const DRONE_RELOAD=45.0
 var drones=[]
 
-func launch_drone(u,p,scout):
+func drone_target(v):
+ return not v.has("i") and not v.has("naval") and not v.air
+
+func drone_contact(id,side):
+ for v in army:
+  if v.id==id and v.side!=side and v.hp>0 and drone_target(v):
+   if v.seen or (side==0 and not command_fog):return v
+   break
+ return null
+
+func launch_drone(u,p,scout,drone_id=0):
  u.drone_ready=clock+DRONE_RELOAD
  drones.append({"side":u.side,"p":u.p,"goal":p,"scout":scout,"active":false,
-  "bearing":u.p.direction_to(p).angle(),"until":0.0,"source":u.record,"k":"FRAG"})
+  "bearing":u.p.direction_to(p).angle(),"until":0.0,"source":u.record,"drone_id":drone_id,"k":"AT" if drone_id else "FRAG"})
 
 func auto_launch(u,objective):
  u.scan_at=clock+2
  var nearest=DRONE_RANGE
  var target=null
  for v in army:
-  if v.side==u.side or v.hp<=0 or v.tank or not v.seen:continue
+  if v.side==u.side or v.hp<=0 or not drone_target(v) or not v.seen:continue
   var dist=u.p.distance_to(v.p)
   if dist>nearest:continue
-  if drones.any(func(r):return r.side==u.side and not r.scout and r.goal.distance_to(v.p)<STRIKE_RADIUS):continue
+  if drones.any(func(r):return r.side==u.side and not r.scout and (r.drone_id==v.id if v.tank else not r.drone_id and r.goal.distance_to(v.p)<STRIKE_RADIUS)):continue
   nearest=dist
   target=v
  if target!=null:
-  launch_drone(u,target.p,false)
+  launch_drone(u,target.p,false,target.id if target.tank else 0)
  elif u.p.distance_to(objective)<=DRONE_RANGE and not visible_at(objective,u.side):
   if not drones.any(func(r):return r.side==u.side and r.scout and r.goal.distance_to(objective)<UAV_RADIUS):
    launch_drone(u,objective,true)
@@ -2305,6 +2333,12 @@ func update_drones(dt):
     drones.remove_at(i)
     visibility_due=0
    continue
+  var vehicle=null
+  if r.drone_id:
+   vehicle=drone_contact(r.drone_id,r.side)
+   if vehicle!=null:
+    r.goal=vehicle.p
+    r.bearing=r.p.direction_to(r.goal).angle()
   r.p=r.p.move_toward(r.goal,dt*48)
   if r.p!=r.goal:continue
   if r.scout:
@@ -2313,6 +2347,15 @@ func update_drones(dt):
    visibility_due=0
    continue
   drones.remove_at(i)
+  if r.drone_id:
+   if vehicle!=null:
+    var damage=65*resistance(vehicle,"AT")*supply.damage_scale(vehicle)
+    damage=absorb(vehicle,damage,r,"AT")
+    if damage<=0:continue
+    hit_unit(vehicle,damage,r.source)
+    vehicle.incoming=2
+   shot.emit(r.p,r.p,"wreck",r)
+   continue
   shot.emit(r.p,r.p,"wreck",r)
   for v in army:
    if v.tank or v.side==r.side or v.hp<=0:continue
