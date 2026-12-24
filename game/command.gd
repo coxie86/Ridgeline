@@ -235,7 +235,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.67.3",12,GREY)
+ text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.67.4",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -432,7 +432,12 @@ func unit_stats(u,b):
  text(Vector2(145,788),"Kills  %d"%u.record.kills,14,GOLD)
  text(Vector2(263,788),"Dealt %.1f    Taken %.1f"%[u.record.dealt,u.record.taken],14,TEAM[0])
  text(Vector2(530,788),weapon,14,WHITE)
- text(Vector2(944,788),"Speed %.1f    Sight %.0f    Suppression %d%%"%[stats.speed,u.sight,u.sup],14,GREY)
+ var info="Speed %.1f   Sight %.0f   Suppr. %d%%"%[stats.speed,u.sight,u.sup]
+ if not u.air and not u.has("naval"):
+  var level=u.get("supply_level",0)
+  info+="   •   "+b.lines.STATUS[level]
+  if level:info+=" −%d%%"%b.lines.PENALTY[level]
+ text(Vector2(918,788),info,14,GREY)
 
 var MINI=Rect2(1172,501,171,192)
 var MINI_SCALE=.375
@@ -980,7 +985,7 @@ func strategic(b):
  if game.strategy==52 and game.strike_choice>=0:
   text(Vector2(28,783),"Click to set flight direction    /    Right click or Esc to cancel" if game.strike_origin!=null else "Click a target on the map    /    Right click or Esc to cancel",15,GOLD)
  else:
-  for i in LAYERS.size():button(-80-i,28+i*128,759,122,LAYERS[i],layer==i)
+  for i in LAYERS.size():button(-80-i,28+i*113,759,108,LAYERS[i],layer==i)
   text(Vector2(941,782),"L   Cycle layers     /     Hover map for details",14,GREY)
  if game.age<game.expiry:text(Vector2(884,743),game.notice,15,GOLD)
  elif game.placing>=0:text(Vector2(884,743),"Place on map    /    Esc cancels",15,GOLD)
@@ -1456,14 +1461,15 @@ func intel_panel(b):
  text(Vector2(1000,643),"Estimates fade as sightings age.",14,GREY)
  text(Vector2(1000,668),"Monitoring only   •   No orders issued",14,GOLD)
 
-const LAYERS=["Territory","Strength","Pressure","Intelligence","Economy","Defences","Logistics"]
+const LAYERS=["Territory","Strength","Pressure","Intelligence","Economy","Defences","Logistics","Supply"]
 const PRESSURE=["Unknown","Critical","Threatened","Contested","Advantage","Dominant"]
 const HEAT=[Color("8596a4"),Color("ff515b"),Color("ff9948"),Color("f6d468"),Color("8bda90"),Color("22c7ab")]
 const LEGENDS=["","Blue / estimated Red   •   combined capability points","Critical   /   Threatened   /   Contested   /   Advantage   /   Dominant   •   Grey = unknown",
  "Red = current    /    Amber = last known    /    Grey = old    •    Hollow markers show previous positions",
  "Potential income per second   •   Team colour shows control   /   Contested income stops",
  "Friendly reach   •   Gold = ground    /    Cyan = air    /    Violet = sensors    /    Red = minimum",
- "Inbound units   •   Cyan = movement   /   Gold = transports   /   Green = retreat"]
+ "Inbound units   •   Cyan = movement   /   Gold = transports   /   Green = retreat",
+ "Green = connected to HQ    /    Dashed = possible route    /    Capture uncontested sites to reconnect"]
 var layer=0
 var layer_polys=[]
 var layer_scale=Vector2.ZERO
@@ -1489,6 +1495,9 @@ func layer_value(b,row,index):
    if site==null:return ["",HEAT[0]]
    if site.busy:return ["Paused",GOLD]
    return [row.value,TEAM[site.owner] if site.owner>=0 else HEAT[0]]
+  7:
+   var level=b.lines.levels[0][index]
+   return [b.lines.STATUS[level],[HEAT[5],HEAT[3],HEAT[2],HEAT[1]][level]]
   5:return ["%d posts"%row.forts,TEAM[0] if row.forts else HEAT[0]]
   _:return ["+%d inbound"%row.incoming,TEAM[0] if row.incoming else HEAT[0]]
 
@@ -1535,6 +1544,16 @@ func draw_layer(b):
    var tint=TEAM[0] if a.i in [9,10] else Color("cdaaff") if a.i==8 else GOLD
    coverage(map_xy(a.p),b.REACH[a.i],tint)
    if b.MIN_REACH[a.i]>0:coverage(map_xy(a.p),b.MIN_REACH[a.i],TEAM[1])
+ elif layer==7:
+  for i in rows.size()-1:
+   var start=map_xy(rows[i].p)
+   for j in b.lines.neighbours[i]:
+    if j>=i:continue
+    var end=map_xy(rows[j].p)
+    if not MAP.has_point(start) or not MAP.has_point(end):continue
+    if b.lines.levels[0][i]==0 and b.lines.levels[0][j]==0:
+     draw_line(start,end,HEAT[5],3,true)
+    else:draw_dashed_line(start,end,Color(WHITE,.48),1.5,6)
  elif layer==6:
   for u in b.army:
    if u.side or not u.moving or u.hp<=0:continue
@@ -1559,6 +1578,11 @@ func draw_layer(b):
  if hover>=0:
   var r=rows[hover]
   var status=layer_value(b,r,hover)[0]
+  if layer==7:
+   var penalty=b.lines.PENALTY[b.lines.levels[0][hover]]
+   var detail="Full recovery" if penalty==0 else "Morale and suppression recovery −%d%%"%penalty
+   text(Vector2(31,99),"%s    •    %s    |    %s"%[r.label,status,detail],14,WHITE)
+   return
   var report="No contacts" if r.seen+r.stale==0 else "%d current   /   %d historical   /   %d%% confidence"%[r.seen,r.stale,roundi(r.confidence*100)]
   text(Vector2(31,99),"%s    •    %s     |     %d friendly    +%d inbound     |     %s"%[r.label,status,r.units,r.incoming,report],14,WHITE)
  else:text(Vector2(31,99),"Hover a sector to inspect it. Click a point to change its priority.",13,GREY)

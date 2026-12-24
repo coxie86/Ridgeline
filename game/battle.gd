@@ -30,6 +30,7 @@ var victor=-1
 var reason=""
 var clock=0.0
 var serial=0
+var lines=preload("res://supply_lines.gd").new()
 var supply=preload("res://supply.gd").new(cfg,army)
 var teams=[]
 var next_team=0
@@ -173,6 +174,7 @@ func _init(crater=false,size=2,quick=false,hq_only=false,urban=false,sea=false):
   if a.k=="ENG":
    var pad=supply.yards[a.side][a.lane]
    a.p=pad.p+Vector2(1-2*a.side,0)
+ lines.setup(self)
  spot()
 
 # Assemble each side in a mirrored formation, with clear access to the pads.
@@ -827,7 +829,8 @@ func think_unit(u,dt):
   u.wall=-1
   u.erase("roof_wall")
   u.covered=false
- u.sup=max(0,u.sup-dt*(9 if u.incoming<=0 else 3))
+ var recovery_dt=dt*lines.recovery(u)
+ u.sup=max(0,u.sup-recovery_dt*(9 if u.incoming<=0 else 3))
  u.cd-=dt*(1-u.sup*.005)
  u.mg-=dt
  u.still+=dt
@@ -888,7 +891,7 @@ func think_unit(u,dt):
    u.pace=0.0
    u.task="Refit"
    u.hp=max(u.hp,min(aid_limit(u),u.hp+dt*9))
-   u.morale=min(u.max_morale,u.morale+dt*12)
+   u.morale=min(u.max_morale,u.morale+recovery_dt*12)
    if u.hp>=aid_limit(u) and u.morale>=u.max_morale:
     u.retreat=false
     u.forced_return=false
@@ -1259,7 +1262,7 @@ func think_unit(u,dt):
   u.task="Fall back"
  else:
   if u.target==null or u.wall<0 or g!=walls[u.wall].p:u.wall=-1
-  u.morale=min(u.max_morale,u.morale+dt*3)
+  u.morale=min(u.max_morale,u.morale+recovery_dt*3)
  if u.k=="HT" and not u.hold and enemy!=null and enemy.has("wall") and not enemy.tank and u.p.distance_to(enemy.p)>secondary_range(u)-.5:
   g=enemy.p
   u.task="Close for pulse fire" if u.rail else "Close for MG fire"
@@ -1424,6 +1427,7 @@ func step(dt):
  if ocean and clock>=next_ferry:
   next_ferry=clock+1
   for side in 2:Navy.dispatch(self,side)
+ if clock>=lines.next_check:lines.refresh(self)
  supply.update(self,dt)
  if clock>=reorg:
   reorg=clock+2

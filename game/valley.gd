@@ -821,7 +821,7 @@ func command(i):
   if i==-76:hud.show_reports=not hud.show_reports
   hud.queue_redraw()
   return
- if strategy and not menu_open and i>=-86 and i<=-80:
+ if strategy and not menu_open and i>=-79-hud.LAYERS.size() and i<=-80:
   hud.layer=-80-i
   hud.queue_redraw()
   return

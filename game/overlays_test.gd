@@ -63,7 +63,7 @@ func run():
   assert(hud.layer==0)
   for view in (2 if map==3 else 1):
    if view:g.command(-25)
-   for i in 7:
+   for i in hud.LAYERS.size():
     g.mouse=hud.MAP.get_center()
     hud.queue_redraw()
     await process_frame

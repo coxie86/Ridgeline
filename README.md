@@ -16,7 +16,17 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.67.3
+## Field guide for v0.67.4
+
+Supply lines
+
+Open Strategy (B) and select Supply, or press L to cycle layers. Solid green lines show your active network. Dashed lines show possible links. Hover over a sector to check its effect, or select a ground unit to see its current supply status.
+
+Your HQ supplies its home sector. Capture adjacent objectives, depots and industrial facilities to extend the network. Contested sites stop forwarding supplies until secured. A second route can keep the front connected. On Meridian, hold the shipping lane and the beach objectives to link the two coasts.
+
+Both armies use the same rules. A ground unit uses its nearest sector. Each sector beyond the last connected site reduces morale and suppression recovery by 2%, up to 6%. Supplied units recover normally, Extended units lose 2%, Strained units lose 4% and Isolated units lose 6%. The network updates every half second of match time.
+
+Aircraft and ships are exempt. There are no supply costs, ammunition cutoffs or direct changes to damage, movement, reload times, resource production or victory scoring.
 
 Drone team (DRN)
 
@@ -56,6 +66,7 @@ Open Strategy with B. Select a layer along the bottom or press L to cycle. Hover
 * Intelligence shows current contacts and hollow last-known markers. Mobile reports expire after two minutes or when the position is checked. Squares mark remembered emplacements.
 * Economy shows potential production or victory points per second. Contested sites pause production.
 * Defences shows friendly ground, air and sensor coverage. Range outlines do not account for intervening terrain.
+* Supply traces connected routes from HQ and shows the recovery penalty in each sector.
 * Logistics shows inbound counts and movement arrows. Gold highlights transports and green marks withdrawals. Arrows show destinations, not exact paths.
 
 The overlays help assess the situation. They do not automatically reassign units or change production.

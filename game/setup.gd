@@ -36,7 +36,7 @@ func _draw():
  for i in 35:draw_line(Vector2(i*40,0),Vector2(i*40,800),Color("19272d"))
  label(65,67,"RIDGELINE    /    3D",23,GOLD)
  option(13,942,25,195,"‹   Main menu")
- label(1175,67,"V  0.67.3",16,DIM)
+ label(1175,67,"V  0.67.4",16,DIM)
  draw_line(Vector2(65,95),Vector2(1290,95),Color("42545d"))
  var layout_map=Sea if Match.ocean else City if Match.city else Ash
  label(65,162,"Meridian Strait" if Match.ocean else "Riverbend" if Match.city else "Ashfall Crater" if Match.crater else "Kestrel Valley",42)
