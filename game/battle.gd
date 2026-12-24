@@ -68,6 +68,7 @@ func in_bounds(p,margin=0):
 
 var city=false
 var ocean=false
+var next_wave=[0.0,0.0]
 var next_ferry=0.0
 var next_ship=[0.0,0.0]
 const Navy=preload("res://navy.gd")
@@ -313,7 +314,9 @@ func absorb(u,damage,source=null,gun=""):
 
 func retreat_to_hq(u):
  if u.tank:
-  if u.has("naval"):Navy.release_pair(self,u)
+  if u.has("naval"):
+   u.erase("screen_goal")
+   Navy.release_pair(self,u)
   u.retreat=true
   return
  if u.forced_return:return
@@ -335,6 +338,7 @@ func order(group,dest):
  for u in group:
   if u.forced_return:continue
   response.clear(u)
+  u.erase("screen_goal")
   release_build(u)
   u.erase("cross_goal")
   if u.has("salvo"):u.erase("salvo")
@@ -1203,6 +1207,12 @@ func think_unit(u,dt):
   elif u.has("guard_site"):
    g=u.guard_site
    u.task="Guard"
+  elif u.has("reserve_at"):
+   g=u.reserve_at
+   u.task="Reserve"
+  elif u.has("operation"):
+   g=u.operation
+   u.task=response.fronts.attack[s].get("phase","Advance")
  if u.k in ["MG","RIF","AT","ENG","SNP","HVI"] and u.target!=null:
   for i in walls.size():
    if walls[i].hp>0 and walls[i].p.distance_to(u.target)<1.8:
@@ -1269,7 +1279,7 @@ func think_unit(u,dt):
  if ocean and u.target==null:
   u.erase("cross_goal")
   if g.x*u.p.x<0 and not ash.water(g):u.cross_goal=g
-  elif held and u.p.x*d<0 and u.k in ["RIF","AT","HVI","LT","HT","IFV"] and u.slot!=1:
+  elif not u.has("reserve_at") and not u.has("operation") and not u.has("guard_site") and held and u.p.x*d<0 and u.k in ["RIF","AT","HVI","LT","HT","IFV"] and u.slot!=1:
    u.cross_goal=points[4-s].p
  g=g.clamp(-extent,extent)
  move(u,g,dt)
@@ -1426,7 +1436,9 @@ func step(dt):
  trim_remains()
  if ocean and clock>=next_ferry:
   next_ferry=clock+1
-  for side in 2:Navy.dispatch(self,side)
+  for side in 2:
+   Navy.dispatch(self,side)
+   Navy.screen_convoys(self,side)
  if clock>=lines.next_check:lines.refresh(self)
  supply.update(self,dt)
  if clock>=reorg:
@@ -1517,10 +1529,12 @@ func disband(u):
   if t.id!=u.team:continue
   t.members.erase(u)
   if t.members.is_empty():
+   response.fronts.manual[u.side].erase(t.id)
    teams.erase(t)
    return
-  if t.members.any(func(v):return v.target!=null):return
+  if (response.fronts.mode[u.side]==2 and response.fronts.manual[u.side].has(t.id)) or t.members.any(func(v):return v.target!=null):return
   for other in teams:
+   if response.fronts.mode[u.side]==2 and response.fronts.manual[u.side].has(other.id):continue
    if other.id==t.id or other.role!=t.role or t.side!=other.side:continue
    if other.members.size()+t.members.size()>other.limit:continue
    if other.members[0].lane!=t.members[0].lane or other.members.any(func(v):return v.target!=null):continue
@@ -2127,6 +2141,7 @@ func focus_fire(group,enemy):
    continue
   if u.has("naval"):
    if u.k!="LST" and enemy.get("air",false)==(u.k=="DDG"):
+    u.erase("screen_goal")
     u.pursuit=enemy.id
     count+=1
    continue

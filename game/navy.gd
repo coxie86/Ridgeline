@@ -179,13 +179,23 @@ static func dispatch(b,s):
    continue
   if not valid(v) or v.has("ferry") or v.hold or v.hp<24 or v.wall>=0 or v.dig>=0:continue
   var goal=v.target
+  if goal==null and (v.has("operation") or v.has("reserve_at") or v.has("relief") or v.has("guard_site")):continue
   if goal==null:goal=v.get("cross_goal")
   if goal==null or v.p.x*goal.x>=0 or Coast.water(goal):continue
   var job={"unit":v,"dest":goal}
   if v.target!=null:demand.push_front(job)
   else:demand.append(job)
+ # Send one automatic landing craft first. Explicit crossing orders bypass
+ # the wave limit. Resume after a foothold, or try again if the wave fails.
+ var beach=b.points[4-s]
+ var foothold=beach.owner==s or b.points[2-2*s].owner==s
+ var wave=b.army.any(func(a):return a.side==s and a.k=="LST" and a.crossing!=null)
  for ship in fleet:
   if demand.is_empty():return
+  if b.response.enabled[s] and not foothold and demand[0].unit.target==null:
+   if wave or b.clock<b.next_wave[s]:return
+   wave=true
+   b.next_wave[s]=b.clock+72
   var first=demand[0]
   for job in demand.duplicate():
    if first.unit.p.distance_to(job.unit.p)>140 or first.dest.distance_to(job.dest)>200:continue
@@ -194,6 +204,7 @@ static func dispatch(b,s):
    demand.erase(job)
    if used(ship)==CAPACITY:break
  if demand.is_empty() or not e.auto_train[s]:return
+ if b.response.enabled[s] and wave and not foothold and demand[0].unit.target==null:return
  var count=e.committed(s,"LST")
  if count>=AUTO_LIMIT or e.queues[s].any(func(q):return q.k=="LST"):return
  var backlog=0
@@ -210,11 +221,12 @@ static func sail(u,dt):
  var top=float(u.stats.speed)
  var brake=top/spec.y
  var goal=u.p
- if u.target!=null:
-  var width=Coast.coast(u.target.y)-6
-  goal=Vector2(clampf(u.target.x,-width,width),u.target.y)
+ var route=u.get("screen_goal",u.target)
+ if route!=null:
+  var width=Coast.coast(route.y)-6
+  goal=Vector2(clampf(route.x,-width,width),route.y)
  var gap=u.p.distance_to(goal)
- var steering=u.target!=null and gap>.28
+ var steering=route!=null and gap>.28
  var error=angle_difference(u.dir.angle(),(goal-u.p).angle()) if steering else 0.0
  var limit=deg_to_rad(spec.z)*(1.0-.38*u.sail_speed/top)
  var desired=clampf(error*2.4,-limit,limit)
@@ -281,7 +293,7 @@ static func update(b,u,dt):
   if v.side==u.side or v.hp<=0 or (not v.seen and (v.id!=u.pursuit or not b.selectable_enemy(v))) or v.air!=(u.k=="DDG"):continue
   var dist=u.p.distance_to(v.p)
   if dist>u.stats.range:continue
-  var rank=dist-(2000 if u.pursuit==v.id else 400 if v.has("naval") else 0)
+  var rank=dist-(600 if u.has("screen_goal") and u.has("landing") and v.p.distance_to(u.landing)<100 else 0)-(2000 if u.pursuit==v.id else 400 if v.has("naval") else 0)
   if rank<best:
    best=rank
    victim=v
@@ -351,3 +363,32 @@ static func fire_deck_gun(b,u,v):
   "origin":origin,"impact":Vector3(target.x,0,target.y),"p":target,"start":u.p,
   "time":b.clock,"flight":duration,"end":b.clock+duration,"lift":lift,"rocket":false})
  if not u.side or u.seen:b.discharge.emit(xy,"LT")
+
+# A naval screen is a temporary sailing goal. Never overwrite a player route.
+static func screen_convoys(b,s):
+ var convoy=[]
+ var escorts=[]
+ var batteries=[]
+ for u in b.army:
+  if u.side!=s or not u.has("naval"):continue
+  u.erase("screen_goal")
+  u.erase("landing")
+  if not b.response.enabled[s] or u.retreat or u.hp<=0:continue
+  if u.k=="LST":
+   if not u.manifest.is_empty() and u.target!=null and not Coast.water(u.target):convoy.append(u)
+  elif not u.hold and not u.pursuit and not u.has("manual_until") and not u.has("salvo") and (s or u.target==null):
+   if u.k=="GUN":escorts.append(u)
+   elif u.k=="CRS":batteries.append(u)
+ for ship in convoy:
+  var ahead=ship.p.direction_to(ship.target)
+  for gun in [true,false]:
+   var group=escorts if gun else batteries
+   if group.is_empty() or (not gun and ship.crossing==null):continue
+   group.sort_custom(func(a,c):return a.p.distance_squared_to(ship.p)<c.p.distance_squared_to(ship.p))
+   var escort=group.pop_front()
+   escort.screen_goal=ship.p+ahead*(48 if gun else -130)+ahead.orthogonal()*(18 if gun else -32)
+   escort.screen_goal.y=clampf(escort.screen_goal.y,-3980,3980)
+   if not gun:escort.landing=ship.target
+ # Idle gunboats secure the central supply link when no crossing needs cover.
+ if b.response.enabled[s] and not escorts.is_empty() and b.points[1].owner!=s:
+  escorts[0].screen_goal=Vector2(0,24*(1-2*s))

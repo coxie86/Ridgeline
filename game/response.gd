@@ -2,6 +2,7 @@ extends RefCounted
 
 # Strategic decisions consume the same last-known reports shown on the map.
 const MOBILE=["RIF","HVI","MG","AT","LT","HT","IFV"]
+var fronts=preload("res://fronts.gd").new()
 var enabled=[true,true]
 var adaptive=[true,true]
 var requests=[{},{}]
@@ -19,6 +20,8 @@ func available(u):
  return u.k in MOBILE and u.hp>=60 and u.morale>=50 and u.sup<25 and u.incoming<=0 and not u.retreat and not u.forced_return and not u.hold and not u.pursuit and u.target==null and u.mark==null and not u.has("mission") and not u.has("manual_until") and not u.has("ferry") and not u.has("aboard")
 
 func clear(u):
+ u.erase("operation")
+ u.erase("reserve_at")
  u.erase("relief")
  u.erase("guard_site")
 
@@ -46,6 +49,7 @@ func review(b,s):
  requests[s]={}
  if rows.is_empty():return
  var sites=b.points+b.supply.depots+b.bases
+ fronts.trace(b,s)
  var tasks=[]
  var danger={}
  for i in rows.size():
@@ -57,15 +61,16 @@ func review(b,s):
   var priority=b.priorities.get(r.p,1) if s==0 else 1
   var level=b.intel.pressure(r)
   var urgent=priority>=3 and not owned
+  var relay=owned and fronts.critical[s].has(i)
   if level in [1,2]:danger[i]=true
   # Distant skirmishes are not a reason to strip the capture force.
   var capturing=not base and (site.busy or site.cap*(1-2*s)>0)
-  if not urgent and (level not in [1,2] or (not owned and not capturing)):continue
+  if not urgent and not (relay and (site.get("busy",false) or level==3)) and (level not in [1,2] or (not owned and not capturing)):continue
   if priority==0 and not owned:continue
   var k=need(r)
   # Naval objectives require ships, never dispatch ground squads into water.
   if b.ocean and b.ash.water(r.p):continue
-  tasks.append({"index":i,"p":r.p,"k":k,"priority":priority,"score":(100 if base else 0)+priority*10+(4 if owned else 0)+(3-level),"reason":"priority" if urgent and level not in [1,2] else "air" if r.hostiles[2]>0 else "armour" if k=="AT" else "pressure"})
+  tasks.append({"index":i,"p":r.p,"k":k,"priority":priority,"score":(100 if base else 0)+priority*10+(12 if relay else 0)+(4 if owned else 0)+(3-level),"reason":"priority" if urgent and level not in [1,2] else "air" if r.hostiles[2]>0 else "armour" if k=="AT" else "pressure"})
  tasks.sort_custom(func(a,c):return a.score>c.score)
  var pool=[]
  var guards={}
@@ -83,16 +88,19 @@ func review(b,s):
    else:
     active[job.index]=active.get(job.index,0)+1
     continue
-  if not available(u):continue
+  if fronts.mode[s]==2 and fronts.manual[s].has(u.team):u.erase("operation")
+  if not available(u) or u.has("operation"):continue
   var index=b.intel.nearest(rows,u.p)
   var source=sites[index]
   total+=1
-  if enabled[s] and not tasks.is_empty() and (source.get("owner",-1)==s or source.get("side",-1)==s) and u.k in ["RIF","HVI","AT","MG"] and u.p.distance_to(source.p)<22 and not guards.has(index):
+  var defend=not tasks.is_empty() or fronts.critical[s].has(index) or (source.get("owner",-1)==s and not b.ocean and b.clock>=45 and rows[index].units>=2)
+  if enabled[s] and defend and (source.get("owner",-1)==s or source.get("side",-1)==s) and u.k in ["RIF","HVI","AT","MG"] and u.p.distance_to(source.p)<22 and not guards.has(index):
    guards[index]=u.id
    u.guard_site=source.p
    continue
   if danger.has(index) or b.clock<u.get("reassign_at",0) or u.wall>=0 or u.dig>=0:continue
   pool.append(u)
+ fronts.stage(b,s,pool)
  var committed_count=0
  for count in active.values():committed_count+=count
  var budget=mini(3,ceili((total+committed_count)*.25)-committed_count)
@@ -116,13 +124,15 @@ func review(b,s):
     if fit<=0:continue
     var eta=distance/u.stats.speed
     if eta>150:continue
-    var cost=(eta+(3 if u.deployed else 0))/fit
+    var cost=(eta+(3 if u.deployed else 0))/fit*(.6 if u.has("reserve_at") else 1.0)
     if cost<best:
      chosen=u
      best=cost
   if chosen!=null:
    pool.erase(chosen)
    budget-=1
+   if chosen.has("reserve_at"):fronts.staged[s]-=1
+   fronts.committed[s]+=1
    assign(b,chosen,task)
    committed+=1
   elif enabled[s] and committed==0:
@@ -130,7 +140,10 @@ func review(b,s):
   if adaptive[s] and requests[s].is_empty() and (committed<limit or task.k in ["MED","MTR"]):
    requests[s]=task
 
+ fronts.coordinate(b,s,pool)
+
 func assign(b,u,task):
+ u.erase("reserve_at")
  var duration=30+1.5*u.p.distance_to(task.p)/u.stats.speed
  u.relief={"index":task.index,"p":task.p,"last_needed":b.clock,"until":b.clock+duration}
  u.reassign_at=b.clock+duration+20

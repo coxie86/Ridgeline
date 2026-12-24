@@ -809,6 +809,19 @@ func toggle_menu():
  hud.queue_redraw()
 
 func command(i):
+ if strategy==15 and not menu_open and (i in [-90,-91,-92,-93,-94,-95,-96,-97] or i<=-1000):
+  var f=sim.response.fronts
+  if i==-90:hud.fronts_open=not hud.fronts_open
+  elif i in [-96,-97]:hud.front_page+=1 if i==-97 else -1
+  else:
+   if i in [-91,-92,-93]:f.mode[0]=-91-i
+   elif i in [-94,-95]:f.percent[0]=clampi(f.percent[0]+(5 if i==-95 else -5),0,100)
+   else:
+    var id=-1000-i
+    if not f.manual[0].erase(id):f.manual[0][id]=true
+   sim.response.next_review=sim.clock
+  hud.queue_redraw()
+  return
  if strategy==59 and i in [-73,-74,-75,-76] and not menu_open:
   var ai=sim.response
   if i==-73:hud.response_open=not hud.response_open

@@ -16,7 +16,21 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.67.6
+## Field guide for v0.68.0
+
+Fronts and reserves
+
+Open Strategy (B) → Platoons → Fronts & reserves. The numbered markers group adjacent sectors beyond your connected supply network. Green circles identify reserve units and gold links the rally point to the current objective.
+
+* Auto holds about 15% of mobile combat units, rising to 20% across three or more fronts. Armies with fewer than six mobile combat units keep none back automatically.
+* Percent sets a target from 0 to 100 in five-point steps. Units already reinforcing count toward the target.
+* Manual selects platoons. Available rifle, heavy infantry, MG, AT, IFV and tank units in those platoons form the reserve. Guards, direct orders, combat, recovery and transport duties can reduce the number available. A reserve is a pool of existing forces, separate from paid Reinforcements.
+
+Both armies reassess every three seconds. They favour supplied staging areas, protect vulnerable relays and consider reconnecting isolated territory or cutting enemy routes. Each army can coordinate one ground assault at a time. A capture squad gathers with available support before advancing. Depleted or stalled attacks regroup. The other fronts continue to fight and request relief.
+
+Meridian sends one automatic transport wave first. A beachhead releases further waves, with retries if the landing fails. Direct crossing orders bypass the wait. Available gunboats escort loaded transports and cruisers support organised landings against spotted targets. Idle gunboats can contest the shipping lane.
+
+To disable automatic staging, coordinated attacks and escorts, switch off Automatic reinforcement in Stats → Army command. Adaptive recruitment is independent.
 
 Supply lines
 

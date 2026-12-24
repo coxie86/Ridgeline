@@ -235,7 +235,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.67.6",12,GREY)
+ text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.68.0",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -790,13 +790,18 @@ func burst(p,t):
    draw_line(tail,pos,Color("ffd37a" if i%3==0 else "352b26"),clampf(.13*size,1,4),true)
  if t<.22:game.damage.puff(self,origin,size*2*(1-t/.22),Color("fff9cd"))
 
+var fronts_open=false
+var front_page=0
 func roster_panel(b):
+ if fronts_open:
+  front_panel(b)
+  return
  var groups=b.teams.filter(func(t):return t.side==0)
  var pages=max(1,ceili(groups.size()/10.0))
  game.page=mini(game.page,pages-1)
  draw_rect(Rect2(980,76,368,622),BG)
  text(Vector2(999,108),"PLATOONS    /    %d"%groups.size(),19)
- text(Vector2(999,132),"Select a formation to give group orders.",14,GREY)
+ button(-90,1165,91,165,"Fronts & reserves")
  for i in 10:
   var j=game.page*10+i
   if j>=groups.size():break
@@ -1600,3 +1605,61 @@ func coverage(center,radius,tint):
    if line.size()>1:draw_polyline(line,Color(tint,.75),1.4,true)
    line.clear()
  if line.size()>1:draw_polyline(line,Color(tint,.75),1.4,true)
+
+func front_panel(b):
+ var f=b.response.fronts
+ var mode=f.mode[0]
+ draw_rect(Rect2(980,76,368,622),BG)
+ button(-90,995,88,117,"‹ Platoons")
+ text(Vector2(1125,111),"FRONTS & RESERVES",16,GOLD)
+ for i in 3:button(-91-i,995+114*i,144,108,f.MODES[i],mode==i)
+ if mode==1:
+  button(-94,995,191,64,"− 5")
+  button(-95,1265,191,64,"+ 5")
+  text(Vector2(1161,215),"%d%% of combat units"%f.percent[0],14,WHITE,true)
+ else:
+  text(Vector2(996,213),"Select platoons to hold in reserve." if mode==2 else "15% normally • 20% across 3+ fronts",14,WHITE)
+ text(Vector2(995,251),"%d staged   /   %d committed   /   %d target"%[f.staged[0],f.committed[0],f.quota[0]],15,GOLD)
+ text(Vector2(995,275),"Reinforcement off • reserves inactive" if not b.response.enabled[0] else "Direct orders and last guards take priority.",14,GREY)
+ var op=f.attack[0]
+ var status="Monitoring" if op.is_empty() else op.phase+" → "+b.intel.views[0][op.index].label
+ text(Vector2(995,311),"%d fronts   •   %s"%[f.fronts[0].size(),status],15,WHITE)
+ if mode==2:
+  var groups=b.teams.filter(func(t):return not t.side and f.eligible(b,t))
+  var pages=maxi(1,ceili(groups.size()/7.0))
+  front_page=clampi(front_page,0,pages-1)
+  for j in 7:
+   var index=front_page*7+j
+   if index>=groups.size():break
+   var t=groups[index]
+   var kinds=t.members.filter(func(u):return u.k in b.response.MOBILE).map(func(u):return u.k)
+   button(-1000-t.id,995,330+41*j,336,"%02d   %s   •   %s"%[t.id,t.role," ".join(kinds)],f.manual[0].has(t.id))
+  button(-96,995,639,82,"Prev")
+  text(Vector2(1161,662),"%d / %d"%[front_page+1,pages],14,WHITE,true)
+  button(-97,1249,639,82,"Next")
+ else:
+  text(Vector2(995,358),"FRONTIER SECTORS",14,GOLD)
+  for j in mini(6,f.fronts[0].size()):
+   var group=f.fronts[0][j]
+   var first=b.intel.views[0][group[0]].label
+   text(Vector2(995,390+32*j),"%02d    %s   +%d"%[j+1,first,group.size()-1],14,WHITE)
+  text(Vector2(995,587),"Numbers identify connected front sectors.",14,GREY)
+  text(Vector2(995,612),"Green circles mark staged reserves.",14,GREY)
+  text(Vector2(995,637),"Gold shows the current rally and objective.",14,GREY)
+ for j in f.fronts[0].size():
+  var group=f.fronts[0][j]
+  for i in group:
+   var pos=map_xy(b.lines.sites[i].p)
+   var badge=pos+Vector2(18,-16)
+   if not MAP.encloses(Rect2(badge-Vector2.ONE*10,Vector2.ONE*20)):continue
+   draw_circle(badge,10,BG)
+   text(badge+Vector2(0,4),str(j+1),12,WHITE,true)
+ for u in b.army:
+  if not u.side and u.has("reserve_at") and MAP.has_point(map_xy(u.p)):draw_circle(map_xy(u.p),7,HEAT[5],false,2)
+ if not op.is_empty():
+  var start=map_xy(op.rally)
+  var end=map_xy(op.p)
+  if MAP.has_point(start) and MAP.has_point(end):
+   draw_circle(start,9,GOLD,false,2)
+   draw_dashed_line(start,end,GOLD,2,6)
+   draw_circle(end,21,GOLD,false,2)
