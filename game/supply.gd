@@ -3,7 +3,7 @@ extends RefCounted
 const TYPES=["RIF","MG","ENG","LT","HT","SNP","MTR","AT","MED","IFV","ART","HVI","RKT","AH","TH","JET","DRN"]
 const POSTS=["Power plant","Barracks","Barracks","Vehicle depot","Armory","Airfield"]
 const AIRFIELD=5
-const FLEET=["LST","DDG","CRS"]
+const FLEET=preload("res://navy.gd").TYPES
 const TECH=["Ceramic plates","Thermal sights","Trauma kits","Loader assist","Composite armour","Miniguns","Gauss rifles","Energy shields","Railguns","Pulse rifles"]
 const BENEFIT=["Infantry take 15% less damage","Infantry sight +4, excluding snipers","Medics stabilise in 2 seconds instead of 3","Vehicle primary reload time −15%","Vehicles take 15% less damage","MG squads • 20 rounds/s after spin-up","Heavy infantry • range 85, 14 damage","Ground vehicles • 60 rechargeable HP","Heavy tanks • railgun + heavy pulse gun","RIF • 7.2 damage, 65 m, 86% close"]
 const PRICE=[260,220,150,330,380,420,820,980,1250,760]
@@ -429,7 +429,7 @@ func plan(s,battle=null):
   if vehicle(q.k):armour+=1
   else:pending+=1
  if s==1 and online(s,6) and not queues[s].any(func(q):return q.k in FLEET):
-  for ship in ["CRS","DDG"]:
+  for ship in ["GUN","DDG","CRS"]:
    if count[ship]>0:continue
    if afford(s,unit_cost(ship)):recruit(s,ship,1,true,6)
    break

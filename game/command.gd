@@ -235,7 +235,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.67.4",12,GREY)
+ text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.67.5",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -329,6 +329,7 @@ func _draw():
  elif vehicle:
   if single.has("naval"):
    var tip="Radar escort    /    Automatic anti-air" if single.k=="DDG" else "Shift + right click on map for a salvo"
+   if single.k=="GUN":tip="Dual-purpose cannon   /   Ships and shore   •   300 m"
    if single.k=="CRS":button(63,718,723,184,"Bombard ground",game.action==63)
    if single.k=="LST":tip="%d/4 spaces  •  %d aboard  •  %d boarding  •  Right click land to unload"%[b.Navy.used(single),single.manifest.size(),single.waiting.size()]
    text(Vector2(919 if single.k=="CRS" else 723,746),tip,15,GOLD)
@@ -501,13 +502,13 @@ func panel(e):
  var tab=game.production_tab
  if tab==5:
   button(-26,997,498,334,"View home dock")
-  for i in 3:
+  for i in e.FLEET.size():
    var code=e.FLEET[i]
    var spec=e.cfg.units[code]
-   var y=210+i*99
-   button(-21-i,997,y,334,"%s    %ds     %d / %d"%[game.sim.Navy.TITLES[i],spec.seconds,e.committed(0,code),e.unit_limit(code)])
-   text(Vector2(1001,y+55),e.label(e.unit_cost(code))+"   •   %d pop"%spec.pop,14,GOLD)
-   text(Vector2(1001,y+77),["4 spaces   /   Squad 1   •   Vehicle 2","650 m radar   /   380 m anti-air missiles","550 m guns   /   Three-shell salvo"][i],14,GREY)
+   var y=192+i*76
+   button(-27 if code=="GUN" else -21-i,997,y,334,"%s    %ds     %d / %d"%[game.sim.Navy.TITLES[i],spec.seconds,e.committed(0,code),e.unit_limit(code)])
+   text(Vector2(1001,y+50),e.label(e.unit_cost(code))+"   •   %d pop"%spec.pop,14,GOLD)
+   text(Vector2(1001,y+68),["4 spaces   /   Squad 1   •   Vehicle 2","650 m radar   /   380 m anti-air missiles","550 m guns   /   Three-shell salvo","300 m cannon   /   Ships and shore"][i],14,GREY)
  elif tab==0:
   button(11,995,201,162,"Auto build "+("ON" if e.auto_build[0] else "OFF"),e.auto_build[0])
   button(12,1165,201,166,"Auto recruit "+("ON" if e.auto_train[0] else "OFF"),e.auto_train[0])
@@ -640,6 +641,8 @@ func tactical(b):
    ring(u.mark,2,GOLD)
   if u.k=="MG":
    for angle in [-.65,.65]:draw_line(game.screen(u.p),game.screen(u.p+u.dir.rotated(angle)*u.stats.range),GOLD,1.5)
+  if u.k=="GUN":
+   ring(u.p,u.stats.range,TEAM[0])
   if u.k=="DDG":
    ring(u.p,u.stats.range,GOLD)
    ring(u.p,u.sight,TEAM[0])
@@ -955,6 +958,7 @@ func strategic(b):
  if b.ocean and game.selected.size()==1 and game.selected[0].has("naval"):
   var vessel=game.selected[0]
   if vessel.k=="CRS":text(Vector2(28,602),"Shift + RMB  /  Salvo",13,GOLD)
+  if vessel.k=="GUN":text(Vector2(28,602),"Deck gun   /   300 m",13,GOLD)
   if vessel.k=="DDG":text(Vector2(28,602),"Radar   /   650 m",13,GOLD)
   if MAP.has_point(game.mouse):
    var distance=vessel.p.distance_to(map_point(game.mouse))

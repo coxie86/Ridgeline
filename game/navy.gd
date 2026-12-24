@@ -1,10 +1,11 @@
 extends RefCounted
 const Coast=preload("res://strait.gd")
-const TYPES=["LST","DDG","CRS"]
-const TITLES=["Transport","Destroyer","Cruiser"]
+const TYPES=["LST","DDG","CRS","GUN"]
+const TITLES=["Transport","Destroyer","Cruiser","Gunboat"]
 static func setup(b):
  for i in 3:
   b.cfg.units[TYPES[i]]={"troops":0,"armor":[.88,.68,.55][i],"speed":[24,32,21][i],"range":[0,380,550][i],"damage":[0,42,56][i],"reload":[0,2.1,6][i],"cost":[160,370,540][i],"seconds":[12,24,36][i],"pop":[18,36,55][i],"limit_per_1000":[8,5,4][i]}
+ b.cfg.units.GUN={"troops":0,"armor":.82,"speed":38,"range":300,"damage":25,"reload":2.4,"cost":265,"seconds":18,"pop":25,"limit_per_1000":5}
  b.cfg.units.CRS.minimum=0
  for s in 2:
   b.supply.yards[s].append({"p":Vector2((s*2-1)*623,-28),"side":s,"index":6,"kind":6,"progress":1.0,"paid":true,"worker":-1})
@@ -17,7 +18,9 @@ static func berth(b,u):
   if not b.army.any(func(a):return a!=u and a.p.distance_to(q)<10):
    u.p=q
    break
- u.sight={"LST":85,"DDG":650,"CRS":220}[u.k]
+ u.sight={"LST":85,"DDG":650,"CRS":220,"GUN":265}[u.k]
+ if u.k=="GUN":
+  u.deck_gun={"yaw":Vector2(-d,0).angle(),"pitch":0.0,"fired":-1.0}
  u.home=u.p
  u.goal=u.p
  u.manifest=[]
@@ -222,6 +225,9 @@ static func update(b,u,dt):
     u.forced_return=false
     u.target=null
  u.task="On station"
+ if u.k=="GUN":
+  gunboat(b,u,dt)
+  return
  sail(u,dt)
  if u.k=="LST":
   transport(b,u)
@@ -257,3 +263,56 @@ static func barrage(b,u,point):
  u.fired=b.clock
  var across=Vector2.from_angle(u.bearing).orthogonal()
  for j in 3:b.launch(u,point+across*((j-1)*4)+b.dispersion(u.p,point,u.stats.range,10,j),"ART",u.stats.damage,j)
+
+static func gunboat(b,u,dt):
+ if u.retreat:
+  sail(u,dt)
+  return
+ var focus=b.contact(u)
+ if u.pursuit and focus==null:
+  u.pursuit=0
+  u.target=null
+ if focus!=null:
+  u.target=focus.p if u.p.distance_to(focus.p)>u.stats.range*.92 else null
+ elif u.side and u.target==null and not u.hold:
+  u.target=Vector2(-490,60)
+ sail(u,dt)
+ if u.cd>0:return
+ var victim=null
+ var best=INF
+ for v in b.army+b.targets_sites:
+  if v.side==u.side or v.hp<=0 or v.get("air",false) or (not v.seen and v!=focus):continue
+  var distance=u.p.distance_to(v.p)
+  if distance>u.stats.range:continue
+  if v==focus:
+   victim=v
+   break
+  var rank=distance if v.has("naval") else distance+u.stats.range+1
+  if rank<best:
+   victim=v
+   best=rank
+ if victim!=null:
+  fire_deck_gun(b,u,victim)
+  u.cd=u.stats.reload
+
+static func fire_deck_gun(b,u,v):
+ var gun=u.deck_gun
+ var pivot=u.p+u.dir*Coast.GUN_X
+ var speed=115.0
+ var target=v.p
+ if v.get("moving",false):
+  # Predict the intercept once. A change of course can dodge the shell.
+  for j in 3:target=v.p+v.dir*v.stats.speed*pivot.distance_to(target)/speed
+ target+=b.dispersion(pivot,target,u.stats.range,3.0)
+ var duration=maxf(.12,(pivot.distance_to(target)-Coast.BARREL)/speed)
+ var lift=duration*duration*1.8
+ gun.yaw=pivot.direction_to(target).angle()
+ gun.pitch=atan2(4*lift-1.9,maxf(1,pivot.distance_to(target)))
+ gun.fired=b.clock
+ var xy=pivot+Vector2.from_angle(gun.yaw)*Coast.BARREL*cos(gun.pitch)
+ var origin=Vector3(xy.x,1.9+Coast.BARREL*sin(gun.pitch),xy.y)
+ b.rounds.append({"k":"ART","deck_shell":true,"source":u.record,"side":u.side,
+  "power":u.stats.damage,"radius":4.0,
+  "origin":origin,"impact":Vector3(target.x,0,target.y),"p":target,"start":u.p,
+  "time":b.clock,"flight":duration,"end":b.clock+duration,"lift":lift,"rocket":false})
+ if not u.side or u.seen:b.discharge.emit(xy,"LT")

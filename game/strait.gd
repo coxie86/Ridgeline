@@ -104,30 +104,56 @@ static func dock(root,k,side):
  k.box(3,4,-2,1.7,1.6,1.5,k.TEAM[side])
  k.flush(root)
 
+const GUN_X=3.8
+const BARREL=2.55
 static func model(k,u):
  var n=Node3D.new()
- var length=20 if u.k=="CRS" else 15 if u.k=="DDG" else 11
+ var length=20 if u.k=="CRS" else 15 if u.k=="DDG" else 12 if u.k=="GUN" else 11
  var paint=k.TEAM[u.side]
  k.box(0,.55,0,length,1.25,4,"374651")
  k.box(0,1.21,0,length,.2,3.8,"73858b")
  for d in [-1,1]:
   k.box(0,.96,d*2,length*.84,.28,.08,paint)
 
- k.box(-2,2,0,3,2,3.1,"637480")
- k.box(-2,3.15,0,2.7,.61,2.9,"253948")
- k.box(-2,3.6,0,3,.32,3.2,paint)
- if u.k=="LST":
-  for d in [-1,1]:k.box(2,1.72,1.85*d,6,.8,.3,"637480")
-  k.box(5.45,1.85,0,.25,1.15,3.7,"b18f53")
+ if u.k=="GUN":
+  k.box(0,1.95,0,2.9,1.3,2.95,"596b72")
+  k.box(0,2.73,0,2.7,.45,2.8,"192f3c")
+  k.box(0,3,0,3,.16,3,paint)
+  k.box(-.8,3.95,0,.13,2,.13,"adb5b2")
+  k.box(-.8,4.82,0,.25,.21,1.6,"bbc7cb")
+  for d in [-1,1]:
+   k.box(0,1.45,d*1.84,10,.12,.1,"a98a59")
+   for j in 4:k.box(-4+j*2.6,1.89,d*1.84,.06,.8,.06,"b0b7b0")
+  k.flush(n)
+  var mount=Node3D.new()
+  mount.name="DeckGun"
+  n.add_child(mount)
+  k.box(0,0,0,1.64,1.02,1.56,"56626b")
+  k.box(0,.47,0,1.12,.18,1.32,paint)
+  k.flush(mount)
+  var barrel=Node3D.new()
+  barrel.name="Barrel"
+  mount.add_child(barrel)
+  var length_m=BARREL
+  k.box(length_m*.5,0,0,length_m,.21,.21,"222c33")
+  k.box(length_m-.15,0,0,.3,.3,.3,"465357")
+  k.flush(barrel)
  else:
-  k.box(-1,5,0,.24,4,.24,"909fa5")
-  k.box(-1,6,0,.22,.15,2.8,"b2bcc0")
-  if u.k=="DDG":
-   k.part(Vector3(-1,7,0),Vector3.ONE*1.7,"cedadc",3)
-   for j in 6:k.box(2+j%3,2,-.6+floor(j/3.0)*1.2,.8,1.5,.8,"374651")
+  k.box(-2,2,0,3,2,3.1,"637480")
+  k.box(-2,3.15,0,2.7,.61,2.9,"253948")
+  k.box(-2,3.6,0,3,.32,3.2,paint)
+  if u.k=="LST":
+   for d in [-1,1]:k.box(2,1.72,1.85*d,6,.8,.3,"637480")
+   k.box(5.45,1.85,0,.25,1.15,3.7,"b18f53")
   else:
-   for x in [-7,3,7]:
-    k.part(Vector3(x,1.8,0),Vector3(2.5,1.2,2.5),"54636e",2)
+   k.box(-1,5,0,.24,4,.24,"909fa5")
+   k.box(-1,6,0,.22,.15,2.8,"b2bcc0")
+   if u.k=="DDG":
+    k.part(Vector3(-1,7,0),Vector3.ONE*1.7,"cedadc",3)
+    for j in 6:k.box(2+j%3,2,-.6+floor(j/3.0)*1.2,.8,1.5,.8,"374651")
+   else:
+    for x in [-7,3,7]:
+     k.part(Vector3(x,1.8,0),Vector3(2.5,1.2,2.5),"54636e",2)
  k.flush(n)
  if u.k=="CRS":
   for x in [-7,3,7]:
@@ -160,6 +186,14 @@ static func pose(a,u,now):
  wake.visible=u.moving
  wake.position.x=-fmod(now*4,.6)
  if u.k=="LST":a.get_node("Cargo").visible=not u.manifest.is_empty()
+ if u.k=="GUN":
+  var gun=a.get_node("DeckGun")
+  var aim=u.deck_gun
+  gun.position=Vector3(GUN_X,1.9,0)
+  gun.rotation.y=u.dir.angle()-aim.yaw
+  var barrel=gun.get_node("Barrel")
+  barrel.rotation.z=aim.pitch
+  barrel.position.x=-.33*maxf(0,1-(now-aim.fired)*4)
  if u.k=="CRS":
   for gun in a.get_children():
    if gun.is_in_group("naval_guns"):gun.rotation.y=u.dir.angle()-u.bearing

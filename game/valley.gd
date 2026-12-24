@@ -884,6 +884,9 @@ func command(i):
  if i==-20:
   inspect_site(6)
   return
+ if i==-27:
+  message(econ.recruit(0,"GUN",1,false,6))
+  return
  if i in [-21,-22,-23]:
   message(econ.recruit(0,econ.FLEET[-21-i],1,false,6))
   return
@@ -1067,7 +1070,7 @@ func enemy_at(pos):
   # Only project individual soldiers for squads near the pointer.
   if not v.has("i") and delta<32+pixels*14:
    if v.tank:
-    var half={"CRS":10,"DDG":7.5,"LST":5.5,"HT":3.2,"AH":4,"TH":4,"JET":5}.get(v.k,2.4)
+    var half={"CRS":10,"GUN":6,"DDG":7.5,"LST":5.5,"HT":3.2,"AH":4,"TH":4,"JET":5}.get(v.k,2.4)
     var axis=Vector2.from_angle(-actors[v.id].rotation.y) if actors.has(v.id) else v.dir
     var h=v.altitude if v.air else 1.3
     var line=Geometry2D.get_closest_point_to_segment(pos,screen(v.p-axis*half,h),screen(v.p+axis*half,h))

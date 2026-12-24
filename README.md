@@ -16,7 +16,7 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.67.4
+## Field guide for v0.67.5
 
 Supply lines
 
@@ -111,6 +111,7 @@ On Meridian, order ground units to a destination on the opposite land mass. Both
 
 * LST transports have four spaces. An infantry squad uses one and a ground vehicle uses two. For manual pickup, select a group and right-click a transport. When boarding finishes, right-click land to unload or open water to sail. Embarked units count toward population and are lost if their ship sinks.
 * DDG destroyer detects contacts within 650 m and automatically engages aircraft within 380 m with guided missiles.
+* GUN gunboat trains in 18 seconds for 25 population. Its single 300 m deck cannon reloads in 2.4 seconds. Right-click a visible ship or shore target to prioritise it. Otherwise the boat engages ships first. Its sight range is 265 m, so use a spotter for maximum reach. It cannot fire at aircraft.
 * CRS cruiser fires three shells per salvo out to 550 m. Choose Bombard ground or Shift + right-click a location on the strategy map. Sail within range before ordering a salvo. Destroyers can spot targets for cruisers.
 
 Open Build from Strategy or a selected engineer. Base contains production and support buildings. Fortifications contains trenches, bunkers, towers, hospitals and sensors. Weapons contains mines, guns, launchers and interceptors.

@@ -1714,7 +1714,7 @@ func resolve():
 func ground_impact(r):
  if r.get("napalm",false):
   fires.append({"side":r.side,"p":r.p,"next":clock+.5,"until":clock+8,"source":r.source})
- if r.k not in ["AT","IFV"]:
+ if r.k not in ["AT","IFV"] and not r.get("deck_shell",false):
   scars.append(r.p)
   if ash:ash.shelter[r.p.round()]=true
  for a in posts+supply.yards[0]+supply.yards[1]:
@@ -1733,7 +1733,7 @@ func ground_impact(r):
   dmg*=[1.0,.75,.52][position_bonus(v)]
   if entrenched(v):dmg*=.65
   if v.tank:
-   dmg=absorb(v,dmg*resistance(v,r.k),r,r.k)
+   dmg=absorb(v,dmg*resistance(v,"AT" if r.get("deck_shell",false) and v.has("naval") else r.k),r,r.k)
    if dmg<=0:continue
   var before=v.hp
   hit_unit(v,dmg,r.get("source"))
