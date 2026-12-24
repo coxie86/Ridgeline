@@ -104,6 +104,7 @@ static func dock(root,k,side):
  k.box(3,4,-2,1.7,1.6,1.5,k.TEAM[side])
  k.flush(root)
 
+const FADE=2.4
 const GUN_X=3.8
 const BARREL=2.55
 static func model(k,u):
@@ -170,21 +171,74 @@ static func model(k,u):
   k.box(2,2,0,4,1.4,2.7,"656949")
   k.box(2,2.72,0,3.7,.12,.5,paint)
   k.flush(deck)
- var wake=Node3D.new()
+ var wake=MeshInstance3D.new()
  wake.name="Wake"
+ wake.mesh=ImmediateMesh.new()
+ wake.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ wake.material_override=foam_material()
+ wake.set_meta("half",length*.5)
  n.add_child(wake)
- for d in [-1,1]:
-  for j in 12:
-   k.box(-length*.5-j*.63,.05,d*(1.55+j*.25),.94,.08,.18+j*.03,"a3cccc" if j<6 else "638d97",d*.34)
- k.flush(wake)
  return n
 
-static func pose(a,u,now):
- a.position=Vector3(u.p.x,.08*sin(now*1.4+u.id),u.p.y)
- a.rotation.y=-u.dir.angle()
+static var foam_shader:ShaderMaterial
+static func foam_material():
+ if foam_shader:return foam_shader
+ foam_shader=ShaderMaterial.new()
+ foam_shader.shader=Shader.new()
+ foam_shader.shader.code="""shader_type spatial;
+ render_mode unshaded, cull_disabled, depth_draw_never;
+ varying vec2 water_pos;
+ void vertex(){water_pos=VERTEX.xz;}
+ float grain(vec2 cell){return fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453);}
+ void fragment(){
+  vec2 q=water_pos*2.4;
+  float froth=grain(floor(q))+0.48*grain(floor(q*3.1));
+  float streak=0.5+0.5*sin(q.x+sin(q.y*1.7)+froth*2.0);
+  ALBEDO=mix(vec3(.13,.51,.57),vec3(.95,.99,1.),smoothstep(.35,1.6,froth+streak*.6));
+  ALPHA=COLOR.a*smoothstep(.08,.98,froth+streak*.26);
+ }"""
+ return foam_shader
+
+# Sampled stern positions stay in world space while the hull turns.
+static func draw_wake(a,u,now):
  var wake=a.get_node("Wake")
- wake.visible=u.moving
- wake.position.x=-fmod(now*4,.6)
+ wake.visible=a.visible and u.wash.size()>1
+ if not wake.visible or wake.get_meta("drawn",-1.0)==now:return
+ wake.set_meta("drawn",now)
+ var mesh=wake.mesh
+ mesh.clear_surfaces()
+ wake.transform=a.transform.affine_inverse()
+ var half_length=wake.get_meta("half")
+ var attached=now-u.wash.back().time<=.16
+ # A turbulent propeller wash, two spreading waves and thinner outer crests.
+ for band in [0,-1,1,-2,2]:
+  mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+  for j in range(u.wash.size() if attached else u.wash.size()-1,-1,-1):
+   var head=j==u.wash.size()
+   var sample=u.wash.back() if head else u.wash[j]
+   var age=0.0 if head else clampf((now-sample.time)/FADE,0,1)
+   var dir=u.dir if head else sample.dir
+   var pos=u.p if head else sample.p
+   var churn=sqrt(sample.speed)
+   var wave=sin(sample.time*21+band*4)
+   var spread=age*churn
+   var offset=0.0 if band==0 else signf(band)*(1.65+spread*(8 if abs(band)==1 else 11)+.17*wave)
+   var width=(1.35+3*spread if band==0 else (.5 if abs(band)==1 else .21)+spread)*(.85+.18*wave)
+   var center=pos-dir*(half_length*(.82 if band==0 else .18))+dir.orthogonal()*offset
+   var fade=churn*(1-age)*(1-age)*(.78+.22*sin(sample.time*34+band))
+   if not attached and j==u.wash.size()-1:fade=0
+   for edge in [-1,1]:
+    var p=center+dir.orthogonal()*width*edge
+    var alpha=fade*(.38 if band==0 else .95 if signf(band)==edge else .18)
+    mesh.surface_set_color(Color(.69,.93,.97,alpha if water(p) else 0.0))
+    mesh.surface_add_vertex(Vector3(p.x,.065,p.y))
+  mesh.surface_end()
+
+static func pose(a,u,now):
+ var speed=u.sail_speed/u.stats.speed
+ a.position=Vector3(u.p.x,.08*sin(now*1.4+u.id),u.p.y)
+ a.rotation=Vector3(-u.yaw_rate*speed*.15,-u.dir.angle(),speed*.032+.009*sin(now*2.2+u.id))
+ draw_wake(a,u,now)
  if u.k=="LST":a.get_node("Cargo").visible=not u.manifest.is_empty()
  if u.k=="GUN":
   var gun=a.get_node("DeckGun")

@@ -1,4 +1,4 @@
-RIDGELINE 3D     /     0.67.5     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.67.6     /     ASHFALL CRATER
 
 Supply lines
 
@@ -86,6 +86,12 @@ Bases now leave at least 6 m between building footprints, including HQ. The inne
 Construction clears trees and minor scenery within 4 m of the building perimeter once funding is available. Unfunded plans leave the ground intact. Major terrain obstacles and permanent map structures remain.
 
 Choose Meridian in match setup for Meridian Strait, a 8 × 8 km battlefield. Two land masses face each other across a 1.24 km shipping lane at the ports. Four coastal objectives are captured by infantry. Bring ships within 60 m of the centre of B to capture the shipping lane. In Strategy, switch between Port view and Full ocean.
+
+Naval handling and wakes
+
+Meridian ships accelerate, coast and brake into a berth. Turns build gradually, widen at speed and produce a small heel. Allow room for a course reversal. From rest in a straight line, gunboats reach full speed in 3.5 seconds, transports in 5, destroyers in 6 and cruisers in 8. Top speeds are unchanged.
+
+Propeller wash and spreading foam follow the hull's previous course. Each part of the trail fades out within 2.4 seconds of match time.
 
 Both teams start with a powered dock. Select it or open Strategy > Production > Dock to train ships. View home dock centres the camera on the harbour. Training shares the existing resource and population systems.
 

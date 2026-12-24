@@ -28,6 +28,10 @@ static func berth(b,u):
  u.crossing=null
  u.naval=true
  u.dir=Vector2(-d,0)
+ u.sail_speed=0.0
+ u.yaw_rate=0.0
+ u.wash=[]
+ u.sample_at=0.0
 
 static func shore(p,offset):
  var z=clampf(p.y,-3980,3980)
@@ -197,22 +201,53 @@ static func dispatch(b,s):
  if count>0 and (backlog<CAPACITY or b.clock<b.next_ship[s]):return
  if e.recruit(s,"LST",1,true,6).contains("queued"):b.next_ship[s]=b.clock+45
 
+# Seconds to flank speed, braking time and maximum rudder turn (degrees/s).
+const HANDLING={"GUN":Vector3(3.5,2.8,48),"LST":Vector3(5,3.6,34),
+ "DDG":Vector3(6,4.6,27),"CRS":Vector3(8,6,19)}
+
 static func sail(u,dt):
- u.moving=false
- if u.target==null:return
- var p=u.target
- var width=Coast.coast(p.y)-6
- var goal=Vector2(clampf(p.x,-width,width),p.y)
- if u.p.distance_to(goal)<.2:return
- # Follow the coastline without cutting across a projecting headland.
- var q=u.p.move_toward(goal,dt*u.stats.speed)
- if absf(q.x)>Coast.coast(q.y)-5:q.x=signf(q.x)*(Coast.coast(q.y)-6)
- u.dir=u.p.direction_to(q)
+ var spec=HANDLING[u.k]
+ var top=float(u.stats.speed)
+ var brake=top/spec.y
+ var goal=u.p
+ if u.target!=null:
+  var width=Coast.coast(u.target.y)-6
+  goal=Vector2(clampf(u.target.x,-width,width),u.target.y)
+ var gap=u.p.distance_to(goal)
+ var steering=u.target!=null and gap>.28
+ var error=angle_difference(u.dir.angle(),(goal-u.p).angle()) if steering else 0.0
+ var limit=deg_to_rad(spec.z)*(1.0-.38*u.sail_speed/top)
+ var desired=clampf(error*2.4,-limit,limit)
+ u.yaw_rate=move_toward(u.yaw_rate,desired,deg_to_rad(spec.z)*1.65*dt)
+ u.dir=Vector2.from_angle(u.dir.angle()+u.yaw_rate*dt)
+ # Slow before a turn and start braking one stopping distance out.
+ var ahead=maxf(0,cos(error))
+ # On final approach turn into the berth before applying thrust.
+ var cruise=top*pow(ahead,2.0+8.0*clampf(1-gap/30,0,1))
+ var margin=brake*dt
+ var stopping_speed=sqrt(margin*margin+2*brake*maxf(0,gap-.12))-margin
+ var target_speed=minf(cruise,stopping_speed) if steering else 0.0
+ var previous=u.sail_speed
+ u.sail_speed=move_toward(previous,target_speed,dt*(top/spec.x if target_speed>previous else brake))
+ var travel=(previous+u.sail_speed)*.5*dt
+ var q=u.p+u.dir*travel
+ # Allow the hull to slide along the coast while rounding headlands.
+ var edge=Coast.coast(q.y)-6
+ q.x=clampf(q.x,-edge,edge)
+ if travel>.001 and q.distance_to(u.p)<travel*.25:u.sail_speed*=.7
  u.p=q
- u.moving=true
- u.task="Under way"
+ # Loading and landing require arrival, including when turning in place.
+ u.moving=steering or u.sail_speed>.01
+ if u.moving:u.task="Under way"
+
+static func sample_wake(b,u):
+ while not u.wash.is_empty() and b.clock-u.wash.front().time>=Coast.FADE:u.wash.pop_front()
+ if b.clock<u.sample_at or u.sail_speed<.6:return
+ u.sample_at=b.clock+.085
+ u.wash.append({"time":b.clock,"p":u.p,"dir":u.dir,"speed":u.sail_speed/u.stats.speed})
 
 static func update(b,u,dt):
+ sample_wake(b,u)
  u.cd-=dt
  u.incoming-=dt
  if u.retreat:
@@ -302,7 +337,7 @@ static func fire_deck_gun(b,u,v):
  var target=v.p
  if v.get("moving",false):
   # Predict the intercept once. A change of course can dodge the shell.
-  for j in 3:target=v.p+v.dir*v.stats.speed*pivot.distance_to(target)/speed
+  for j in 3:target=v.p+v.dir*v.get("sail_speed",v.stats.speed)*pivot.distance_to(target)/speed
  target+=b.dispersion(pivot,target,u.stats.range,3.0)
  var duration=maxf(.12,(pivot.distance_to(target)-Coast.BARREL)/speed)
  var lift=duration*duration*1.8
