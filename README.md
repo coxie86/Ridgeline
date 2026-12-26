@@ -18,17 +18,23 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.68.2
+## Field guide for v0.68.3
+
+* Destroyer anti-air missile range reduced from 300 m to 240 m and base damage from 42 to 32. Radar remains at 650 m.
+* Attack helicopter top speed increased from 12 to 13 m/s.
+* Transport ship top speed reduced from 24 to 22 m/s.
+
+Launcher 1.1 checks for this update on startup.
+
+[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.3/Ridgeline-3D-0.68.3-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.3/Ridgeline-3D-0.68.3-Linux.zip)
+
+### v0.68.2
 
 * Jets now cruise at 52 m, face their direction of travel and return at reduced speed when fuel runs low. Select a jet to check fuel and altitude.
 * Infantry withdraw when attacked by vehicles or aircraft they cannot effectively counter.
 * Most weapons have 20–25% shorter ranges. Scouting and radar coverage are unchanged.
 
-Launcher 1.1 checks for this update on startup.
-
-[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.2/Ridgeline-3D-0.68.2-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.2/Ridgeline-3D-0.68.2-Linux.zip)
-
-### Previous update
+### v0.68.1
 
 Ridgeline 3D v0.68.1 brings the recent gameplay updates together for Windows and Linux. Launcher 1.1 checks for the update on startup.
 
@@ -155,7 +161,7 @@ Both teams start with a powered dock. Select it or open Strategy > Production > 
 On Meridian, order ground units to a destination on the opposite land mass. Both teams arrange shoreline pickups, cross in groups and continue to the ordered destination. Auto recruit allows each team to order a transport when needed. Additional automatic orders require at least four spaces of outstanding demand, no transport already queued and a 45-second interval. The automatic fleet target is capped at three. Existing transports remain available when Auto recruit is off.
 
 * LST transports have four spaces. An infantry squad uses one and a ground vehicle uses two. For manual pickup, select a group and right-click a transport. When boarding finishes, right-click land to unload or open water to sail. Embarked units count toward population and are lost if their ship sinks.
-* DDG destroyer detects contacts within 650 m and automatically engages aircraft within 300 m with guided missiles.
+* DDG destroyer detects contacts within 650 m and automatically engages aircraft within 240 m with guided missiles dealing 32 base damage.
 * GUN gunboat trains in 18 seconds for 25 population. Its single 240 m deck cannon reloads in 2.4 seconds. Right-click a visible ship or shore target to prioritise it. Otherwise the boat engages ships first. Its sight range is 265 m, allowing it to spot beyond its gun range. It cannot fire at aircraft.
 * CRS cruiser fires three shells per salvo out to 440 m. Choose Bombard ground or Shift + right-click a location on the strategy map. Sail within range before ordering a salvo. Destroyers can spot targets for cruisers.
 

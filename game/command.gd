@@ -539,7 +539,7 @@ func panel(e):
    var y=192+i*76
    button(-27 if code=="GUN" else -21-i,997,y,334,"%s    %ds     %d / %d"%[game.sim.Navy.TITLES[i],spec.seconds,e.committed(0,code),e.unit_limit(code)])
    text(Vector2(1001,y+50),e.label(e.unit_cost(code))+"   •   %d pop"%spec.pop,14,GOLD)
-   text(Vector2(1001,y+68),["4 spaces   /   Squad 1   •   Vehicle 2","650 m radar   /   300 m anti-air missiles","440 m guns   /   Three-shell salvo","240 m cannon   /   Ships and shore"][i],14,GREY)
+   text(Vector2(1001,y+68),["4 spaces   /   Squad 1   •   Vehicle 2","650 m radar   /   %d m anti-air missiles"%e.cfg.units.DDG.range,"440 m guns   /   Three-shell salvo","240 m cannon   /   Ships and shore"][i],14,GREY)
  elif tab==0:
   button(11,995,201,162,"Auto build "+("ON" if e.auto_build[0] else "OFF"),e.auto_build[0])
   button(12,1165,201,166,"Auto recruit "+("ON" if e.auto_train[0] else "OFF"),e.auto_train[0])

@@ -177,7 +177,7 @@
     },
     "AH": {
       "troops": 0,
-      "speed": 12,
+      "speed": 13,
       "range": 140,
       "damage": 32,
       "reload": 2.5,
