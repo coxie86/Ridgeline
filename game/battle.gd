@@ -218,7 +218,7 @@ func fort(p,s):
  walls.append({"p":p,"side":s,"hp":220 if s<0 else 110})
  bunker.emit(p,s)
 
-func spawn(s,i,k,slot):
+func spawn(s,i,k,slot,dock_index=6):
  var home=Vector2((2*s-1)*(base_x-30),lanes[i])
  var p=home+Vector2((1-2*s)*(6-slot*1.9),[0,-4,4,7,-7][slot])
  var stats=cfg.units[k]
@@ -244,7 +244,7 @@ func spawn(s,i,k,slot):
   u.merge({"velocity":Vector2.ZERO,"pitch":0.0,"bank":0.0,"lift_time":1.0,"flare_height":Air.HEIGHT})
   u.merge({"altitude":Air.JET_HEIGHT if k=="JET" else Air.HEIGHT,"missiles":Air.MISSILES if k=="AH" else 4 if k=="JET" else 0,"service_at":-1.0,"turnaround":0.0,"departing":false,"gun_target":null,"flares":Air.CAPACITY,"flare_ready":0.0,"flare_time":-10.0,"flare_pos":p,"cargo":null})
   u.sight=260 if k=="JET" else 140
- if k in Navy.TYPES:Navy.berth(self,u)
+ if k in Navy.TYPES:Navy.berth(self,u,dock_index)
  for tech in supply.unlocked[s]:supply.apply_tech(u,tech)
  army.append(u)
  if diagnostics:diagnostics.event(self,"spawn",{"side":s,"unit":k,"id":u.id})
@@ -2076,6 +2076,7 @@ func resume_build(u,site):
 func engineer_place(u,p,code):
  if u.k!="ENG" or u.side or u.retreat or u.hp<=0:return "Choose an available engineer"
  var result=place(p,code)
+ if code==18 and ocean:p=dock_point(p)
  if not (result.begins_with("Queued") or result.begins_with("Placed")):return result
  if code<10 or code==15:resume_build(u,posts.back())
  else:
@@ -2333,7 +2334,13 @@ func auto_pad(side,yard):
  return false
 
 # Code 15 is reserved for the SAM battery. 16 places a single base airfield.
+func dock_point(p):
+ return Vector2(signf(p.x)*(ash.coast(p.y)+3),p.y)
+
 func site_error(p,code,side=0):
+ if code==18:
+  if not ocean or absf(absf(p.x)-ash.coast(p.y))>12:return "Place a dock on the shoreline"
+  p=dock_point(p)
  if not in_bounds(p,4) or not passable(p):return "Outside build area"
  if not ash and abs(p.x)<5:return "Keep river crossings clear"
  if code==16:
@@ -2347,7 +2354,7 @@ func site_error(p,code,side=0):
    var edge=p+Vector2.from_angle(i*PI/4)*6*supply.model_scale(5)
    if not passable(edge) or absf(surface(edge)-surface(p))>.75:return "Choose open, level terrain"
  var radius=7.0 if code==16 else 3.0 if code>=10 or code==7 else 1.6
- var index=supply.AIRFIELD if code==16 else code-10
+ var index=6 if code==18 else supply.AIRFIELD if code==16 else code-10
  var building=code>=10 and code!=15
  var area=supply.footprint(p,index) if building else Rect2(p-Vector2.ONE*radius,Vector2.ONE*radius*2)
  if building:
@@ -2360,7 +2367,7 @@ func site_error(p,code,side=0):
   if a.p.distance_to(p)<radius+(a.half_width if a.has("depot") else 4.2 if a.has("cap") or bases.has(a) else 1.5):return "Choose open ground"
  for s in 2:
   for yard in supply.yards[s]:
-   if building and code!=17 and s==side and yard.index==index and code not in [11,13]:continue
+   if building and code!=17 and s==side and yard.index==index and code not in [10,11,13,18]:continue
    if yard.paid and area.grow(supply.LANE if building else 1).intersects(supply.footprint(yard.p,yard.kind)):
     return "Leave a 6 m lane between buildings" if building else "Too close to another building"
  if building:
@@ -2368,7 +2375,7 @@ func site_error(p,code,side=0):
    if supply.radar[side]!=null and supply.radar[side].paid:return "Radar already ordered"
    return "" if supply.yards[side][0].paid else "Order Power plant first"
   var yard=supply.yards[side][index]
-  if code not in [11,13] and yard.progress>0:return "Construction already started"
+  if code not in [10,11,13,18] and yard.progress>0:return "Construction already started"
   if code in [11,13] and not passable(p+Vector2((1-2*side)*(11 if code==13 else 9),0)):return "Keep the deployment exit clear"
  return ""
 
@@ -2378,8 +2385,9 @@ func place(p,code):
  if code==17:return supply.order_radar(0,p)
  if code==15:return construct(p,0,10)
  if code<10:return construct(p,0,code)
- var index=supply.AIRFIELD if code==16 else code-10
- if index in [1,3]:return supply.add_site(0,index,p)
+ var index=6 if code==18 else supply.AIRFIELD if code==16 else code-10
+ if code==18:p=dock_point(p)
+ if index in [0,1,3,6]:return supply.add_site(0,index,p)
  var yard=supply.yards[0][index]
  if not yard.paid:
   var result=supply.build(0,index)

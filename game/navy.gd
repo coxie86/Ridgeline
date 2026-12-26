@@ -10,11 +10,13 @@ static func setup(b):
  for s in 2:
   b.supply.yards[s].append({"p":Vector2((s*2-1)*623,-28),"side":s,"index":6,"kind":6,"progress":1.0,"paid":true,"worker":-1})
 
-static func berth(b,u):
- var d=2*u.side-1
- u.p=Vector2(d*590,-28)
+static func berth(b,u,site=6):
+ var dock=b.supply.yards[u.side][site].p
+ var d=signf(dock.x)
+ u.p=dock-Vector2(d*33,0)
  for j in 50:
-  var q=Vector2(d*(590-24*(j%5)),-28-10*floor(j/5.0))
+  var z=dock.y+(-10 if dock.y>=0 else 10)*floor(j/5.0)
+  var q=Vector2(d*(Coast.coast(z)-30-24*(j%5)),z)
   if not b.army.any(func(a):return a!=u and a.p.distance_to(q)<10):
    u.p=q
    break
@@ -210,7 +212,7 @@ static func dispatch(b,s):
  var backlog=0
  for job in demand:backlog+=slots(job.unit)
  if count>0 and (backlog<CAPACITY or b.clock<b.next_ship[s]):return
- if e.recruit(s,"LST",1,true,6).contains("queued"):b.next_ship[s]=b.clock+45
+ if e.recruit(s,"LST",1,true).contains("queued"):b.next_ship[s]=b.clock+45
 
 # Seconds to flank speed, braking time and maximum rudder turn (degrees/s).
 const HANDLING={"GUN":Vector3(3.5,2.8,48),"LST":Vector3(5,3.6,34),

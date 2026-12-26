@@ -18,15 +18,18 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.68.3
+## Field guide for v0.68.4
 
-* Destroyer anti-air missile range reduced from 300 m to 240 m and base damage from 42 to 32. Radar remains at 650 m.
-* Attack helicopter top speed increased from 12 to 13 m/s.
-* Transport ship top speed reduced from 24 to 22 m/s.
+* Select HQ to train engineers in a dedicated queue, even without a barracks.
+* Each completed power plant adds one energy per second before surplus conversion.
+* On ocean maps, place additional docks within 12 m of the coast. Each has its own queue and launch point.
+* Both teams now include radar in automatic construction. Radar upgrades remain manual.
+* After the first minute, auto-build can add one extra barracks and one extra vehicle depot. It checks for eight seconds of backlog or 30 seconds of continuous automatic training across multiple orders. It reserves queued costs and an engineer before spending.
+* Unstarted general orders can move to idle facilities. Orders placed directly at a building stay there.
 
 Launcher 1.1 checks for this update on startup.
 
-[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.3/Ridgeline-3D-0.68.3-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.3/Ridgeline-3D-0.68.3-Linux.zip)
+[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.4/Ridgeline-3D-0.68.4-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.4/Ridgeline-3D-0.68.4-Linux.zip)
 
 ### v0.68.2
 

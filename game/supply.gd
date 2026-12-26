@@ -111,7 +111,8 @@ func yield_text(p):
 
 func income(s):
  var total=Vector3(1,1,1)*(cfg.base_income/3.0)
- if yards[s][0].progress>=1:total.z+=1
+ for yard in yards[s]:
+  if yard.kind==0 and yard.progress>=1:total.z+=1
  for p in sectors+depots:
   if p.owner==s and not p.busy:total+=asset(p)
  # Route new surplus through logistics. Never draw down saved resources.
@@ -178,9 +179,9 @@ func upgrade_radar(side):
 
 func title(yard):
  if yard.kind==RADAR:return "Radar T%d"%yard.tier
- if yard.kind==6:return "Dock"
- var label=POSTS[yard.kind]
- if yard.kind in [1,3]:
+
+ var label="Dock" if yard.kind==6 else POSTS[yard.kind]
+ if yard.kind in [0,1,3,6]:
   var n=0
   for other in yards[yard.side]:
    if other.kind==yard.kind:n+=1
@@ -206,11 +207,15 @@ func add_site(s,kind,p):
  return "Placed "+title(next)
 
 func price(i):
+ if i==6:return 400
  if i==RADAR:return RADAR_PRICE
  return [cfg.plant_cost,cfg.barracks_cost,cfg.barracks_cost,cfg.depot_cost,cfg.armory_cost,cfg.airfield_cost][i]
 
+const HQ=1000000 # Dedicated queue outside the dynamic yard indices.
 func ready_site(s,i):
- return i<yards[s].size() and (yards[s][i].kind==6 or yards[s][0].progress>=1) and yards[s][i].progress>=1
+ if i==HQ:return true
+ if i>=yards[s].size() or yards[s][i].progress<1:return false
+ return yards[s][i].kind in [0,6] or yards[s][0].progress>=1 or online(s,0)>0
 
 func vehicle(k):
  return cfg.units[k].troops==0
@@ -290,14 +295,14 @@ func fund_plans(side):
 func build(s,i):
  var b=yards[s][i]
  if b.paid:return "Already commissioned"
- if i>0 and not yards[s][0].paid:return "Order Power plant first"
+ if b.kind not in [0,6] and not yards[s][0].paid:return "Order Power plant first"
  if i==2 and not yards[s][1].paid:return "Order Barracks first"
  var price=price(b.kind)
  var cost=split(price)
  purchase(b,cost)
  b.merge({"id":-100000-2*i-s,"i":11,"k":"Construction","tank":false,"seen":false,"hp":180.0},true)
  b.paid=true
- return title(b)+" ordered" if b.kind==RADAR else POSTS[b.kind]+" ordered"
+ return title(b)+" ordered" if b.kind in [6,RADAR] else POSTS[b.kind]+" ordered"
 
 func available(u,s):
  return u.side==s and u.k=="ENG" and not u.retreat and u.target==null and u.hp>=24 and u.morale>=12
@@ -360,7 +365,8 @@ func recruit(s,k,lane=-1,automatic=false,site=-1):
  var kind=6 if k in FLEET else AIRFIELD if k in ["AH","TH","JET"] else 3 if vehicle(k) else 1
  if kind==6 and online(s,6)==0:return "Dock required"
  if kind==AIRFIELD and not ready_site(s,AIRFIELD):return "Complete the airfield and power first"
- if site>=0 and (site>=yards[s].size() or yards[s][site].kind!=kind or not ready_site(s,site)):return "Choose a compatible powered building"
+ if site==HQ and k!="ENG":return "Engineers only"
+ if site>=0 and site!=HQ and (site>=yards[s].size() or yards[s][site].kind!=kind or not ready_site(s,site)):return "Choose a compatible powered building"
  if kind==3 and online(s,3)==0:return "Complete the vehicle depot and power first"
  if at_limit(s,k):
   var cap=unit_limit(k)
@@ -371,7 +377,8 @@ func recruit(s,k,lane=-1,automatic=false,site=-1):
  var cost=unit_cost(k)
  if pop(s)+spec.pop>cfg.population:return "Population limit"
  if lane<0:lane=lane_for(s,k)
- if site<0:
+ var flexible=site<0
+ if flexible:
   site=kind
   var best=INF
   for yard in yards[s]:
@@ -382,7 +389,7 @@ func recruit(s,k,lane=-1,automatic=false,site=-1):
    if wait<best:
     site=yard.index
     best=wait
- var q={"spent":Vector3.ZERO,"cost":cost,"stalled":false,"site":site,"k":k,"lane":lane,"left":spec.seconds,"auto":automatic}
+ var q={"flexible":flexible,"spent":Vector3.ZERO,"cost":cost,"stalled":false,"site":site,"k":k,"lane":lane,"left":spec.seconds,"auto":automatic}
  var pos=queues[s].size()
  if not automatic:
   var active=assignments(s)
@@ -444,12 +451,48 @@ func infantry_choice(s,count):
    score=weight
  return best
 
+# Observe real queue pressure. A long single job or an unfunded order
+# cannot justify another factory. Auto recruitment refills one slot at a time.
+var pressure=[{},{}]
+func expand(s,battle):
+ if battle==null or not auto_build[s] or elapsed<60 or saving(s) or pop(s)>=cfg.population:
+  pressure[s].clear()
+  return
+ var reserve=unit_cost("ENG")
+ for q in queues[s]:reserve+=q.cost-q.spent
+ for kind in [1,3]:
+  var factory=yards[s][kind]
+  var jobs=queues[s].filter(func(q):return q.site==kind)
+  if not ready_site(s,kind) or yards[s].any(func(a):return a.kind==kind and a.paid and a.index!=kind) or jobs.is_empty() or jobs.any(func(q):return q.stalled) or not afford(s,reserve+split(price(kind))):
+   pressure[s].erase(kind)
+   continue
+  var backlog=jobs.size()>1
+  if not backlog and not (auto_train[s] and jobs[0].auto):
+   pressure[s].erase(kind)
+   continue
+  if not pressure[s].has(kind) or pressure[s][kind].backlog!=backlog:
+   pressure[s][kind]={"since":elapsed,"first":jobs[0],"backlog":backlog}
+  var sample=pressure[s][kind]
+  if elapsed-sample.since<(8 if backlog else 30):continue
+  if not backlog and is_same(sample.first,jobs[0]):continue
+  var pad={"kind":kind,"p":factory.p+Vector2(0,22)}
+  if battle.auto_pad(s,pad):
+   add_site(s,kind,pad.p)
+   pressure[s].erase(kind)
+   break
+
 func plan(s,battle=null):
  if auto_build[s]:
-  for i in [0,1,3,4,2,AIRFIELD]:
+  for i in [0,1,3,RADAR,4,AIRFIELD]:
+   if i==RADAR:
+    if battle==null or (radar[s]!=null and radar[s].paid) or saving(s) or not online(s) or not afford(s,split(RADAR_PRICE)+unit_cost("ENG")):continue
+    var pad={"kind":RADAR,"p":battle.bases[s].p+Vector2((1-2*s)*30,-20)}
+    if not battle.auto_pad(s,pad):continue
+    order_radar(s,pad.p)
+    break
    if yards[s][i].paid:continue
    if i==AIRFIELD and (saving(s) or (auto_research[s] and unlocked[s].is_empty())):break
-   if i in [4,2] and saving(s) and not afford(s,split(price(i))+unit_cost("LT")):break
+   if i==4 and saving(s) and not afford(s,split(price(i))+unit_cost("LT")):break
    if i<2 or (online(s)>0 and afford(s,split(price(i)))):
     if battle==null or battle.auto_pad(s,yards[s][i]):build(s,i)
    break
@@ -459,7 +502,9 @@ func plan(s,battle=null):
    if unlocked[s].has(i):continue
    if afford(s,split(PRICE[i],"tech")+split(100)):research(s,i)
    break
- if not auto_train[s]:return
+ if not auto_train[s]:
+  expand(s,battle)
+  return
  var count={}
  for code in TYPES+FLEET:count[code]=0
  for u in army:
@@ -470,13 +515,13 @@ func plan(s,battle=null):
  var armour=0
  for q in queues[s]:
   count[q.k]+=1
-  if q.site==AIRFIELD or q.k in FLEET:continue
+  if q.site in [HQ,AIRFIELD] or q.k in FLEET:continue
   if vehicle(q.k):armour+=1
   else:pending+=1
  if s==1 and online(s,6) and not queues[s].any(func(q):return q.k in FLEET):
   for ship in ["GUN","DDG","CRS"]:
    if count[ship]>0:continue
-   if afford(s,unit_cost(ship)):recruit(s,ship,1,true,6)
+   if afford(s,unit_cost(ship)):recruit(s,ship,1,true)
    break
  while armour<online(s,3) and count.ENG>0 and count.RIF+count.HVI>=2:
   var types=["LT","IFV","ART","HT","RKT"]
@@ -524,6 +569,7 @@ func plan(s,battle=null):
   count[k]+=1
   pending+=1
   turn[s]+=1
+ expand(s,battle)
 
 # Scale this tick's work to the scarcest material. Use cumulative targets
 # to avoid rounding drift and share a shortage across parallel factories.
@@ -551,6 +597,21 @@ func pay_training(s,active,dt):
   stock[s]=(stock[s]-debit).max(Vector3.ZERO)
   q.left=maxf(0,q.left-q.advance*fraction)
 
+# Move only unstarted general orders. A click on a particular factory
+# promises the player that the unit will deploy at that location.
+func fill_idle_sites(s):
+ var occupied={}
+ for q in queues[s]:occupied[q.site]=true
+ var seen={}
+ for q in queues[s]:
+  if seen.has(q.site) and q.get("flexible",false) and q.spent==Vector3.ZERO:
+   for yard in yards[s]:
+    if yard.kind==yards[s][q.site].kind and not occupied.has(yard.index) and ready_site(s,yard.index):
+     q.site=yard.index
+     occupied[q.site]=true
+     break
+  seen[q.site]=true
+
 func update(battle,dt):
  elapsed+=dt
  review-=dt
@@ -563,6 +624,7 @@ func update(battle,dt):
      yard.worker=-1
      yard.progress=1.0
   var queue=queues[s]
+  if review<=0 and queue.size()>1:fill_idle_sites(s)
   var active=assignments(s)
   pay_training(s,active,dt)
   for i in range(queue.size()-1,-1,-1):
@@ -571,8 +633,9 @@ func update(battle,dt):
    if q.left>.000001:continue
    queue.remove_at(i)
    var slot=0 if q.k in FLEET else {"RIF":produced[s]%2,"MG":2,"ENG":3,"LT":4,"HT":4,"SNP":1,"MTR":2,"AT":3,"ART":2,"HVI":0,"RKT":2,"MED":3,"IFV":4,"AH":4,"TH":4,"JET":4,"DRN":2}[q.k]
-   var u=battle.spawn(s,q.lane,q.k,slot)
+   var u=battle.spawn(s,q.lane,q.k,slot,q.site) if q.k in FLEET else battle.spawn(s,q.lane,q.k,slot)
    if q.k in FLEET:pass
+   elif q.site==HQ:u.p=battle.exit_position(u,battle.bases[s].p+Vector2((1-2*s)*12,0))
    elif u.air:
     u.p=yards[s][AIRFIELD].p+Vector2(0,-10)
     if u.k=="JET":

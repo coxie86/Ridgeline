@@ -414,7 +414,8 @@ func _draw():
   section(panel_transform())
   build_panel(b)
  elif game.facility>=0:
-  ring(b.supply.yards[0][game.facility].p,4,GOLD)
+  if game.facility==b.supply.HQ:ring(b.bases[0].p,10,GOLD)
+  else:ring(b.supply.yards[0][game.facility].p,4,GOLD)
   section(panel_transform())
   panel(b.supply)
  section()
@@ -522,7 +523,7 @@ const RESEARCH_IDS=[85,86,87,88,89,37,38,93,94,39,-28]
 func panel(e):
  draw_rect(Rect2(980,76,368,622),BG)
  var site=game.facility
- text(Vector2(1000,108),e.title(e.yards[0][site]) if site>=0 else "PRODUCTION",18,WHITE)
+ text(Vector2(1000,108),"Headquarters" if site==e.HQ else e.title(e.yards[0][site]) if site>=0 else "PRODUCTION",18,WHITE)
  text(Vector2(1280,108),"%d / %d pop"%[e.pop(0),e.cfg.population],14,GOLD,true)
  var rates=e.income(0)
  text(Vector2(1000,135),"MP / MAT / EN   + %.1f / %.1f / %.1f per sec"%[rates.x,rates.y,rates.z],14,GREY)
@@ -530,9 +531,14 @@ func panel(e):
  for i in (6 if sea else 5):
   var w=58 if sea else 70
   button(-20 if i==5 else 95 if i==4 else 80+i,991+i*w,151,w-2,(["Base","Inf","Veh","Tech","Air","Dock"] if sea else ["Base","Infantry","Vehicles","Armory","Air"])[i],game.production_tab==i)
- var tab=game.production_tab
- if tab==5:
-  button(-26,997,498,334,"View home dock")
+ var tab=0 if game.production_tab==6 and site!=e.HQ else game.production_tab
+ if tab==6:
+  button(-31,997,200,334,"Train engineers   %ds    %d / %d"%[e.cfg.units.ENG.seconds,e.committed(0,"ENG"),e.unit_limit("ENG")])
+  text(Vector2(1001,254),e.label(e.unit_cost("ENG"))+"   •   %d pop"%e.cfg.units.ENG.pop,14,GOLD)
+  text(Vector2(1001,284),"HQ trains engineers without a barracks.",14,GREY)
+ elif tab==5:
+  button(-26,997,498,140,"View dock")
+  button(-32,1142,498,189,"Dock "+e.label(e.split(e.price(6))))
   for i in e.FLEET.size():
    var code=e.FLEET[i]
    var spec=e.cfg.units[code]
@@ -547,7 +553,8 @@ func panel(e):
   for i in [0,1,3,4,5]:
    var yard=e.yards[0][i]
    var status=e.label(e.split(e.price(i)))
-   if yard.paid and i not in [1,3]:
+   if i==0:status="%d online  "%e.online(0,0)+status
+   if yard.paid and i not in [0,1,3]:
     status="Built" if yard.progress>=1 else ("Waiting for engineer" if yard.worker<0 else "%d%%"%int(yard.progress*100))
    if yard.has("invoice"):status="Awaiting funds"
    button(40+i,995,270+(i-1 if i>2 else i)*38,336,e.POSTS[i]+"    /    "+status,game.placing==(16 if i==5 else 10+i))
@@ -637,7 +644,7 @@ func panel(e):
  for j in min(4,lines.size()-game.queue_page*4):
   var i=lines[j+game.queue_page*4]
   var item=q[i]
-  var facility=e.title(e.yards[0][active[i]]).replace("Vehicle depot","Depot") if active[i]>=0 else "Waiting"
+  var facility="HQ" if active[i]==e.HQ else e.title(e.yards[0][active[i]]).replace("Vehicle depot","Depot") if active[i]>=0 else "Waiting"
   text(Vector2(997,606+j*24),"%s    %s    %s"%[facility,item.k,"ABC"[item.lane]],14)
   text(Vector2(1210,606+j*24),"Stalled" if item.stalled and active[i]>=0 else "Auto" if item.auto else "Manual",13,GOLD if item.stalled else GREY)
   text(Vector2(1290,606+j*24),"%ds"%ceili(item.left),14,GOLD)
@@ -1385,17 +1392,17 @@ func build_panel(b):
  text(Vector2(998,201),"STRUCTURE",12,GREY)
  text(Vector2(1188,201),"MP  /  MAT  /  EN",12,GREY)
  var row=0
- for i in BUILD_GROUPS[group]:
-  var kind=5 if i==16 else i-10
+ for i in BUILD_GROUPS[group]+([18] if group==0 and b.ocean else []):
+  var kind=6 if i==18 else 5 if i==16 else i-10
   var work=10 if i==15 else i
-  var title="Radar" if i==17 else e.POSTS[kind] if group==0 else b.WORKS[work]
+  var title="Dock" if i==18 else "Radar" if i==17 else e.POSTS[kind] if group==0 else b.WORKS[work]
   var cost=e.price(kind) if group==0 else b.COST[work]
   var price=e.label(e.split(cost))
-  if i in [10,14,16] and e.yards[0][kind].paid:
+  if i in [14,16] and e.yards[0][kind].paid:
    price="Built" if e.yards[0][kind].progress>=1 else "Ordered"
   if i==17 and e.radar[0]!=null and e.radar[0].paid:price="Built" if e.radar_tier(0) else "Ordered"
-  var id=-29 if i==17 else 45 if i==16 else 35 if i==15 else i+70 if i<10 else i+30
-  var y=217+row*45
+  var id=-32 if i==18 else -29 if i==17 else 45 if i==16 else 35 if i==15 else i+70 if i<10 else i+30
+  var y=217+row*41
   var active=game.placing==i and game.strategy!=0
   button(id,997,y,334,"",active)
   var ink=BG if active else WHITE
@@ -1474,7 +1481,8 @@ func stats_panel(b):
 
 func preview_pad(point,tint,strategic_view):
  var economy=game.sim.supply
- var area=economy.footprint(point,5 if game.placing==16 else game.placing-10)
+ if game.placing==18:point=game.sim.dock_point(point)
+ var area=economy.footprint(point,6 if game.placing==18 else 5 if game.placing==16 else game.placing-10)
  for border in [economy.LANE,0.0]:
   var rect=area.grow(border)
   var line=PackedVector2Array()

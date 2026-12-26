@@ -52,6 +52,10 @@ func inspect_site(index):
  action=-1
  construction=false
  placing=-1
+ if index==sim.supply.HQ:
+  production_tab=6
+  if strategy:strategy=10
+  return
  index=sim.supply.yards[0][index].kind
  production_tab=5 if index==6 else 4 if index==5 else 2 if index==3 else 3 if index==4 else 1 if index in [1,2] else 0
  if strategy:strategy=10
@@ -59,6 +63,11 @@ func inspect_site(index):
 func site_at(pos,on_map):
  var best=-1
  var nearest=10 if on_map else 25
+ var hq=sim.bases[0].p
+ var dist=pos.distance_to(hud.map_xy(hq)) if on_map else min(pos.distance_to(screen(hq,5)),pos.distance_to(screen(hq)))
+ if dist<nearest:
+  best=sim.supply.HQ
+  nearest=dist
  for site in sim.supply.yards[0]:
   if not site.paid:continue
   var distance=pos.distance_to(hud.map_xy(site.p)) if on_map else min(pos.distance_to(screen(site.p,1.7)),pos.distance_to(screen(site.p)))
@@ -763,6 +772,7 @@ func sync():
   if site.paid and not site.has("invoice") and pair[1].get_meta("cleared_at",Vector2.INF)!=site.p:
    kit.clear_ground(sim.supply.footprint(site.p,site.kind).grow(4))
    pair[1].set_meta("cleared_at",site.p)
+  if site.kind==6:pair[1].rotation.y=PI if site.p.x>0 else 0.0
   pair[1].position=world(pair[0].p)
   pair[1].visible=pair[0].paid and (not fog or not pair[0].side or sim.visible_at(pair[0].p))
   paint_plan(pair[1],pair[0].has("invoice"))
@@ -914,9 +924,22 @@ func command(i):
    sync()
    message("Reinforcements selected   /   "+["North","Centre","South"][selected[0].lane])
   return
+ if i==-31:
+  message(econ.recruit(0,"ENG",lane,false,econ.HQ))
+  return
+ if i==-32 and sim.ocean:
+  placing=18
+  if not strategy and construction:
+   caster=selected[0]
+   construction=false
+   action=90
+  elif not strategy:strategy=10
+  message("Place a dock on the shoreline")
+  return
  if i==-26:
+  var dock=econ.yards[0][facility if facility>=0 else 6].p
   command(58)
-  focus=world(sim.supply.yards[0][6].p+Vector2(31,0))
+  focus=world(dock-Vector2(signf(dock.x)*31,0))
   cam.size=70
   aim()
   return
@@ -929,10 +952,10 @@ func command(i):
   inspect_site(6)
   return
  if i==-27:
-  message(econ.recruit(0,"GUN",1,false,6))
+  message(econ.recruit(0,"GUN",1,false,facility if facility>=0 else 6))
   return
  if i in [-21,-22,-23]:
-  message(econ.recruit(0,econ.FLEET[-21-i],1,false,6))
+  message(econ.recruit(0,econ.FLEET[-21-i],1,false,facility if facility>=0 else 6))
   return
  if i==-24:
   message(econ.recruit(0,"DRN",lane,false,facility))
@@ -1076,7 +1099,7 @@ func command(i):
   message(econ.research(0,hud.RESEARCH_IDS.find(i)))
   return
  if i>=40 and i<40+econ.POSTS.size():
-  if i not in [41,43] and econ.yards[0][i-40].progress>0:
+  if i not in [40,41,43] and econ.yards[0][i-40].progress>0:
    message("Construction already started")
    return
   if not strategy:strategy=10
@@ -1570,7 +1593,8 @@ func _input(e):
   construction=false
   if rect.size.length()<=6:
    var site=site_at(mouse,false)
-   if site>=0 and (choice.is_empty() or min(mouse.distance_to(screen(sim.supply.yards[0][site].p,3)),mouse.distance_to(screen(sim.supply.yards[0][site].p,1.7)))<best):
+   var center=sim.bases[0].p if site==sim.supply.HQ or site<0 else sim.supply.yards[0][site].p
+   if site>=0 and (choice.is_empty() or min(mouse.distance_to(screen(center,5 if site==sim.supply.HQ else 3)),mouse.distance_to(screen(center,1.7)))<best):
     inspect_site(site)
     return
   if not e.shift_pressed:selected=[]

@@ -1,8 +1,11 @@
-RIDGELINE 3D     /     0.68.3     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.68.4     /     ASHFALL CRATER
 
-* Destroyer anti-air missile range reduced from 300 m to 240 m and base damage from 42 to 32. Radar remains at 650 m.
-* Attack helicopter top speed increased from 12 to 13 m/s.
-* Transport ship top speed reduced from 24 to 22 m/s.
+* Select HQ to train engineers in a dedicated queue, even without a barracks.
+* Each completed power plant adds one energy per second before surplus conversion.
+* On ocean maps, place additional docks within 12 m of the coast. Each has its own queue and launch point.
+* Both teams now include radar in automatic construction. Radar upgrades remain manual.
+* After the first minute, auto-build can add one extra barracks and one extra vehicle depot. It checks for eight seconds of backlog or 30 seconds of continuous automatic training across multiple orders. It reserves queued costs and an engineer before spending.
+* Unstarted general orders can move to idle facilities. Orders placed directly at a building stay there.
 
 Fronts and reserves
 
@@ -113,7 +116,7 @@ Meridian ships accelerate, coast and brake into a berth. Turns build gradually, 
 
 Propeller wash and spreading foam follow the hull's previous course. Each part of the trail fades out within 2.4 seconds of match time.
 
-Both teams start with a powered dock. Select it or open Strategy > Production > Dock to train ships. View home dock centres the camera on the harbour. Training shares the existing resource and population systems.
+Both teams start with a powered dock. Select it or open Strategy > Production > Dock to train ships. View dock centres the camera on the selected harbour. Training shares the existing resource and population systems.
 
 On Meridian, order ground units to a destination on the opposite land mass. Both teams arrange shoreline pickups, cross in groups and continue to the ordered destination. Auto recruit allows each team to order a transport when needed. Additional automatic orders require at least four spaces of outstanding demand, no transport already queued and a 45-second interval. The automatic fleet target is capped at three. Existing transports remain available when Auto recruit is off.
 
