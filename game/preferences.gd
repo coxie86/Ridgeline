@@ -32,3 +32,7 @@ static func toggle(win,i):
  values[i]=not values[i]
  apply(win)
  return save_settings()
+
+# Session only. Never write gameplay overrides to preferences.cfg.
+static var dev=false
+static var cheats=[false,false,false]

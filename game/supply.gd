@@ -4,21 +4,22 @@ const TYPES=["RIF","MG","ENG","LT","HT","SNP","MTR","AT","MED","IFV","ART","HVI"
 const POSTS=["Power plant","Barracks","Barracks","Vehicle depot","Armory","Airfield"]
 const AIRFIELD=5
 const FLEET=preload("res://navy.gd").TYPES
-const TECH=["Ceramic plates","Thermal sights","Trauma kits","Loader assist","Composite armour","Miniguns","Gauss rifles","Energy shields","Railguns","Pulse rifles"]
-const BENEFIT=["Infantry take 15% less damage","Infantry sight +4, excluding snipers","Medics stabilise in 2 seconds instead of 3","Vehicle primary reload time −15%","Vehicles take 15% less damage","MG squads • 20 rounds/s after spin-up","Heavy infantry • range 85, 14 damage","Ground vehicles • 60 rechargeable HP","Heavy tanks • railgun + heavy pulse gun","RIF • 7.2 damage, 65 m, 86% close"]
-const PRICE=[260,220,150,330,380,420,820,980,1250,760]
+const TECH=["Ceramic plates","Thermal sights","Trauma kits","Loader assist","Composite armour","Miniguns","Gauss rifles","Energy shields","Railguns","Pulse rifles","Sniper cloak"]
+const BENEFIT=["Infantry take 15% less damage","Infantry sight +4, excluding snipers","Medics stabilise in 2 seconds instead of 3","Vehicle primary reload time −15%","Vehicles take 15% less damage","MG squads • 20 rounds/s after spin-up","Heavy infantry • range 85, 14 damage","Ground vehicles • 60 rechargeable HP","Heavy tanks • railgun + heavy pulse gun","RIF • 7.2 damage, 65 m, 86% close","Snipers • 60% speed, 10s lock after firing"]
+const PRICE=[260,220,150,330,380,420,820,980,1250,760,650]
 const MINIGUN=5
 const GAUSS=6
 const SHIELD=7
 const RAIL=8
 const PULSE=9
+const CLOAK=10
 const SHIELD_HP=60.0
 var unlocked=[{},{}]
 var auto_research=[true,true]
 var elapsed=0.0
 const STAGES=["Early","Mid","Late","Endgame"]
 const STARTS=[0,90,210,360]
-const TECH_STAGE=[0,0,0,1,1,2,3,3,3,3]
+const TECH_STAGE=[0,0,0,1,1,2,3,3,3,3,2]
 func wait_for(stage):
  return maxi(0,ceili(STARTS[stage]-elapsed))
 func stage():
@@ -56,7 +57,7 @@ static func model_scale(kind):
 static func footprint(p,kind):
  var factor=model_scale(kind)
  if kind==5:return Rect2(p-Vector2(17,12)*factor,Vector2(34,18)*factor)
- var half=Vector2(6,5) if kind==-1 else [Vector2(5,4),Vector2(5,4.5),Vector2(5,4.5),Vector2(6,4.5),Vector2(4.5,4),Vector2.ZERO,Vector2(17,5)][kind]
+ var half=Vector2(6,5) if kind==-1 else [Vector2(5,4),Vector2(5,4.5),Vector2(5,4.5),Vector2(6,4.5),Vector2(4.5,4),Vector2.ZERO,Vector2(17,5),Vector2(4,4)][kind]
  half*=factor
  return Rect2(p-half,half*2)
 
@@ -79,7 +80,15 @@ func unit_cost(k):
 func label(v):
  return "%d / %d / %d"%[v.x,v.y,v.z]
 
+var infinite=false
+var instant_train=false
+var instant_build=false
+
+func spend(s,cost):
+ if not (s==0 and infinite):stock[s]-=cost
+
 func shortage(s,cost):
+ if s==0 and infinite:return ""
  for i in 3:
   if stock[s][i]<cost[i]:return "Insufficient "+["manpower","materiel","energy"][i]
  return ""
@@ -133,7 +142,42 @@ func online(s,kind=1):
   if yard.kind==kind and ready_site(s,yard.index):n+=1
  return n
 
+const RADAR=7
+const RADAR_PRICE=350
+var radar=[null,null]
+
+func radar_tier(side):
+ var site=radar[side]
+ if site==null or not site.paid or site.progress<1 or site.hp<=0 or site.has("invoice"):return 0
+ return site.tier
+
+func order_radar(side,p):
+ if not yards[side][0].paid:return "Order Power plant first"
+ var site=radar[side]
+ if site==null:
+  site={"kind":RADAR,"index":yards[side].size(),"side":side,"paid":false}
+  radar[side]=site
+  yards[side].append(site)
+ if site.paid:return "Radar already ordered"
+ site.merge({"p":p,"tier":1,"progress":0.0,"worker":-1},true)
+ build(side,site.index)
+ return "Placed Radar"
+
+func radar_cost(tier):
+ return split(600 if tier==2 else 1200,"tech")
+
+func upgrade_radar(side):
+ var tier=radar_tier(side)
+ if not tier:return "Complete the radar first"
+ if tier>=3:return "Radar at maximum tier"
+ var cost=radar_cost(tier+1)
+ if not afford(side,cost):return shortage(side,cost)
+ spend(side,cost)
+ radar[side].tier+=1
+ return "Map charted" if tier==1 else "Radar online • fog lifted"
+
 func title(yard):
+ if yard.kind==RADAR:return "Radar T%d"%yard.tier
  if yard.kind==6:return "Dock"
  var label=POSTS[yard.kind]
  if yard.kind in [1,3]:
@@ -162,6 +206,7 @@ func add_site(s,kind,p):
  return "Placed "+title(next)
 
 func price(i):
+ if i==RADAR:return RADAR_PRICE
  return [cfg.plant_cost,cfg.barracks_cost,cfg.barracks_cost,cfg.depot_cost,cfg.armory_cost,cfg.airfield_cost][i]
 
 func ready_site(s,i):
@@ -177,7 +222,7 @@ func research(s,i):
  if left:return STAGES[TECH_STAGE[i]]+" research in %ds"%left
  var cost=split(PRICE[i],"tech")
  if not afford(s,cost):return shortage(s,cost)
- stock[s]-=cost
+ spend(s,cost)
  unlocked[s][i]=true
  for u in army:
   if u.side!=s:continue
@@ -230,7 +275,7 @@ func purchase(site,cost):
  site.erase("invoice")
  var side=site.side
  if afford(side,cost):
-  stock[side]-=cost
+  spend(side,cost)
   return
  site.invoice=cost
  plans[side].append(site)
@@ -238,7 +283,7 @@ func purchase(site,cost):
 func fund_plans(side):
  for site in plans[side].duplicate():
   if not afford(side,site.invoice):continue
-  stock[side]-=site.invoice
+  spend(side,site.invoice)
   site.erase("invoice")
   plans[side].erase(site)
 
@@ -252,7 +297,7 @@ func build(s,i):
  purchase(b,cost)
  b.merge({"id":-100000-2*i-s,"i":11,"k":"Construction","tank":false,"seen":false,"hp":180.0},true)
  b.paid=true
- return POSTS[b.kind]+" ordered"
+ return title(b)+" ordered" if b.kind==RADAR else POSTS[b.kind]+" ordered"
 
 func available(u,s):
  return u.side==s and u.k=="ENG" and not u.retreat and u.target==null and u.hp>=24 and u.morale>=12
@@ -487,12 +532,12 @@ func pay_training(s,active,dt):
  for i in active.size():
   if active[i]<0:continue
   var q=queues[s][i]
-  q.advance=minf(dt,q.left)
+  q.advance=q.left if s==0 and instant_train else minf(dt,q.left)
   q.due=(q.cost-q.spent)*(q.advance/q.left)
   demand+=q.due
  var ratios=Vector3.ONE
  for j in 3:
-  if demand[j]>0:ratios[j]=minf(1,stock[s][j]/demand[j])
+  if demand[j]>0 and not (s==0 and infinite):ratios[j]=minf(1,stock[s][j]/demand[j])
  for i in active.size():
   if active[i]<0:continue
   var q=queues[s][i]
@@ -501,6 +546,7 @@ func pay_training(s,active,dt):
    if q.due[j]>0:fraction=minf(fraction,ratios[j])
   q.stalled=fraction<.99999
   var debit=q.due*fraction
+  if s==0 and infinite:debit=Vector3.ZERO
   q.spent+=debit
   stock[s]=(stock[s]-debit).max(Vector3.ZERO)
   q.left=maxf(0,q.left-q.advance*fraction)
@@ -511,6 +557,11 @@ func update(battle,dt):
  for s in 2:
   stock[s]+=income(s)*dt
   fund_plans(s)
+  if s==0 and instant_build:
+   for yard in yards[s]:
+    if yard.paid and not yard.has("invoice") and yard.progress<1:
+     yard.worker=-1
+     yard.progress=1.0
   var queue=queues[s]
   var active=assignments(s)
   pay_training(s,active,dt)

@@ -1,6 +1,8 @@
 # Ridgeline 3D
 
 **Game design document** · [Read on GitHub](docs/Ridgeline-Design.md) · [PDF](docs/Ridgeline-Design.pdf) · [Editable OpenDocument](docs/Ridgeline-Design.odt)
+**Graphics goals and art direction** · [Read the guide](docs/Ridgeline-Graphics.md) · [PDF](docs/Ridgeline-Graphics.pdf)
+
 
 [Get the latest release](https://github.com/coxie86/Ridgeline/releases/latest)
 **Standalone launcher 1.1** · [Linux launcher](https://github.com/coxie86/Ridgeline/raw/downloads/launcher/RidgelineLauncher-Linux.zip) · [Windows launcher](https://github.com/coxie86/Ridgeline/raw/downloads/launcher/RidgelineLauncher-Windows.zip) · [Setup instructions](launcher/README.txt)
@@ -16,7 +18,18 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.68.0
+## Field guide for v0.68.1
+
+Ridgeline 3D v0.68.1 brings the recent gameplay updates together for Windows and Linux. Launcher 1.1 checks for the update on startup.
+
+* Construct Radar to enable the minimap. Tier 2 charts terrain permanently. Tier 3 removes fog while the building survives. Cloaked units still require detection.
+* Drone teams can place up to three persistent mine drones per side from 3 m away in the endgame.
+* Research Sniper cloak in the Armory. Cloaked snipers move at 60% speed. Firing breaks cloak for 10 seconds.
+* Sensor masts detect mines within 220 m and suppress sniper cloaks within 55 m.
+* Enable Dev Mode on the main menu for local diagnostic logs and optional player shortcuts. Press F8 to mark a problem.
+
+The planned performance overhaul is still pending.
+
 
 Fronts and reserves
 

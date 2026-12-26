@@ -110,7 +110,7 @@ func update(g,dt):
  var nearest={}
  var level={}
  for u in g.sim.army:
-  if u.hp<=0 or (g.fog and u.side and not u.seen):continue
+  if u.hp<=0 or (u.side and (u.get("cloaked",false) or (g.fog and not u.seen))):continue
   if not u.air and not u.moving:continue
   var key=family(u)
   var d=u.p.distance_to(center)

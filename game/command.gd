@@ -10,6 +10,7 @@ func mini_transform():
  return anchored(Vector2(1360,800),Pref.values[3]*.01)
 
 func mini_rect():
+ if game.radar_level==0:return Rect2()
  return mini_transform()*MINI
 
 func panel_transform():
@@ -85,9 +86,17 @@ func _draw():
  weapon_effects()
  strike_effects(b)
  for r in b.drones:
-  if r.side and game.fog and not b.visible_at(r.p):continue
+  if not b.drone_visible(r,game.fog):continue
   var centre=game.screen(r.p,b.drone_height(r))
   draw_arc(centre,9,0,TAU,20,TEAM[r.side],1.5)
+  if r.has("mine"):
+   if r.mine=="armed":
+    ring(r.p,b.MINE_RADIUS,Color(TEAM[r.side],.75 if r.side else .45))
+    text(centre+Vector2(0,-12),"MINE DETECTED" if r.side else "Cloaked",13,GOLD if r.side else WHITE,true)
+   elif r.mine=="pursuit":
+    text(centre+Vector2(0,-12),"MINE",14,GOLD,true)
+   elif not r.side:ring(r.goal,b.MINE_RADIUS,GOLD)
+   continue
   if not r.side:
    if r.active:
     ring(r.p,b.UAV_RADIUS,Color(TEAM[0],.5))
@@ -138,9 +147,14 @@ func _draw():
   if game.action==66:
    for ally in b.army:
     if not ally.side and not ally.air and ally.tank and ally.hp<100:ring(ally.p,2.2,TEAM[0])
-  if game.action in [162,163]:
-   ring(a.p,b.DRONE_RANGE,GOLD)
+  if game.action in [162,163,b.MINE_ACTION]:
+   var reach=b.MINE_RANGE if game.action==b.MINE_ACTION else b.DRONE_RANGE
+   ring(a.p,reach,GOLD)
    var radius=b.UAV_RADIUS if game.action==163 else b.STRIKE_RADIUS
+   if game.action==b.MINE_ACTION:
+    radius=b.MINE_RADIUS
+    var error=b.mine_error(0,point)
+    text(game.mouse+Vector2(16,-20),error if error!="" else ("Move to place" if a.p.distance_to(point)>reach else "Place mine"),14,GOLD)
    if game.action==162:
     var enemy=game.enemy_at(game.mouse)
     var label="Infantry strike"
@@ -151,7 +165,7 @@ func _draw():
       radius=2
       label="Anti-vehicle"
     text(game.mouse+Vector2(16,-20),label,14,GOLD)
-   ring(point,radius,TEAM[0] if a.p.distance_to(point)<=b.DRONE_RANGE else GOLD)
+   ring(point,radius,TEAM[0] if a.p.distance_to(point)<=reach else GOLD)
   elif game.action in [61,62]:
    ring(a.p,10,GOLD)
    ring(point,3.5 if game.action==61 else 3.2,TEAM[0] if a.p.distance_to(point)<=10 else TEAM[1])
@@ -187,7 +201,7 @@ func _draw():
    draw_dashed_line(game.screen(u.p),game.screen(u.target),GOLD,1.6,7)
    ring(u.target,.6,GOLD)
  for u in b.army:
-  if game.fog and u.side and not u.seen:continue
+  if u.side and (u.get("cloaked",false) or (game.fog and not u.seen)):continue
   var pos=game.unit_screen(u)
   if not Rect2(-100,-100,1560,1000).has_point(pos):continue
   if u.air:
@@ -235,7 +249,7 @@ func _draw():
  draw_rect(Rect2(0,0,1360,69),BG)
  draw_rect(Rect2(0,67,1360,2),PANEL)
  text(Vector2(23,30),"RIDGELINE   /   3D",18)
- text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.68.0",12,GREY)
+ text(Vector2(24,51),("MERIDIAN" if b.ocean else "RIVERBEND" if b.city else "ASHFALL CRATER" if b.ash else "KESTREL VALLEY")+"   /   0.68.1",12,GREY)
  for s in 2:
   var x=[360,820][s]
   var fraction=b.bases[s].hp/b.cfg.hq_health if b.annihilation else b.scores[s]/b.cfg.victory_points
@@ -295,7 +309,14 @@ func _draw():
    elif u.k=="ENG":
     button(66,718,723,118,"Repair",game.action==66)
     button(90,845,723,127,"Build",game.construction)
-   elif u.k=="SNP":button(67,718,723,184,"Weapons free" if u.silent else "Hold fire",u.silent)
+   elif u.k=="SNP":
+    button(67,718,723,127,"Weapons free" if u.silent else "Hold fire",u.silent)
+    if b.supply.unlocked[0].has(b.supply.CLOAK):
+     var lock=ceili(u.cloak_ready-b.clock)
+     var cloak_label="Cloak %ds"%lock if lock>0 else "Cloak"
+     if b.sensor_covers(1-u.side,u.p,b.DECLOAK_RADIUS):cloak_label="Sensor lock"
+     button(166,850,723,126,"Decloak" if u.cloaked else cloak_label,u.cloaked)
+    else:button(83,850,723,126,"Armory",false)
    elif u.k=="MED":
     button(64,718,723,150,"Treat wounded",game.action==64)
  else:text(Vector2(275,748),"Select a squad or vehicle to see its orders.",17,GREY)
@@ -309,8 +330,16 @@ func _draw():
    if b.ash.rubble.has(ground.round()):kind="Rubble • vehicles only"
    elif not b.ocean and not b.passable(ground):kind="Blocked"
    cue="%s   /   Elevation %+.1f"%[kind,b.ash.height(ground)]
- if single!=null and b.in_tower(single):
+ if single!=null and single.k=="DRN":
+  var wait=b.supply.wait_for(3)
+  var title="Mine %ds"%wait if wait else "Mine %d/%d"%[b.mine_count(0),b.MINE_LIMIT]
+  button(b.MINE_ACTION,1080,723,116,title,game.action==b.MINE_ACTION)
+  if b.in_tower(single):button(96,1200,723,130,"Go inside" if b.on_roof(single) else "Go to roof")
+  else:text(Vector2(1204,746),"Endgame" if wait else "%d m trigger"%b.MINE_RADIUS,14,GOLD)
+ elif single!=null and b.in_tower(single):
   button(96,1080,723,250,"Return inside" if b.on_roof(single) else "Move to rooftop")
+ elif single!=null and single.k=="SNP":
+  text(Vector2(1080,745),"Cloaked • 60% speed" if single.cloaked else "Firing locks cloak for 10s" if b.supply.unlocked[0].has(b.supply.CLOAK) else "Late tech • Sniper cloak",14,GOLD)
  elif single!=null and single.k=="HVI":
   text(Vector2(726,739),"Gauss rifles" if single.gauss else "Heavy rifles",15,TEAM[0])
   text(Vector2(726,758),"Armour %d%%    Max morale %d"%[roundi(100*(1-single.stats.armor)),single.max_morale],13,GREY)
@@ -362,10 +391,10 @@ func _draw():
  section(strip(false))
  if b.victor<0:
   var e=b.supply
-  text(Vector2(200,64),"MP %d   MAT %d   EN %d"%[e.stock[0].x,e.stock[0].y,e.stock[0].z],11,GOLD)
+  text(Vector2(200,64),"Unlimited" if e.infinite else "MP %d   MAT %d   EN %d"%[e.stock[0].x,e.stock[0].y,e.stock[0].z],11,GOLD)
   button(10,195,16,148,"B   Strategy")
   if b.clock==0:button(49,20,84,150,"Match setup")
- if game.facility<0 and not game.construction:
+ if game.radar_level>0 and game.facility<0 and not game.construction:
   section(mini_transform())
   draw_mini(b)
  section()
@@ -379,6 +408,7 @@ func _draw():
   if game.placing==15:ring(point,b.Air.RANGE,GOLD)
   if game.placing<10:
    if b.REACH[game.placing]:ring(point,b.REACH[game.placing],GOLD)
+   if game.placing==b.SENSOR_MAST:ring(point,b.DECLOAK_RADIUS,Color("cdaaff"))
    if b.MIN_REACH[game.placing]:ring(point,b.MIN_REACH[game.placing],TEAM[1])
  if game.construction:
   section(panel_transform())
@@ -472,7 +502,7 @@ func draw_mini(b):
   draw_rect(Rect2(p-Vector2.ONE*4,Vector2.ONE*8),TEAM[base.side])
   draw_rect(Rect2(p-Vector2.ONE*2,Vector2.ONE*4),BG)
  for u in b.army:
-  if u.hp<=0 or (u.side and game.fog and not u.seen):continue
+  if u.hp<=0 or (u.side and (u.get("cloaked",false) or (game.fog and not u.seen))):continue
   var p=mini_xy(u.p)
   if game.selected.has(u):draw_circle(p,3.8,WHITE,false,1,true)
   draw_circle(p,2.1 if u.tank else 1.45,TEAM[u.side])
@@ -487,7 +517,7 @@ func draw_mini(b):
  draw_rect(MINI,Color("93aaae"),false,1)
  draw_circle(mini_xy(Vector2(game.focus.x,game.focus.z)),2,WHITE)
 
-const RESEARCH_IDS=[85,86,87,88,89,37,38,93,94,39]
+const RESEARCH_IDS=[85,86,87,88,89,37,38,93,94,39,-28]
 func panel(e):
  draw_rect(Rect2(980,76,368,622),BG)
  var site=game.facility
@@ -512,16 +542,24 @@ func panel(e):
  elif tab==0:
   button(11,995,201,162,"Auto build "+("ON" if e.auto_build[0] else "OFF"),e.auto_build[0])
   button(12,1165,201,166,"Auto recruit "+("ON" if e.auto_train[0] else "OFF"),e.auto_train[0])
-  text(Vector2(999,263),"Choose a building, then click the map.",14,GREY)
+  text(Vector2(999,263),"Airfields must be within 50 m of HQ.",14,GREY)
   for i in [0,1,3,4,5]:
    var yard=e.yards[0][i]
    var status=e.label(e.split(e.price(i)))
    if yard.paid and i not in [1,3]:
     status="Built" if yard.progress>=1 else ("Waiting for engineer" if yard.worker<0 else "%d%%"%int(yard.progress*100))
    if yard.has("invoice"):status="Awaiting funds"
-   button(40+i,995,278+(i-1 if i>2 else i)*46,336,e.POSTS[i]+"    /    "+status,game.placing==(16 if i==5 else 10+i))
-  text(Vector2(999,509),"Airfield must be within 50 m of HQ.",14,GREY)
-  text(Vector2(999,530),"Power plant required for all production.",14,GREY)
+   button(40+i,995,270+(i-1 if i>2 else i)*38,336,e.POSTS[i]+"    /    "+status,game.placing==(16 if i==5 else 10+i))
+  var tier=e.radar_tier(0)
+  if tier==0:
+   var site_pending=e.radar[0]!=null and e.radar[0].paid
+   var radar_status=e.label(e.split(e.RADAR_PRICE)) if not site_pending else ("Awaiting funds" if e.radar[0].has("invoice") else "Building %d%%"%int(e.radar[0].progress*100))
+   button(-29,995,460,336,"Radar   /   "+radar_status,game.placing==17)
+   text(Vector2(999,516),"Tier 1 unlocks the minimap.",14,GREY)
+  elif tier<3:
+   button(-30,995,460,336,"Radar T%d → T%d   /   "%[tier,tier+1]+e.label(e.radar_cost(tier+1)))
+   text(Vector2(999,516),"Chart all terrain • fog remains" if tier==1 else "Remove fog while radar is operational",14,GOLD)
+  else:text(Vector2(999,516),"Radar T3   /   Full map visibility",16,GOLD)
  elif tab==3:
   var ready=e.ready_site(0,4)
   text(Vector2(996,217),"Armory online" if ready else "Needs power + armory",14,WHITE if ready else GOLD)
@@ -533,7 +571,7 @@ func panel(e):
    var status="Equipped" if owned else e.label(e.split(e.PRICE[i],"tech"))
    if e.wait_for(e.TECH_STAGE[i]):status=e.STAGES[e.TECH_STAGE[i]]+" %ds"%e.wait_for(e.TECH_STAGE[i])
    var id=RESEARCH_IDS[i]
-   button(id,995,256+i*39,336,e.TECH[i]+"    /    "+status,owned)
+   button(id,995,256+i*36,336,e.TECH[i]+"    /    "+status,owned)
    if buttons[id].has_point(game.mouse):detail=e.BENEFIT[i]
   text(Vector2(997,669),detail,14,WHITE)
   return
@@ -613,6 +651,7 @@ func tactical(b):
   var hover=game.mouse.distance_to(pt)<25 or game.mouse.distance_to(game.screen(a.p))<24
   if hover and b.REACH[a.i]>0:
    ring(a.p,b.REACH[a.i],GOLD)
+   if a.i==b.SENSOR_MAST:ring(a.p,b.DECLOAK_RADIUS,Color("cdaaff"))
    if b.MIN_REACH[a.i]:ring(a.p,b.MIN_REACH[a.i],TEAM[1])
   badge(pt,a,hover,b)
  if game.cam.size<125:
@@ -814,6 +853,10 @@ func roster_panel(b):
  button(16,994,561,80,"Prev")
  text(Vector2(1160,583),"%d / %d"%[game.page+1,pages],14,GREY,true)
  button(17,1250,561,82,"Next")
+ if not Pref.dev:
+  text(Vector2(1000,639),"Radar tier %d / 3"%game.radar_level,15,GOLD)
+  text(Vector2(1000,664),"Build or upgrade radar under Base.",14,GREY)
+  return
  text(Vector2(1000,620),"MAP VISIBILITY    /    player view only",13,GREY)
  button(18,994,636,152,"Fog "+("ON" if game.fog else "OFF"),game.fog)
  button(19,1155,636,177,"Explored map "+("OFF" if game.explore else "ON"),not game.explore)
@@ -876,7 +919,7 @@ func strategic(b):
  button(6,250,16,94,"Start" if b.clock==0 and game.paused else ("Resume" if game.paused else "Pause"),game.paused)
  button(7,351,16,51,"%d×"%game.rate)
  text(Vector2(417,24),"MP / MAT / EN",12,GREY)
- text(Vector2(417,43),e.label(e.stock[0]),12,GOLD)
+ text(Vector2(417,43),"Unlimited" if e.infinite else e.label(e.stock[0]),12,GOLD)
  for tab in [[15,550,104,"P  Platoons"],[10,660,113,"Production"],[50,779,83,"Build"],[51,868,149,"Reinforcements"],[52,1023,86,"Strikes"],[59,1115,77,"Stats"],[58,1198,132,"B  Battle"]]:
   button(tab[0],tab[1],16,tab[2],tab[3],game.strategy==tab[0])
  draw_rect(MAP,Color("604a3e" if b.ash else "304a3e"))
@@ -935,6 +978,15 @@ func strategic(b):
   if a.busy:draw_arc(p,17,0,TAU,32,GOLD,2,true)
   var priority=b.priorities.get(a.p,1)
   if priority!=1:text(p+Vector2(0,-20),PRIORITY[priority],13,GOLD,true)
+ for mine in b.drones:
+  if mine.get("mine","")!="armed" or not b.drone_visible(mine,game.fog):continue
+  var marker=map_xy(mine.p)
+  if not MAP.has_point(marker):continue
+  draw_circle(marker,6,BG)
+  draw_circle(marker,5,TEAM[mine.side],false,2)
+  if game.mouse.distance_to(marker)<10:
+   map_ring(marker,b.MINE_RADIUS,TEAM[mine.side])
+   text(marker-Vector2(0,12),"Detected mine" if mine.side else "Cloaked mine",13,WHITE,true)
  for a in e.yards[0]+b.posts+b.hospitals:
   if not b.clinic_active(a) or a.side or not a.get("paid",true) or a.get("hp",1)<=0:continue
   var p=map_xy(a.p)
@@ -943,6 +995,7 @@ func strategic(b):
    var hover=game.mouse.distance_to(p)<16
    if hover and layer!=5 and b.REACH[a.i]>0:
     map_ring(p,b.REACH[a.i],GOLD)
+    if a.i==b.SENSOR_MAST:map_ring(p,b.DECLOAK_RADIUS,Color("cdaaff"))
     if b.MIN_REACH[a.i]:map_ring(p,b.MIN_REACH[a.i],TEAM[1])
    badge(p,a,hover,b)
    continue
@@ -951,7 +1004,7 @@ func strategic(b):
    var title=e.title(a) if a.has("index") else (b.WORKS[a.i] if a.has("i") else "Hospital")
    text(p-Vector2(0,14),title,14,WHITE,true)
  for a in b.army:
-  if a.side and game.fog and not a.seen:continue
+  if a.side and (a.get("cloaked",false) or (game.fog and not a.seen)):continue
   var p=map_xy(a.p)
   if b.ocean and not MAP.has_point(p):continue
   if game.mouse.distance_to(p)<5:text(p+Vector2(0,-13),a.k+" "+str(a.id),13,WHITE,true)
@@ -975,6 +1028,7 @@ func strategic(b):
   else:draw_circle(game.mouse,10,color,false,2,true)
   if game.placing==16:map_ring(map_xy(b.bases[0].p),50,GOLD)
   if game.placing==15:map_ring(game.mouse,b.Air.RANGE,Color(color,.65))
+  if game.placing==b.SENSOR_MAST:map_ring(game.mouse,b.DECLOAK_RADIUS,Color("cdaaff"))
   if game.placing<10 and b.REACH[game.placing]>0:map_ring(game.mouse,b.REACH[game.placing],Color(color,.65))
   if game.placing<10 and b.MIN_REACH[game.placing]:map_ring(game.mouse,b.MIN_REACH[game.placing],TEAM[1])
   if problem!="":text(game.mouse+Vector2(14,-10),problem,13,TEAM[1])
@@ -1073,6 +1127,7 @@ func badge(p,a,hover,b):
   if a.i==2:title="Sniper tower"
   if a.i==9 and a.cd>0:title+="  %.1fs"%a.cd
   if b.REACH[a.i]>0:title+="  /  "+(str(b.MIN_REACH[a.i])+"–" if b.MIN_REACH[a.i] else "")+str(b.REACH[a.i])
+  if a.i==b.SENSOR_MAST:title="Sensor mast • Mines %dm / Snipers %dm"%[b.REACH[a.i],b.DECLOAK_RADIUS]
  if a.has("invoice"):title="Planned" if not hover else "Awaiting "+b.supply.label(a.invoice)
  var w=ThemeDB.fallback_font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x+12
  var rect=Rect2(p-Vector2(w/2,10),Vector2(w,20))
@@ -1317,7 +1372,7 @@ func strike_effects(b):
    draw_circle(tip,4,BG)
    draw_circle(tip,2,GOLD)
 
-const BUILD_GROUPS=[[10,11,13,14,16],[7,5,2,6,8],[0,1,3,4,9,15]]
+const BUILD_GROUPS=[[10,11,13,14,16,17],[7,5,2,6,8],[0,1,3,4,9,15]]
 
 func build_panel(b):
  var group=game.build_group
@@ -1332,12 +1387,13 @@ func build_panel(b):
  for i in BUILD_GROUPS[group]:
   var kind=5 if i==16 else i-10
   var work=10 if i==15 else i
-  var title=e.POSTS[kind] if group==0 else b.WORKS[work]
+  var title="Radar" if i==17 else e.POSTS[kind] if group==0 else b.WORKS[work]
   var cost=e.price(kind) if group==0 else b.COST[work]
   var price=e.label(e.split(cost))
   if i in [10,14,16] and e.yards[0][kind].paid:
    price="Built" if e.yards[0][kind].progress>=1 else "Ordered"
-  var id=45 if i==16 else 35 if i==15 else i+70 if i<10 else i+30
+  if i==17 and e.radar[0]!=null and e.radar[0].paid:price="Built" if e.radar_tier(0) else "Ordered"
+  var id=-29 if i==17 else 45 if i==16 else 35 if i==15 else i+70 if i<10 else i+30
   var y=217+row*45
   var active=game.placing==i and game.strategy!=0
   button(id,997,y,334,"",active)
@@ -1412,7 +1468,7 @@ func stats_panel(b):
  for j in 3:
   var y=618+j*30
   text(Vector2(1000,y),["Manpower","Materiel","Energy"][j],15)
-  text(Vector2(1170,y),str(int(e.stock[0][j])),15,WHITE,true)
+  text(Vector2(1170,y),"∞" if e.infinite else str(int(e.stock[0][j])),15,WHITE,true)
   text(Vector2(1287,y),"+%.1f"%income[j],15,GOLD,true)
 
 func preview_pad(point,tint,strategic_view):
@@ -1552,6 +1608,7 @@ func draw_layer(b):
    if a.side or a.hp<=0 or a.progress<1 or a.has("invoice") or a.i not in [0,1,3,4,8,9,10]:continue
    var tint=TEAM[0] if a.i in [9,10] else Color("cdaaff") if a.i==8 else GOLD
    coverage(map_xy(a.p),b.REACH[a.i],tint)
+   if a.i==b.SENSOR_MAST:coverage(map_xy(a.p),b.DECLOAK_RADIUS,GOLD)
    if b.MIN_REACH[a.i]>0:coverage(map_xy(a.p),b.MIN_REACH[a.i],TEAM[1])
  elif layer==7:
   for i in rows.size()-1:

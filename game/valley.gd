@@ -467,7 +467,12 @@ func draw_round(start,finish,rotary,gun,a,b,source):
  if a.distance_to(b)>.01:n.look_at(finish)
  weapons.last_ray.beam=n
  beams.append([n,sim.clock+(1.0 if gun=="SNP" else .105),gun])
+var diagnostics
 func _ready():
+ if Pref.dev:
+  sim.supply.infinite=Pref.cheats[0]
+  sim.supply.instant_train=Pref.cheats[1]
+  sim.supply.instant_build=Pref.cheats[2]
  sim.command_fog=fog
  sim.cfg.population=cap
  sim.opening()
@@ -543,6 +548,14 @@ func _ready():
  cam.size=68
  aim()
  sync()
+ if Pref.dev:
+  diagnostics=preload("res://diagnostics.gd").new()
+  if diagnostics.begin(self):
+   sim.diagnostics=diagnostics
+   message("Dev mode   •   Logging active   •   F8 to mark")
+  else:
+   diagnostics=null
+   message("Dev mode   •   Cannot open diagnostic log")
 func reset_camera():
  stop_camera()
  focus=Vector3.ZERO
@@ -609,7 +622,7 @@ func sync_flags():
  var occupied={}
  for u in sim.army:
   if not indoors(u) and not sim.on_roof(u):continue
-  if fog and u.side and not u.seen:continue
+  if u.side and (u.get("cloaked",false) or (fog and not u.seen)):continue
   var w=sim.walls[u.wall]
   var key=Vector2i(u.wall,u.side)
   occupied[key]=true
@@ -652,14 +665,31 @@ func sync_drones():
    add_child(craft)
    drone_nodes.append(craft)
   var node=drone_nodes[i]
-  node.visible=not r.side or not fog or sim.visible_at(r.p)
+  node.visible=sim.drone_visible(r,fog)
   node.position=world(r.p,sim.drone_height(r))
   node.rotation.y=-r.bearing
-  node.rotation.z=0 if r.active else -.22
+  node.rotation.z=0 if r.active or r.get("mine","")=="armed" else -.22
   for blade in node.get_children():
    if blade is Node3D and blade.has_meta("rotor"):blade.rotation.y=sim.clock*97+i
 
+var radar_level=0
+var before_radar_fog=false
+func sync_radar():
+ var level=sim.supply.radar_tier(0)
+ if level==radar_level:return
+ if level>=2:
+  explored.fill(Color.TRANSPARENT)
+  shroud.update(explored)
+  explore=false
+ if level==3:
+  before_radar_fog=fog
+  fog=false
+ elif radar_level==3:fog=before_radar_fog
+ radar_level=level
+ last_spot=-1
+
 func sync():
+ sync_radar()
  sync_drones()
  motion.tick(self)
  sync_flags()
@@ -745,7 +775,7 @@ func sync():
    actors[u.id]=sim.ash.model(kit,u) if u.has("naval") else kit.unit(u)
    add_child(actors[u.id])
   var a=actors[u.id]
-  a.visible=(not fog or not u.side or u.seen) and not indoors(u)
+  a.visible=(not u.side or (not u.get("cloaked",false) and (not fog or u.seen))) and not indoors(u)
   if u.has("naval"):
    sim.ash.pose(a,u,sim.clock)
    continue
@@ -797,6 +827,7 @@ func sync():
    e[0].queue_free()
    beams.erase(e)
 func message(t):
+ if diagnostics:diagnostics.event(sim,"message",{"text":t})
  notice=t
  expiry=age+3
 func choose(i):
@@ -860,7 +891,7 @@ func command(i):
  if i>=10 and sim.victor>=0:return
  action=-1
  caster=null
- if i in [4,60,61,62,63,64,65,66,67,69] and not selected.is_empty() and selected.all(func(v):return v.forced_return):
+ if i in [4,60,61,62,63,64,65,66,67,69,166] and not selected.is_empty() and selected.all(func(v):return v.forced_return):
   message("Retreating to HQ")
   return
  if strategy==52 and i in [45,46,47]:
@@ -906,18 +937,28 @@ func command(i):
  if i==-24:
   message(econ.recruit(0,"DRN",lane,false,facility))
   return
- if not strategy and i in [162,163,164]:
+ if not strategy and i in [162,163,164,sim.MINE_ACTION]:
   if selected.size()!=1 or selected[0].k!="DRN":return
   var team=selected[0]
   if i==164:
    team.auto_drone=not team.auto_drone
    return
+  if i==sim.MINE_ACTION:
+   if econ.wait_for(3):
+    message("Mine drones unlock in %ds"%econ.wait_for(3))
+    return
+   if sim.mine_count(0)>=sim.MINE_LIMIT:
+    message("Mine drone limit reached")
+    return
   if team.drone_ready>sim.clock:
    message("Drone ready in %ds"%ceili(team.drone_ready-sim.clock))
    return
   caster=team
   action=i
   team.auto_drone=false
+  if i==sim.MINE_ACTION:
+   message("Mine • place within %d m • %d m trigger • no expiry"%[sim.MINE_RANGE,sim.MINE_RADIUS])
+   return
   message("Select infantry, ground vehicle or area" if i==162 else "Choose surveillance area • manual mode")
   return
  if i==53:
@@ -947,7 +988,7 @@ func command(i):
   strategy=0 if i==58 else i
   expiry=0
   return
- if i>=100 and (strategy or i not in [160,161]):
+ if i>=100 and (strategy or i not in [160,161,166]):
   for t in sim.teams:
    if t.side==0 and t.id==i-100:
     selected=t.members.duplicate()
@@ -957,8 +998,21 @@ func command(i):
  if i==36 and selected.size()==1:
   message(sim.Air.cargo_action(sim,selected[0]))
   return
- if not strategy and construction and (i in [40,41,42,43,44,45,35] or (i>=70 and i<80)):
-  placing=16 if i==45 else 15 if i==35 else i-30 if i<70 else i-70
+ if i==-30:
+  message(econ.upgrade_radar(0))
+  sync_radar()
+  sync()
+  return
+ if i==-29 and not construction:
+  if econ.radar[0]!=null and econ.radar[0].paid:
+   message("Radar already ordered")
+   return
+  if not strategy:strategy=10
+  placing=17
+  message("Place radar on the map")
+  return
+ if not strategy and construction and (i in [-29,40,41,42,43,44,45,35] or (i>=70 and i<80)):
+  placing=17 if i==-29 else 16 if i==45 else 15 if i==35 else i-30 if i<70 else i-70
   caster=selected[0]
   construction=false
   action=90
@@ -976,6 +1030,9 @@ func command(i):
  if i==68:
   sim.reserve_grenades=not sim.reserve_grenades
   message("All rifle platoons reserve grenades for you" if sim.reserve_grenades else "Automatic grenades restored")
+  return
+ if i==166 and selected.size()==1:
+  message(sim.toggle_cloak(selected[0]))
   return
  if i==67 and selected.size()==1:
   var u=selected[0]
@@ -1045,10 +1102,12 @@ func command(i):
   16:page=max(0,page-1)
   17:page+=1
   18:
+   if not Pref.dev or radar_level==3:return
    fog=not fog
    last_spot=-1
    sync()
   19:
+   if not Pref.dev or radar_level>=2:return
    explore=not explore
    last_spot=-1
    sync()
@@ -1359,15 +1418,25 @@ func pointer_kind():
  if hud.over_ui(mouse):return ""
  if action==90:return "move" if sim.site_error(ground(mouse),placing)=="" else "blocked"
  if action in [64,66]:return "aid"
+ if action==sim.MINE_ACTION and sim.mine_error(0,ground(mouse))!="":return "blocked"
  if action==60:return "attack"
  if action>=0:return "aim"
  var kind=order_at(mouse,Input.is_key_pressed(KEY_SHIFT))[0]
  return "unload" if kind=="drop" else "blocked" if kind in ["hover","occupied"] else kind
 
 func _exit_tree():
+ if diagnostics:
+  sim.diagnostics=null
+  diagnostics.close(self)
+  diagnostics=null
  pointers.show("")
 
 func _input(e):
+ if diagnostics and e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_F8:
+  diagnostics.event(sim,"marker",{"selected":selected.map(func(u):return u.id)})
+  message("Diagnostic marker saved")
+  diagnostics.sample(self)
+  return
  if menu_open:
   if e is InputEventMouse:mouse=e.position
   if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_ESCAPE:toggle_menu()
@@ -1581,6 +1650,7 @@ func _input(e):
 func axis(a,b):
  return float(camera_keys.has(a))-float(camera_keys.has(b))
 func _process(dt):
+ if diagnostics:diagnostics.frame(self)
  audio.update(self,dt)
  if menu_open:
   pointers.show("")
@@ -1602,9 +1672,14 @@ func _process(dt):
   accumulator+=min(dt,.18)*rate
   var advanced=accumulator>=.05
   while accumulator>=.05:
+   var t=Time.get_ticks_usec() if diagnostics else 0
    sim.step(.05)
+   if diagnostics:diagnostics.timing(t,false)
    accumulator-=.05
-  if advanced:sync()
+  if advanced:
+   var t=Time.get_ticks_usec() if diagnostics else 0
+   sync()
+   if diagnostics:diagnostics.timing(t,true)
   if strategy and sim.victor>=0:
    strategy=0
    placing=-1

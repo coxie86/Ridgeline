@@ -113,7 +113,7 @@ static func land(b,u):
    v.erase("aboard")
    v.p=p
    v.home=p
-   v.seen=b.visible_at(p,1-v.side)
+   v.seen=not v.get("cloaked",false) and b.visible_at(p,1-v.side)
    v.still=0
    v.moving=false
    v.goal=p

@@ -21,6 +21,7 @@ func casualty(p,side,angle,kind="",severe=false):
 
 
 var cfg=JSON.parse_string(FileAccess.get_file_as_string("res://balance.json"))
+var diagnostics
 var army=[]
 var points=[]
 var walls=[]
@@ -231,6 +232,7 @@ func spawn(s,i,k,slot):
  u.morale=u.max_morale
  u.pulse=false
  u.gauss=false
+ if k=="SNP":u.merge({"cloaked":false,"cloak_ready":0.0})
  if k=="DRN":u.merge({"drone_ready":0.0,"auto_drone":true,"scan_at":0.0})
  u.minigun=false
  u.air=k in ["AH","TH","JET"]
@@ -243,6 +245,7 @@ func spawn(s,i,k,slot):
  if k in Navy.TYPES:Navy.berth(self,u)
  for tech in supply.unlocked[s]:supply.apply_tech(u,tech)
  army.append(u)
+ if diagnostics:diagnostics.event(self,"spawn",{"side":s,"unit":k,"id":u.id})
  enlist(u)
  return u
 
@@ -285,7 +288,7 @@ func call_reserves(index,lane):
  if problem!="":return problem
  var package=RESERVES[index]
  if lane<0:lane=supply.lane_for(0,package.units[0])
- supply.stock[0]-=reserve_price(index).cost
+ supply.spend(0,reserve_price(index).cost)
  reserves_ready=clock+CALL_DELAY
  var arrivals=[]
  for i in package.units.size():
@@ -400,7 +403,37 @@ func tracks(u,delta,limit,dt):
  u.p=next
  u.still=0.0
 
+const CLOAK_DELAY=10.0
+const CLOAK_SPEED=.6
+
+const SENSOR_MAST=8
+const DECLOAK_RADIUS=55.0
+
+# Proximity sensing works through smoke and terrain without revealing other contacts.
+func sensor_covers(side,p,radius):
+ for mast in posts:
+  if mast.i!=SENSOR_MAST or mast.side!=side or mast.hp<=0 or mast.progress<1 or mast.has("invoice"):continue
+  if mast.p.distance_squared_to(p)<=radius*radius:return true
+ return false
+
+func toggle_cloak(u):
+ if u.k!="SNP" or u.hp<=0 or not army.has(u):return "Select a sniper squad"
+ if not supply.unlocked[u.side].has(supply.CLOAK):return "Research Sniper cloak at the armory"
+ if not u.cloaked and sensor_covers(1-u.side,u.p,DECLOAK_RADIUS):return "Enemy sensor blocks cloak"
+ if clock<u.cloak_ready:return "Cloak ready in %ds"%ceili(u.cloak_ready-clock)
+ u.cloaked=not u.cloaked
+ if u.cloaked:u.seen=false
+ visibility_due=0
+ return "Cloaked • 60% speed" if u.cloaked else "Cloak off"
+
+func reveal_sniper(u):
+ u.cloaked=false
+ u.cloak_ready=clock+CLOAK_DELAY
+ u.reveal=clock+2.6
+ visibility_due=0
+
 func move(u,g,dt):
+ if u.get("cloaked",false):dt*=CLOAK_SPEED
  # Resist brief reversals among routine AI destinations. Urgent actions
  # and direct orders bypass the commitment window.
  if u.target==null and not u.retreat and u.task in ["Advance","Flank raid","Hold"] and not u.hold:
@@ -497,7 +530,7 @@ func finish_drop(u):
  v.erase("aboard")
  v.p=walls[i].p
  v.lane=closest_lane(v.p.y)
- v.seen=visible_at(v.p,1-v.side)
+ v.seen=not v.get("cloaked",false) and visible_at(v.p,1-v.side)
  v.moving=false
  v.still=0.0
  v.deployed=false
@@ -550,11 +583,12 @@ func hit_unit(target,amount,source):
 func fight_inside(u):
  if not inside(u):return false
  for other in army:
-  if other.side==u.side or other.wall!=u.wall or not inside(other):continue
+  if other.get("cloaked",false) or other.side==u.side or other.wall!=u.wall or not inside(other):continue
   u.task="Dislodge"
   u.focus=other.id
   u.dir=Vector2(1-2*u.side,0)
-  if u.cd<=0:
+  if u.cd<=0 and not u.silent:
+   if u.k=="SNP":reveal_sniper(u)
    u.cd=.8
    var hit=4.0+min(6,ceili(u.hp*u.stats.troops/100))*.8
    hit_unit(other,hit*supply.damage_scale(other)*resistance(other,"RIF"),u.record)
@@ -693,7 +727,7 @@ func fire(u,t,secondary=false):
   return
  if gun=="SNP":
   events.SNP+=1
-  u.reveal=clock+2.6
+  reveal_sniper(u)
  if u.side==0 or u.seen or gun=="SNP":
   # Only pass the actor ID through the synchronous signal, never retain the target.
   if not u.tank and not t.get("tank",true) and not t.has("i"):u.volley_target=t.get("id",-1)
@@ -866,6 +900,8 @@ func think_unit(u,dt):
     p=obj
  var h=bases[1-s]
  if u.k=="MG" and u.mark!=null:u.dir=u.p.direction_to(u.mark)
+ if u.k=="SNP" and s==1 and not u.cloaked and not u.retreat and clock>=u.cloak_ready and supply.unlocked[s].has(supply.CLOAK):
+  toggle_cloak(u)
  if u.k=="SNP" and (u.hp<aid_limit(u) or u.seen) and u.task!="Refit":u.retreat=true
  if u.k=="SNP":
   u.sight=SIGHT.SNP
@@ -920,7 +956,7 @@ func think_unit(u,dt):
    move(u,goal.clamp(-extent,extent),dt)
    return
   u.erase("mission")
-  if job.action in [162,163]:u.target=u.p
+  if job.action in [162,163,MINE_ACTION]:u.target=u.p
   ability(u,job.action,job.p,job.get("drone_id",0))
   return
  if u.dig>=0 and u.sup<75:u.dig=min(4.0,u.dig+dt)
@@ -994,7 +1030,7 @@ func think_unit(u,dt):
   candidates=candidates+[designated]
  for v in candidates:
   if v.side==s or v.hp<=0 or (v.air and u.k!="AT"):continue
-  if not v.seen and v.id!=u.pursuit:continue
+  if not v.seen and (v.id!=u.pursuit or v.get("cloaked",false)):continue
   var r=u.p.distance_to(v.p)
   closest=min(closest,r)
   if r>u.stats.range:continue
@@ -1159,8 +1195,8 @@ func think_unit(u,dt):
      if u.p.distance_to(g)<1.4 and u.incoming<=0:
       u.work+=dt
       u.task="Hospital"
-      if u.work>=6:
-       supply.stock[s]-=supply.split(250)
+      if u.work>=6 or (s==0 and supply.instant_build):
+       supply.spend(s,supply.split(250))
        hospitals.append({"p":clinic,"side":s})
        hospital.emit(clinic)
        u.work=0
@@ -1431,6 +1467,7 @@ func clear_index():
 
 func step(dt):
  if victor>=0:return
+ var stamp=Time.get_ticks_usec() if diagnostics else 0
  clock+=dt
  update_drones(dt)
  trim_remains()
@@ -1441,6 +1478,9 @@ func step(dt):
    Navy.screen_convoys(self,side)
  if clock>=lines.next_check:lines.refresh(self)
  supply.update(self,dt)
+ if supply.instant_build:
+  for a in posts:
+   if a.side==0 and a.progress<1 and a.hp>0 and not a.has("invoice"):finish_post(a)
  if clock>=reorg:
   reorg=clock+2
   for side in 2:
@@ -1452,10 +1492,12 @@ func step(dt):
    if attached!=has_armour(a):
     disband(a)
     enlist(a)
+ if diagnostics:stamp=diagnostics.phase("economy_and_orders",stamp)
  strikes.update(self)
  if victor>=0:return
  resolve()
  if victor>=0:return
+ if diagnostics:stamp=diagnostics.phase("strikes_and_projectiles",stamp)
  index_army()
  if clock>=visibility_due:spot()
  intel.tick(self)
@@ -1463,7 +1505,9 @@ func step(dt):
  if indexed_count:
   for u in army:
    if u.seen:spotted[u.side].append(u)
+ if diagnostics:stamp=diagnostics.phase("visibility_and_intel",stamp)
  fixed_step(dt)
+ if diagnostics:stamp=diagnostics.phase("defences",stamp)
  # A transport may board a squad mid-tick. Keep the iteration order stable.
  for u in army.duplicate():
   if u.hp<=0 or u.has("aboard"):continue
@@ -1477,10 +1521,12 @@ func step(dt):
    clear_index()
    return
  clear_index()
+ if diagnostics:stamp=diagnostics.phase("unit_ai_and_motion",stamp)
  medical_step(dt)
  for u in army.duplicate():
   if u.hp>0:continue
   if u.tank and not u.has("naval"):casualty(u.p,u.side,u.dir.angle(),u.k)
+  if diagnostics:diagnostics.event(self,"loss",{"side":u.side,"unit":u.k,"id":u.id})
   army.erase(u)
   disband(u)
  for p in points+supply.depots:
@@ -1572,11 +1618,18 @@ func spot():
  targets_sites=posts.duplicate()
  for side in 2:
   for yard in supply.yards[side]:
-   if yard.paid and yard.progress<1:targets_sites.append(yard)
+   if yard.paid and (yard.progress<1 or yard.kind==supply.RADAR):targets_sites.append(yard)
  for a in targets_sites:
-  a.seen=not a.has("invoice") and a.hp>0 and a.i!=0 and (a.progress<1 or a.i in [1,2,3,4,10]) and visible_at(a.p,1-a.side)
+  a.seen=not a.has("invoice") and a.hp>0 and a.i!=0 and (a.progress<1 or a.i in [1,2,3,4,10] or a.get("kind",-1)==supply.RADAR) and visible_at(a.p,1-a.side)
  for u in army:
   var limit=700
+  if u.k=="SNP" and sensor_covers(1-u.side,u.p,DECLOAK_RADIUS):
+   u.cloaked=false
+   u.seen=true
+   continue
+  if u.get("cloaked",false):
+   u.seen=false
+   continue
   if u.k=="SNP":limit=85 if clock<u.reveal else 12
   u.seen=visible_at(u.p,1-u.side,limit) or (u.air and posts.any(func(a):return a.i==10 and a.hp>0 and a.progress>=1 and a.side!=u.side and a.p.distance_to(u.p)<=Air.RANGE))
 
@@ -1732,7 +1785,7 @@ func ground_impact(r):
   scars.append(r.p)
   if ash:ash.shelter[r.p.round()]=true
  for a in posts+supply.yards[0]+supply.yards[1]:
-  if a.has("index") and (not a.paid or a.progress>=1):continue
+  if a.has("index") and (not a.paid or (a.progress>=1 and a.kind!=supply.RADAR)):continue
   if (a.i!=6 or a.progress<1) and a.p.distance_to(r.p)<r.radius:damage_site(a,r.power)
  for w in walls:
   if w.p.distance_to(r.p)<r.radius:w.hp-=r.power*1.7
@@ -1936,7 +1989,7 @@ var posts=[]
 var targets_sites=[]
 
 func targetable(a):
- return a.hp>0 and a.seen and a.i!=0 and (a.progress<1 or a.i in [1,2,3,4,10])
+ return a.hp>0 and a.seen and a.i!=0 and (a.progress<1 or a.i in [1,2,3,4,10] or a.get("kind",-1)==supply.RADAR)
 
 func damage_site(a,amount):
  if a.has("invoice"):return
@@ -2025,19 +2078,23 @@ func work_post(u,dt):
   if u.p.distance_to(a.p)>1.6:move(u,a.p,dt)
   else:
    a.progress+=dt/6
-   if a.progress>=1 and a.i in [5,7]:
-    fort(a.p,u.side)
-    a.wall_index=walls.size()-1
-    if a.i==5:walls.back().bunker=true
-    if a.i==7:
-     walls.back().trench=true
-     walls.back().hp=175
-    walls.back().hp*=a.hp/135.0
-   if a.progress>=1 and a.i==6:
-    hospitals.append({"p":a.p,"side":a.side,"post":a})
-    hospital.emit(a.p)
+   if a.progress>=1:finish_post(a)
   return true
  return false
+
+func finish_post(a):
+ a.progress=1.0
+ if a.i in [5,7]:
+  fort(a.p,a.side)
+  a.wall_index=walls.size()-1
+  if a.i==5:walls.back().bunker=true
+  if a.i==7:
+   walls.back().trench=true
+   walls.back().hp=175
+  walls.back().hp*=a.hp/135.0
+ if a.i==6:
+  hospitals.append({"p":a.p,"side":a.side,"post":a})
+  hospital.emit(a.p)
 
 func fixed_step(dt):
  for a in posts:
@@ -2114,8 +2171,8 @@ func aid_limit(u):
 # must survive the next spotting tick without granting the CPU extra sight.
 var command_fog=true
 func selectable_enemy(v):
- if v==null or v.hp<=0 or v.side!=1 or (command_fog and not v.seen):return false
- if v.has("i"):return not v.has("invoice") and v.i!=0 and (v.progress<1 or v.i in [1,2,3,4,10])
+ if v==null or v.hp<=0 or v.side!=1 or v.get("cloaked",false) or (command_fog and not v.seen):return false
+ if v.has("i"):return not v.has("invoice") and v.i!=0 and (v.progress<1 or v.i in [1,2,3,4,10] or v.get("kind",-1)==supply.RADAR)
  return true
 
 func contact(u):
@@ -2178,16 +2235,23 @@ func ability(u,action,p,drone_id=0):
   return "Undeployed • automatic movement restored"
  if u.retreat or u.sup>=75:return "Unavailable while pinned or retreating"
  var dist=u.p.distance_to(p)
- if action in [162,163]:
+ if action in [162,163,MINE_ACTION]:
   if u.k!="DRN" or u.hp<=0 or not army.has(u) or not in_bounds(p):return "Invalid launch"
   if u.drone_ready>clock:return "Drone ready in %ds"%ceili(u.drone_ready-clock)
+  if action==MINE_ACTION:
+   var error=mine_error(u.side,p)
+   if error!="":return error
   u.auto_drone=false
-  if dist>DRONE_RANGE:
-   var result=approach(u,action,p,0,DRONE_RANGE)
+  var reach=MINE_RANGE if action==MINE_ACTION else DRONE_RANGE
+  if dist>reach:
+   var result=approach(u,action,p,0,reach)
    if drone_id:u.mission.drone_id=drone_id
-   u.target=p.move_toward(u.p,DRONE_RANGE-.8)
+   u.target=p.move_toward(u.p,reach-.8)
    return result
   u.erase("mission")
+  if action==MINE_ACTION:
+   deploy_mine(u,p)
+   return "Mine drone dispatched"
   launch_drone(u,p,action==163,drone_id)
   if drone_id:return "Anti-vehicle drone launched"
   return "Surveillance UAV launched" if action==163 else "Strike drone launched"
@@ -2282,10 +2346,13 @@ func site_error(p,code,side=0):
   if a.p.distance_to(p)<radius+(a.half_width if a.has("depot") else 4.2 if a.has("cap") or bases.has(a) else 1.5):return "Choose open ground"
  for s in 2:
   for yard in supply.yards[s]:
-   if building and s==side and yard.index==index and code not in [11,13]:continue
+   if building and code!=17 and s==side and yard.index==index and code not in [11,13]:continue
    if yard.paid and area.grow(supply.LANE if building else 1).intersects(supply.footprint(yard.p,yard.kind)):
     return "Leave a 6 m lane between buildings" if building else "Too close to another building"
  if building:
+  if code==17:
+   if supply.radar[side]!=null and supply.radar[side].paid:return "Radar already ordered"
+   return "" if supply.yards[side][0].paid else "Order Power plant first"
   var yard=supply.yards[side][index]
   if code not in [11,13] and yard.progress>0:return "Construction already started"
   if code in [11,13] and not passable(p+Vector2((1-2*side)*(11 if code==13 else 9),0)):return "Keep the deployment exit clear"
@@ -2294,6 +2361,7 @@ func site_error(p,code,side=0):
 func place(p,code):
  var error=site_error(p,code)
  if error!="":return error
+ if code==17:return supply.order_radar(0,p)
  if code==15:return construct(p,0,10)
  if code<10:return construct(p,0,code)
  var index=supply.AIRFIELD if code==16 else code-10
@@ -2311,6 +2379,82 @@ const UAV_RADIUS=65.0
 const STRIKE_RADIUS=5.0
 const DRONE_RELOAD=45.0
 var drones=[]
+const MINE_ACTION=165
+const MINE_LIMIT=3
+const MINE_RADIUS=18.0
+const MINE_RANGE=3.0
+const MINE_SPEED=64.0
+
+func mine_count(side):
+ var count=0
+ for r in drones:
+  if r.side==side and r.has("mine"):count+=1
+ return count
+
+func mine_error(side,p):
+ var wait=supply.wait_for(3)
+ if wait:return "Mine drones unlock in %ds"%wait
+ if mine_count(side)>=MINE_LIMIT:return "Mine drone limit reached"
+ if not passable(p) or (not ash and abs(p.x)<4.4 and abs(p.y-crossing(p.y))>2.4):
+  return "Choose open ground"
+ return ""
+
+func deploy_mine(u,p):
+ if u.p.distance_to(p)>MINE_RANGE:return
+ launch_drone(u,p,false)
+ var r=drones.back()
+ r.mine="deploying"
+ if diagnostics:diagnostics.event(self,"mine_launch",{"side":u.side,"x":p.x,"z":p.y})
+
+func drone_visible(r,fog,viewer=0):
+ if r.side==viewer:return true
+ if r.get("mine","")=="armed":return sensor_covers(viewer,r.p,REACH[SENSOR_MAST])
+ return not fog or visible_at(r.p,viewer)
+
+func mine_target(r,v):
+ return v.side!=r.side and v.hp>0 and drone_target(v) and not v.has("aboard")
+
+# Return true when the mine has expired, lost its lock or detonated.
+func update_mine(r,dt):
+ if r.mine=="deploying":
+  r.p=r.p.move_toward(r.goal,48*dt)
+  if r.p==r.goal:
+   r.mine="armed"
+  return false
+ if r.mine=="pursuit" and clock>=r.until:return true
+ if r.mine=="armed":
+  var nearest=MINE_RADIUS*MINE_RADIUS
+  var trigger=null
+  for v in army:
+   var distance=r.p.distance_squared_to(v.p)
+   if distance>nearest or not mine_target(r,v):continue
+   nearest=distance
+   trigger=v
+  if trigger!=null:
+   r.mine="pursuit"
+   r.drone_id=trigger.id
+   r.goal=trigger.p
+   r.bearing=r.p.direction_to(r.goal).angle()
+   r.until=clock+4
+   if diagnostics:diagnostics.event(self,"mine_trigger",{"side":r.side,"target":trigger.id})
+  return false
+ for v in army:
+  if v.id!=r.drone_id:continue
+  if not mine_target(r,v):return true
+  r.goal=v.p
+  r.bearing=r.p.direction_to(r.goal).angle()
+  r.p=r.p.move_toward(r.goal,MINE_SPEED*dt)
+  if r.p!=r.goal:return false
+  if v.tank:
+   var damage=absorb(v,85*resistance(v,"AT")*supply.damage_scale(v),r,"AT")
+   if damage>0:
+    hit_unit(v,damage,r.source)
+    v.incoming=2
+  drone_blast(r,100)
+  if diagnostics:diagnostics.event(self,"mine_hit",{"side":r.side,"target":v.id})
+  return true
+ return true
+
 
 func drone_target(v):
  return not v.has("i") and not v.has("naval") and not v.air
@@ -2335,7 +2479,7 @@ func auto_launch(u,objective):
   if v.side==u.side or v.hp<=0 or not drone_target(v) or not v.seen:continue
   var dist=u.p.distance_to(v.p)
   if dist>nearest:continue
-  if drones.any(func(r):return r.side==u.side and not r.scout and (r.drone_id==v.id if v.tank else not r.drone_id and r.goal.distance_to(v.p)<STRIKE_RADIUS)):continue
+  if drones.any(func(r):return r.side==u.side and not r.has("mine") and not r.scout and (r.drone_id==v.id if v.tank else not r.drone_id and r.goal.distance_to(v.p)<STRIKE_RADIUS)):continue
   nearest=dist
   target=v
  if target!=null:
@@ -2343,10 +2487,16 @@ func auto_launch(u,objective):
  elif u.p.distance_to(objective)<=DRONE_RANGE and not visible_at(objective,u.side):
   if not drones.any(func(r):return r.side==u.side and r.scout and r.goal.distance_to(objective)<UAV_RADIUS):
    launch_drone(u,objective,true)
+ elif u.side==1 and supply.stage()==3 and u.p.distance_to(objective)<=MINE_RANGE:
+  if mine_error(u.side,objective)=="" and not drones.any(func(r):return r.side==u.side and r.has("mine") and r.goal.distance_to(objective)<MINE_RADIUS):
+   deploy_mine(u,objective)
 
 func update_drones(dt):
  for i in range(drones.size()-1,-1,-1):
   var r=drones[i]
+  if r.has("mine"):
+   if update_mine(r,dt):drones.remove_at(i)
+   continue
   if r.active:
    if clock>=r.until:
     drones.remove_at(i)
@@ -2375,19 +2525,24 @@ func update_drones(dt):
     vehicle.incoming=2
    shot.emit(r.p,r.p,"wreck",r)
    continue
-  shot.emit(r.p,r.p,"wreck",r)
-  for v in army:
-   if v.tank or v.side==r.side or v.hp<=0:continue
-   var distance=v.p.distance_to(r.p)
-   if distance>STRIKE_RADIUS:continue
-   var power=85*(1-.7*distance/STRIKE_RADIUS)*supply.damage_scale(v)
-   power*=[1.0,.75,.52][position_bonus(v)]
-   if v.covered or entrenched(v):power*=.65
-   elif v.prone:power*=.85
-   if v.k=="HVI":power*=resistance(v,"FRAG")
-   hit_unit(v,power,r.source)
-   v.sup=minf(100,v.sup+30)
-   v.incoming=2
+  drone_blast(r,85)
+
+func drone_blast(r,power_base):
+ shot.emit(r.p,r.p,"wreck",r)
+ for v in army:
+  if v.tank or v.side==r.side or v.hp<=0:continue
+  var distance=v.p.distance_to(r.p)
+  if distance>STRIKE_RADIUS:continue
+  var power=power_base*(1-.7*distance/STRIKE_RADIUS)*supply.damage_scale(v)
+  power*=[1.0,.75,.52][position_bonus(v)]
+  if v.covered or entrenched(v):power*=.65
+  elif v.prone:power*=.85
+  if v.k=="HVI":power*=resistance(v,"FRAG")
+  hit_unit(v,power,r.source)
+  v.sup=minf(100,v.sup+30)
+  v.incoming=2
 
 func drone_height(r):
+ if r.get("mine","")=="armed":return .32
+ if r.get("mine","")=="pursuit":return 1.6
  return 12+.18*sin(clock*3) if r.scout else minf(7,r.p.distance_to(r.goal)*.6)

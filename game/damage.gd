@@ -50,7 +50,7 @@ func tick(g):
  hits=hits.filter(func(h):return now-h.time<.46)
  var health={}
  for u in b.army:
-  var visible=not g.fog or not u.side or u.seen
+  var visible=not u.side or (not u.get("cloaked",false) and (not g.fog or u.seen))
   if not visible:continue
   health[u.id]=u.hp
   if previous.get(u.id,u.hp)<=u.hp or hits.size()>=96:continue

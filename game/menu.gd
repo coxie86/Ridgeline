@@ -64,17 +64,35 @@ func button(id,x,y,w,msg,primary=false):
  draw_rect(rect,Color("ffdb98") if hover==id else GOLD if primary else Color("20373df5"))
  text_at(x+18,y+34,msg,18,INK if bright else WHITE)
 
+func switch_row(id,x,y,label,on):
+ buttons[id]=Rect2(x,y,320,46)
+ draw_rect(buttons[id],Color("395258") if hover==id else Color("20373df5"))
+ text_at(x+15,y+30,label,17)
+ text_at(x+212,y+29,"ON" if on else "OFF",14,GOLD if on else DIM)
+ var c=Vector2(x+267,y+23)
+ draw_line(c,c+Vector2(24,0),GOLD if on else DIM,22)
+ for dx in [0,24]:draw_circle(c+Vector2(dx,0),11,GOLD if on else DIM)
+ draw_circle(c+Vector2(24 if on else 0,0),8,INK)
+
 func _draw():
  buttons.clear()
  var k=Pref.values[3]*.01
  draw_set_transform(Vector2(100,400)*(1-k),0,Vector2.ONE*k)
  if not options:
-  text_at(100,181,"F I E L D    C O M M A N D      /      0.68.0",15,GOLD)
+  text_at(100,181,"F I E L D    C O M M A N D      /      0.68.1",15,GOLD)
   text_at(93,280,"RIDGELINE",84)
   draw_line(Vector2(100,311),Vector2(188,311),GOLD,4)
   button(10,100,378,320,"New match                         ›",true)
   button(11,100,444,320,"Options")
   button(12,100,510,320,"Quit")
+  switch_row(30,100,582,"Dev mode",Pref.dev)
+  if Pref.dev:
+   draw_rect(Rect2(463,358,368,300),Color("0e2028f5"))
+   text_at(487,395,"PLAYER ONLY   /   THIS SESSION",15,GOLD)
+   for i in 3:
+    switch_row(31+i,487,408+i*50,["Infinite resources","Instant recruitment","Instant construction"][i],Pref.cheats[i])
+   text_at(487,581,"Match logging on   •   F8 marks an event",15,DIM)
+   button(34,487,593,320,"Open diagnostics folder")
   text_at(100,686,"ENTER    New match          O    Options",15,DIM)
  else:
   draw_rect(Rect2(66,74,684,650),Color("0e2028f5"))
@@ -118,6 +136,14 @@ func choose(id):
   options=true
   error=false
  elif id==12:get_tree().quit()
+ elif id==30:
+  Pref.dev=not Pref.dev
+  if not Pref.dev:Pref.cheats.fill(false)
+ elif Pref.dev and id in [31,32,33]:Pref.cheats[id-31]=not Pref.cheats[id-31]
+ elif Pref.dev and id==34:
+  var folder=ProjectSettings.globalize_path("user://diagnostics")
+  DirAccess.make_dir_recursive_absolute(folder)
+  OS.shell_open(folder)
  hover=-1
  queue_redraw()
 

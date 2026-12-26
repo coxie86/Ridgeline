@@ -52,7 +52,7 @@ func request(b,i,p,axis=Vector2.RIGHT,fog=true):
    for j in 24:
     var pos=p+Vector2.from_angle(j*2.4)*sqrt(j/23.0)*19
     hits.append(impact(first+j*.47,pos,8,115,"ART"))
- b.supply.stock[0]-=spec.cost
+ b.supply.spend(0,spec.cost)
  ready[i]=b.clock+spec.cool
  shared_ready=b.clock+SHARED
  active={"kind":i,"p":p,"dir":dir,"first":first,"hits":hits,"until":hits.back().end+1.4}

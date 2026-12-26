@@ -11,6 +11,10 @@ func run():
  root.add_child(g)
  g.set_process(false)
  var b=g.sim
+ b.supply.yards[0][0].paid=true
+ b.supply.order_radar(0,Vector2(-95,30))
+ b.supply.radar[0].progress=1
+ g.sync()
  var hud=g.hud
  var shooter=b.spawn(0,1,"RIF",0)
  var enemy=b.spawn(1,1,"RIF",0)

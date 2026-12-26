@@ -1,4 +1,4 @@
-RIDGELINE 3D     /     0.68.0     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.68.1     /     ASHFALL CRATER
 
 Fronts and reserves
 
@@ -451,7 +451,7 @@ Under fire, suppressed rifles can screen themselves with smoke for seven
 seconds. Platoon cooldowns are 30 seconds for frags and 36 for smoke.
 
 BATTLEFIELD DISPLAY
-Click the bottom-right minimap to centre the camera without changing orders.
+After completing Radar, click the bottom-right minimap to centre the camera without changing orders.
 The white outline shows the current view. Rings mark objectives, filled
 squares mark resources and hollow squares mark headquarters. The minimap
 uses the same visibility rules as the battlefield. The construction and
@@ -565,6 +565,19 @@ Select a single eligible squad and zoom in for building markers. Hover to
 see durability. Right-click a building to enter. Rubble without a marker
 is scenery. Destroyed garrisons lose their protection until repaired.
 
+RADAR
+Order a power plant first. Choose Strategy > Base > Radar or select an
+engineer and choose Build > Base > Radar. Click open ground. One radar
+can be built at a time. Select the building or use the Base tab to upgrade.
+Costs below are manpower / materiel / energy.
+T1 (53 / 238 / 59) enables the clickable minimap when construction finishes.
+T2 (60 / 240 / 300) permanently charts terrain. Existing fog settings remain.
+T3 (120 / 480 / 600) removes fog while operational. Cloak rules still apply.
+Upgrades take effect immediately when paid. If destroyed, radar must be
+rebuilt from T1. The minimap closes and the previous fog setting returns.
+Strategy remains available throughout. Setup options still apply and the
+in-match visibility switches require Dev Mode.
+
 VISIBILITY AND TERRITORY
 Fog of war starts on and hides enemies outside friendly sight. Explored map
 starts off. Scout to reveal terrain permanently or switch Explored map on
@@ -663,3 +676,56 @@ reverse these effects. Damaged HQs and garrison buildings can also smoke
 and burn. Wrecks burn for eight seconds and smoke for 24 seconds.
 Some ammunition detonates after a short delay, especially on artillery and
 rocket trucks. Secondary explosions are visual and audible only.
+
+Dev mode (main menu)
+Turn it on before starting a match. Leave all three player shortcuts off
+to measure standard gameplay. Turning Dev mode off clears all shortcuts.
+Settings reset when the game closes. The opponent always uses normal rules.
+
+Infinite resources waives payment. Instant recruitment completes one funded
+unit per active queue per simulation step. Instant construction completes
+paid placements on the next step without waiting for an engineer. Normal
+placement rules, tech requirements and population limits still apply.
+
+Press F8 when a problem occurs. The marker includes selected unit IDs.
+From the main menu use Dev mode > Open diagnostics folder. Each match has
+a local match-*.jsonl file. Share it manually with a description of what
+happened. Delete old files here when no longer needed.
+
+Logs include wall and simulation time, messages, spawns, losses, sampled
+ownership changes and victory. Every two seconds stats include frame peaks,
+step and scene sync times, phase totals over the sample, population, queues,
+resources (underlying stocks), draw calls and Godot static memory where
+available. Team 0 is the player. Phase totals cover selected sections only.
+Markers and match exit also flush samples. Logging adds some overhead.
+
+Endgame • Mine drones
+At 6 minutes of match time, select one drone team, click Mine and click
+open ground. The team approaches within 3 m if needed. This switches the
+team to manual drone control. Use Auto to resume automatic launches.
+The mine flies out visibly and cloaks on arrival. The owner sees an
+18 m trigger ring. The first enemy ground squad or land vehicle
+entering the ring triggers a visible 64 m/s pursuit, even without a UAV.
+It follows that target only, for up to 4 seconds. If the target dies or
+boards a transport, the drone is lost. Ships and aircraft are ignored.
+Impact deals 85 base damage to a targeted vehicle and up to 100 damage to
+enemy infantry within 5 m, subject to defences and distance.
+Three per team including deployment and pursuit. Untriggered mines stay dormant
+indefinitely. The operator shares a 45-second cooldown with Strike and
+UAV. CPU drone teams may mine quiet objectives under the same limits.
+
+Late game • Sniper cloak
+Research Sniper cloak once in the Armory from 3:30 onward. Select an
+individual sniper squad and toggle Cloak beside Hold fire. Movement runs
+at 60% speed while cloaked. Use Hold fire to remain concealed. Every shot
+breaks cloak and restarts a 10-second cooldown. Choose Cloak again after
+the countdown. Enemy squads cannot directly target a cloaked sniper.
+Mines and area damage can still hit concealed squads.
+
+Sensor mast • Counter-cloak
+Completed, intact masts reveal armed enemy drone mines within 220 m.
+Detection works through smoke and terrain. Mines stay armed and disappear
+from enemy view when no operational mast covers them. Hover a strategic
+map marker to see the trigger ring. Enemy snipers within 55 m lose cloak
+and remain visible. They can cloak again outside coverage if their normal
+firing cooldown has finished. Both teams follow these rules.

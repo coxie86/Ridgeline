@@ -93,7 +93,7 @@ func prepare_feet(game):
  cells.clear()
  chassis.clear()
  for u in game.sim.army:
-  if u.air or u.hp<=0 or (game.fog and u.side and not u.seen):continue
+  if u.air or u.hp<=0 or (u.side and (u.get("cloaked",false) or (game.fog and not u.seen))):continue
   if u.tank:
    chassis.append([u.p,u.dir,2.05 if u.k=="HT" else 1.52])
    continue

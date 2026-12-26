@@ -666,7 +666,20 @@ func base_site(root,kind,side):
  var shell=Node3D.new()
  root.add_child(shell)
  var trim=TEAM[side]
- if kind==-1:
+ if kind==7:
+  box(0,.18,0,7.8,.36,7.8,"646c65")
+  box(0,1.65,0,6.6,2.7,5.8,"898e82")
+  box(0,2.5,0,6.7,.45,5.9,"233946")
+  box(0,3,0,7,.24,6.2,trim)
+  box(0,1.15,2.98,1.4,2,.2,INK)
+  shaft(Vector3(0,3,0),Vector3(0,5,0),.43,INK)
+  part(Vector3(0,5,0),Vector3(5,.65,5),"bfc8c2",3)
+  for i in 12:
+   var arm=Vector3(cos(i*PI/6),0,sin(i*PI/6))
+   shaft(Vector3(0,5,0),arm*2.7+Vector3.UP*5.95,.09,"dae1db")
+   if i%4==0:shaft(arm*2.7+Vector3.UP*5.95,Vector3.UP*7,.06,INK)
+  part(Vector3.UP*7,Vector3.ONE*.55,trim,3)
+ elif kind==-1:
   headquarters(shell,side)
   shell.scale=Vector3(1.64,1.66,1.33)
   # Roof command room with observation glazing and satellite terminal.
