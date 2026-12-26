@@ -1,4 +1,11 @@
-RIDGELINE 3D     /     0.68.4     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.68.5     /     ASHFALL CRATER
+
+* Shells and other impacts on open water throw up spray and expanding ripples. Small rounds and heavy impacts have distinct splash sounds.
+* Open water no longer accumulates blast scars, cover or burning napalm. Explosive damage still applies.
+* Gunboats, transports, destroyers and cruisers leave combat immediately on destruction. Their hulls list and partially submerge over 5.5 to 9 seconds.
+* Wrecks are scenery only. They disappear after five minutes or earlier when the shared limit of 160 remains is exceeded.
+
+Previous update (v0.68.4)
 
 * Select HQ to train engineers in a dedicated queue, even without a barracks.
 * Each completed power plant adds one energy per second before surplus conversion.

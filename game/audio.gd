@@ -3,7 +3,7 @@ extends Node
 # of the transient pool so sustained fire cannot steal rotor or engine voices.
 const MOTORS={"JET":"attack","LT":"track","HT":"heavy","IFV":"truck","ART":"diesel","RKT":"truck","AH":"attack","TH":"lift"}
 const REACH={"boots":34,"gear":34,"truck":72,"diesel":84,"track":96,"heavy":108,"lift":140,"attack":140}
-const BIG=["SNP","HT","LT","ART","wreck","impact","collapse","RAIL","RKT","SAM"]
+const BIG=["splash","SNP","HT","LT","ART","wreck","impact","collapse","RAIL","RKT","SAM"]
 var samples={}
 var pool=[]
 var motion={}
@@ -38,7 +38,34 @@ func _ready():
    player.stream=clip
    motion[key]=player
  samples["PULSE"]=pulse_burst()
+ samples["splash"]=water_sound(true)
+ samples["plip"]=water_sound(false)
  for i in 17:pool.append(voice())
+
+# A low impact, filtered spray and scattered rising bubble tones.
+func water_sound(heavy):
+ var rng=RandomNumberGenerator.new()
+ rng.seed=685
+ var frames=31200 if heavy else 8400
+ var pcm=PackedByteArray()
+ pcm.resize(frames*2)
+ var low=0.0
+ var mid=0.0
+ for i in frames:
+  var t=float(i)/frames
+  var noise=rng.randf_range(-1,1)
+  low+=.048*(noise-low)
+  mid+=.43*(noise-mid)
+  var wash=(low*3+.72*mid)*exp(-4*t)*(1-exp(-95*t))
+  var thump=sin(TAU*(16*t+2*(1-exp(-32*t))))*exp(-28*t)
+  var bubble=fmod(t,.053)
+  var drops=sin(TAU*bubble*(310+530*t+5500*bubble))*exp(-90*bubble)*.13*exp(-3*t)
+  pcm.encode_s16(2*i,int(29000*tanh(wash+thump*.73+drops)*(1-smoothstep(.8,1,t))))
+ var clip=AudioStreamWAV.new()
+ clip.mix_rate=24000
+ clip.format=AudioStreamWAV.FORMAT_16_BITS
+ clip.data=pcm
+ return clip
 
 # Three descending oscillator sweeps over a short mechanical crack and a
 # quieter delayed reflection. Synthesised once when the sound bank loads.

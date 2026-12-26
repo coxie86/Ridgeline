@@ -751,6 +751,9 @@ func fire(u,t,secondary=false):
  u[key]=u.get(key,0.0)+1.0-accuracy
  if u[key]>=1-.0000001:
   u[key]=maxf(0,u[key]-1)
+  if not t.get("air",false) and open_water(t.p):
+   var miss=t.p+u.p.direction_to(t.p).orthogonal()*(3.2 if t.has("naval") else .9)
+   if open_water(miss):shot.emit(miss,miss,"splash",{"side":u.side,"k":gun})
   return
  if t.has("i"):
   damage_site(t,power*(1.0 if u.tank else .55))
@@ -1538,7 +1541,7 @@ func step(dt):
  medical_step(dt)
  for u in army.duplicate():
   if u.hp>0:continue
-  if u.tank and not u.has("naval"):casualty(u.p,u.side,u.dir.angle(),u.k)
+  if u.tank or u.has("naval"):casualty(u.p,u.side,u.dir.angle(),u.k)
   if diagnostics:diagnostics.event(self,"loss",{"side":u.side,"unit":u.k,"id":u.id})
   army.erase(u)
   disband(u)
@@ -1791,10 +1794,16 @@ func resolve():
   ground_impact(r)
   if victor>=0:return
 
+func open_water(p):
+ if ocean:return ash.water(p)
+ if city:return ash.water.has(ash.cell(p))
+ return not ash and absf(p.x)<4.5 and absf(p.y-crossing(p.y))>2.5
+
 func ground_impact(r):
- if r.get("napalm",false):
+ var wet=open_water(r.p)
+ if not wet and r.get("napalm",false):
   fires.append({"side":r.side,"p":r.p,"next":clock+.5,"until":clock+8,"source":r.source})
- if r.k not in ["AT","IFV"] and not r.get("deck_shell",false):
+ if not wet and r.k not in ["AT","IFV"] and not r.get("deck_shell",false):
   scars.append(r.p)
   if ash:ash.shelter[r.p.round()]=true
  for a in posts+supply.yards[0]+supply.yards[1]:

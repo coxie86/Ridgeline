@@ -18,7 +18,14 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.68.4
+## Field guide for v0.68.5
+
+* Shells and other impacts on open water throw up spray and expanding ripples. Small rounds and heavy impacts have distinct splash sounds.
+* Open water no longer accumulates blast scars, cover or burning napalm. Explosive damage still applies.
+* Gunboats, transports, destroyers and cruisers leave combat immediately on destruction. Their hulls list and partially submerge over 5.5 to 9 seconds.
+* Wrecks are scenery only. They disappear after five minutes or earlier when the shared limit of 160 remains is exceeded.
+
+Previous update (v0.68.4)
 
 * Select HQ to train engineers in a dedicated queue, even without a barracks.
 * Each completed power plant adds one energy per second before surplus conversion.
@@ -29,7 +36,7 @@ Press **B** for the live strategy map and **P** for platoons. Right-click spotte
 
 Launcher 1.1 checks for this update on startup.
 
-[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.4/Ridgeline-3D-0.68.4-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.4/Ridgeline-3D-0.68.4-Linux.zip)
+[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.5/Ridgeline-3D-0.68.5-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.5/Ridgeline-3D-0.68.5-Linux.zip)
 
 ### v0.68.2
 

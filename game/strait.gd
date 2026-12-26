@@ -107,7 +107,7 @@ static func dock(root,k,side):
 const FADE=2.4
 const GUN_X=3.8
 const BARREL=2.55
-static func model(k,u):
+static func model(k,u,wreck=false):
  var n=Node3D.new()
  var length=20 if u.k=="CRS" else 15 if u.k=="DDG" else 12 if u.k=="GUN" else 11
  var paint=k.TEAM[u.side]
@@ -171,6 +171,10 @@ static func model(k,u):
   k.box(2,2,0,4,1.4,2.7,"656949")
   k.box(2,2.72,0,3.7,.12,.5,paint)
   k.flush(deck)
+ if wreck:
+  if u.k=="LST":n.get_node("Cargo").visible=false
+  if u.k=="GUN":n.get_node("DeckGun").position=Vector3(GUN_X,1.9,0)
+  return n
  var wake=MeshInstance3D.new()
  wake.name="Wake"
  wake.mesh=ImmediateMesh.new()

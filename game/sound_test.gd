@@ -10,7 +10,7 @@ func run():
  AudioServer.set_bus_mute(0,false)
  g.paused=false
  var a=g.audio
- assert(a.samples.size()==30 and a.motion.size()==8)
+ assert(a.samples.size()==32 and a.motion.size()==8)
  var b=g.sim
  for k in b.supply.TYPES:
   var u=b.spawn(0,1,k,0)

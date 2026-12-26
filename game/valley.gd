@@ -233,6 +233,28 @@ var prototypes={}
 var undiscovered=[]
 var record_count=0
 var visible_remains=[]
+var sprays=[]
+
+func splash(p,size):
+ if sprays.size()>=48:sprays.pop_front()
+ sprays.append({"p":p,"time":sim.clock,"size":size})
+ audio.at(self,"splash" if size>=1 else "plip",p)
+
+# A wreck has no unit reference, steering, gun updates or collision.
+const SINK_SECONDS={"CRS":9.0,"DDG":7.5,"GUN":5.5,"LST":6.0}
+func settle_ship(node,event):
+ var age=sim.clock-event.time
+ if age>=9 and age<sim.REMAINS_AGE-6 and node.has_meta("settled"):return
+ var duration=SINK_SECONDS[event.kind]
+ if age>=9:node.set_meta("settled",true)
+ var t=clampf(age/duration,0,1)
+ var roll=1 if event.serial%2 else -1
+ var tilt=smoothstep(0,.8,t)
+ var depth=smoothstep(.08,1,t)
+ var retire=smoothstep(sim.REMAINS_AGE-6,sim.REMAINS_AGE,age)
+ node.rotation=Vector3(roll*(.64*tilt+.09*sin(t*TAU*2)*(1-t)),-event.angle,-.32*tilt+.17*depth)
+ node.position.y=-2.35*depth-10*retire
+
 func ground_level(p):
  if sim.ash:return sim.ash.height(p)
  if abs(p.y-sim.crossing(p.y))<2.5:return .28 if abs(p.x)<5 else .11
@@ -253,6 +275,9 @@ func details():
    node.queue_free()
  for i in range(visible_remains.size()-1,-1,-1):
   var node=visible_remains[i]
+  if node.has_meta("ship"):
+   settle_ship(node,sim.remains[node.get_meta("serial")-cleaned])
+   continue
   if not node.has_meta("blast_time"):continue
   var age=sim.clock-node.get_meta("blast_time")
   if age<10:continue
@@ -264,6 +289,7 @@ func details():
  if not sim.remains.is_empty() and sim.clock-sim.remains.front().time>sim.REMAINS_AGE-6:
   for node in visible_remains:
    var event=sim.remains[node.get_meta("serial")-cleaned]
+   if node.has_meta("ship"):continue
    var left=sim.REMAINS_AGE-(sim.clock-event.time)
    if left<6:node.position.y=node.get_meta("surface")-smoothstep(0,6,6-left)*(3.5 if event.kind!="" else .65)
  record_count=maxi(record_count,cleaned)
@@ -271,6 +297,11 @@ func details():
   var event=sim.remains[record_count-sim.retired]
   record_count+=1
   undiscovered.append(event)
+  if event.kind in sim.Navy.TYPES:
+   if blast_visible(event.p,event):
+    audio.at(self,"wreck",event.p)
+    splash(event.p,1.8)
+   continue
   damage.record(self,event)
   if event.kind!="" and blast_visible(event.p,event):
    effects.append([event.p,sim.clock])
@@ -279,6 +310,16 @@ func details():
  for event in undiscovered.duplicate():
   if fog and event.side and not sim.visible_at(event.p):continue
   undiscovered.erase(event)
+  if event.kind in sim.Navy.TYPES:
+   var hull=sim.ash.model(kit,{"k":event.kind,"side":event.side},true)
+   add_child(hull)
+   hull.position=world(event.p)
+   hull.set_meta("ship",true)
+   hull.set_meta("serial",event.serial)
+   hull.set_meta("prototype","ship")
+   settle_ship(hull,event)
+   visible_remains.append(hull)
+   continue
   var severe=event.get("severe",false)
   if severe and sim.clock-event.time>=14:continue
   var key=event.kind if event.kind!="" else str(event.side)
@@ -397,9 +438,16 @@ func delayed_fire():
   draw_round(start,end,false,f.gun,u.p,f.target,u)
 
 func trace(a,b,gun,source=null):
+ if gun=="splash":
+  if blast_visible(a,source):splash(a,1.05 if source.k in ["HT","LT","RAIL","IFV"] else .36)
+  return
  if gun=="wreck":
   if not blast_visible(a,source):return
   var aerial=source!=null and source.get("aerial",false)
+  if not aerial and sim.open_water(a):
+   var radius=source.get("radius",3.0) if source!=null else 3.0
+   splash(a,clampf(radius*.31,1.0,2.5))
+   return
   var height=source.impact.y-sim.surface(a) if aerial else 0.0
   effects.append([a,sim.clock,source!=null and source.get("k","")=="ART",aerial,height])
   var kind=source.get("k","") if source!=null else ""
@@ -765,6 +813,7 @@ func sync():
     if w.hp<=0 and not item[3].visible and (not fog or sim.visible_at(w.p)):audio.at(self,"collapse",w.p)
     item[3].visible=w.hp<=0
    item[0].visible=sim.walls[i].hp>0 and (not fog or item[2]<=0 or sim.visible_at(item[1]))
+ while not sprays.is_empty() and sim.clock-sprays.front().time>2.2:sprays.pop_front()
  effects=effects.filter(func(e):return sim.clock-e[1]<(5.0 if e.size()>2 and e[2] else 2.6))
  sync_yards()
  for pair in buildings:
