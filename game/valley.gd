@@ -39,6 +39,7 @@ var strategy=0
 var strike_choice=-1
 var strike_origin=null
 var strike_jet=null
+var cpu_strike_jet=null
 var production_tab=0
 var facility=-1
 var queue_page=0
@@ -751,23 +752,27 @@ func sync_radar():
  radar_level=level
  last_spot=-1
 
+func sync_strike_jet(ops,actor):
+ var mission=ops.active
+ if mission==null or mission.kind!=ops.AIR:
+  if actor!=null:actor.queue_free()
+  return null
+ if actor==null:
+  actor=kit.strike_aircraft()
+  add_child(actor)
+ var p=ops.jet_position(mission,sim.clock)
+ actor.position=Vector3(p.x,mission.height,p.y)
+ actor.rotation.y=-mission.dir.angle()
+ return actor
+
 func sync():
  sync_radar()
  sync_drones()
  motion.tick(self)
  sync_flags()
  delayed_fire()
- var mission=sim.strikes.active
- if mission!=null and mission.kind==sim.strikes.AIR:
-  if strike_jet==null:
-   strike_jet=kit.strike_aircraft()
-   add_child(strike_jet)
-  var p=sim.strikes.jet_position(mission,sim.clock)
-  strike_jet.position=world(p,10)
-  strike_jet.rotation.y=-mission.dir.angle()
- elif strike_jet!=null:
-  strike_jet.queue_free()
-  strike_jet=null
+ strike_jet=sync_strike_jet(sim.strikes,strike_jet)
+ cpu_strike_jet=sync_strike_jet(sim.cpu_strikes,cpu_strike_jet)
  details()
  damage.tick(self)
  for i in clinics.size():

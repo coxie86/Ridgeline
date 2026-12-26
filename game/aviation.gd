@@ -21,9 +21,6 @@ static func fly_jet(b,u,dt):
    u.low_fuel=true
    u.retreat=true
    u.erase("payload")
-  var cruise=JET_HEIGHT
-  if b.city:cruise=maxf(cruise,b.ash.skyline.get(Vector2i((u.p/24).round()),0)+12)
-  u.altitude=move_toward(u.altitude,cruise,dt*20)
  if u.retreat:
   runway(b,u,dt)
   if u.low_fuel and u.service_at<0:u.task="Low fuel • "+u.task
@@ -173,7 +170,9 @@ static func service(b,u,dt):
  travel(b,u,field.p,dt,Vector2(1-2*u.side,0))
  if u.altitude>LANDED:
   u.task="Landing"
+  if u.lift_time>=1:u.pad_entry=u.altitude
   lift(u,0.0,dt)
+  u.altitude=lerpf(LANDED,u.get("pad_entry",HEIGHT),smoothstep(0,1,u.lift_time))
   return
  u.task="Repair and reload"
  u.hp=minf(100,u.hp+dt*10)
@@ -365,7 +364,39 @@ static func jet(b,u,dt):
  u.moving=true
  if u.bombs<=0 or u.missiles<=0:u.retreat=true
 
+# Guidance uses world elevation. Keep altitude above the local ground for
+# aiming, hit detection, aircraft selection and the existing landing routines.
+static func cruise_height(b,p,jet):
+ if jet:return 76.0 if b.city else JET_HEIGHT
+ if not b.city:return 17.0 if b.ash and not b.ocean else HEIGHT
+ var y=HEIGHT
+ # A continuous approach slope avoids jumps at skyline grid boundaries.
+ for tower in b.ash.TOWERS:
+  var gap=maxf(0,p.distance_to(Vector2(tower[0],tower[1]))-32)
+  y=maxf(y,tower[2]+8-gap*.26)
+ return y
+
 static func update(b,u,dt):
+ var previous=b.surface(u.p)+u.altitude
+ var dropping=u.has("drop") and u.target!=null and u.p.distance_to(u.target)<.2 and not u.moving
+ var taking_off=u.departing
+ advance(b,u,dt)
+ var jet=u.k=="JET"
+ # Runway and pad animations own vertical motion until lift-off.
+ if dropping or taking_off or (u.service_at>=0 and (jet or u.lift_time<1)):return
+ var ground=b.surface(u.p)
+ var target=cruise_height(b,u.p,jet)
+ # Sample ahead so ridges prompt a climb while craters never pull us down.
+ if not jet and b.ash and not b.ocean:
+  for i in 5:
+   var p=u.p+u.velocity*(i*.55)
+   var floor_y=b.surface(p)+7
+   if b.city:floor_y=maxf(floor_y,b.ash.skyline.get(Vector2i((p/24).round()),0))
+   target=maxf(target,floor_y)
+ var rate=12.0 if jet or target>previous else 4.0
+ u.altitude=maxf(4.0,move_toward(previous,target,rate*dt)-ground)
+
+static func advance(b,u,dt):
  u.cd-=dt
  u.mg-=dt
  u.moving=false
@@ -374,9 +405,6 @@ static func update(b,u,dt):
  if u.k=="JET":
   fly_jet(b,u,dt)
   return
- if b.city and u.service_at<0 and not (u.has("drop") and u.p.distance_to(u.target)<.2):
-  var cruise=maxf(HEIGHT,b.ash.skyline.get(Vector2i((u.p/24).round()),0))
-  u.altitude=move_toward(u.altitude,cruise,dt*17)
  if u.retreat:
   u.erase("drop")
   if u.k=="TH":

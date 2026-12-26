@@ -82,4 +82,21 @@ func run():
  assert(b.scars.size()==55 and ops.active==null)
  assert(e.stock[0]==funds-ops.SPECS[0].cost-ops.SPECS[1].cost-ops.SPECS[2].cost)
  print("PASS staggered barrage and cooldowns")
+ b.clock=300
+ e.stock[1]=funds
+ assert(ops.request(b,1,center,Vector2.RIGHT,false)=="")
+ assert(b.cpu_strikes.request(b,1,center+Vector2(20,0),Vector2.LEFT,false)=="")
+ g.sync()
+ assert(g.strike_jet!=null and g.cpu_strike_jet!=null and g.strike_jet!=g.cpu_strike_jet)
+ for mode in [0,52]:
+  g.strategy=mode
+  g.hud.queue_redraw()
+  await process_frame
+  await process_frame
+ b.clock+=10
+ ops.update(b)
+ b.cpu_strikes.update(b)
+ g.sync()
+ assert(g.strike_jet==null and g.cpu_strike_jet==null)
+ print("PASS simultaneous aircraft runs, strategic and tactical warnings, cleanup")
  quit()

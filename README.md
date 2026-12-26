@@ -18,7 +18,12 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.68.7
+## Field guide for v0.68.8
+
+* Helicopters and jets maintain a steady cruise elevation across depressions. Helicopters look ahead for ridges and buildings. Aircraft still descend for landing, resupply and rooftop insertions.
+* The CPU can call artillery barrages, bombing runs and orbital lasers against visible groups. Red countdowns on the battlefield and strategy map warn of incoming enemy strikes.
+* The CPU can call reinforcements for threatened positions, including anti-armour teams, rifle platoons, field support and heavy armour. It protects the resources committed to current production orders.
+* Each side pays for its own support and has separate cooldowns. The same tier requirements, population and unit limits apply to both teams.
 
 Movement speeds in metres per second on unobstructed terrain
 
@@ -55,7 +60,7 @@ Previous update (v0.68.4)
 
 Launcher 1.1 checks for this update on startup.
 
-[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.7/Ridgeline-3D-0.68.7-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.7/Ridgeline-3D-0.68.7-Linux.zip)
+[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.8/Ridgeline-3D-0.68.8-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.8/Ridgeline-3D-0.68.8-Linux.zip)
 
 ### v0.68.2
 

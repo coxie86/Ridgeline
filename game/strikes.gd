@@ -13,22 +13,26 @@ const SPECS=[
 var ready=[0.0,0.0,0.0]
 var shared_ready=0.0
 var active=null
+var team=0
+
+func _init(side=0):
+ team=side
 
 func wait_time(b,i):
  return maxi(0,ceili(maxf(shared_ready,ready[i])-b.clock))
 
 func problem(b,i,p=null,fog=true):
- if b.victor>=0 or b.bases[0].hp<=0:return "Match ended"
+ if b.victor>=0 or b.bases[team].hp<=0:return "Match ended"
  if i<0 or i>=SPECS.size():return "Choose a strike"
  var delay=wait_time(b,i)
  if delay:return "Ready in %ds"%delay
- var shortage=b.supply.shortage(0,SPECS[i].cost)
+ var shortage=b.supply.shortage(team,SPECS[i].cost)
  if shortage!="":return shortage
  var tier=[3,2,1][i]
  if b.supply.wait_for(tier):return b.supply.STAGES[tier]+" %ds"%b.supply.wait_for(tier)
  if p!=null:
   if not p.is_finite() or not b.in_bounds(p):return "Outside battlefield"
-  if fog and not b.visible_at(p):return "Need sight of the target"
+  if fog and not b.visible_at(p,team):return "Need sight of the target"
  return ""
 
 func request(b,i,p,axis=Vector2.RIGHT,fog=true):
@@ -52,14 +56,20 @@ func request(b,i,p,axis=Vector2.RIGHT,fog=true):
    for j in 24:
     var pos=p+Vector2.from_angle(j*2.4)*sqrt(j/23.0)*19
     hits.append(impact(first+j*.47,pos,8,115,"ART"))
- b.supply.spend(0,spec.cost)
+ b.supply.spend(team,spec.cost)
  ready[i]=b.clock+spec.cool
  shared_ready=b.clock+SHARED
- active={"kind":i,"p":p,"dir":dir,"first":first,"hits":hits,"until":hits.back().end+1.4}
+ var elevation=10.0
+ if i==AIR:
+  for j in range(-140,101,8):
+   var q=p+dir*j
+   elevation=maxf(elevation,b.surface(q)+10)
+   if b.city:elevation=maxf(elevation,b.ash.skyline.get(Vector2i((q/24).round()),0))
+ active={"height":elevation,"kind":i,"p":p,"dir":dir,"first":first,"hits":hits,"until":hits.back().end+1.4}
  return ""
 
 func impact(time,p,radius,power,weapon):
- return {"end":time,"p":p,"radius":radius,"power":power,"k":weapon,"side":0,"done":false}
+ return {"end":time,"p":p,"radius":radius,"power":power,"k":weapon,"side":team,"done":false}
 
 func jet_position(m,now):
  return m.p+m.dir*((now-m.first)*30-REACH+6)

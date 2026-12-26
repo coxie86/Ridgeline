@@ -1,4 +1,9 @@
-RIDGELINE 3D     /     0.68.7     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.68.8     /     ASHFALL CRATER
+
+* Helicopters and jets maintain a steady cruise elevation across depressions. Helicopters look ahead for ridges and buildings. Aircraft still descend for landing, resupply and rooftop insertions.
+* The CPU can call artillery barrages, bombing runs and orbital lasers against visible groups. Red countdowns on the battlefield and strategy map warn of incoming enemy strikes.
+* The CPU can call reinforcements for threatened positions, including anti-armour teams, rifle platoons, field support and heavy armour. It protects the resources committed to current production orders.
+* Each side pays for its own support and has separate cooldowns. The same tier requirements, population and unit limits apply to both teams.
 
 Movement speeds in metres per second on unobstructed terrain
 

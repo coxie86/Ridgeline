@@ -173,3 +173,80 @@ func record_training(b,s):
  q.response_task=requests[s]
  next_train[s]=b.clock+25
  note(b,s,"train","Training %s • %s"%[q.k,q.response_task.reason])
+
+# CPU support uses the same purchases as the player. Keep enough supplies
+# for the current production queues and reassess only every six seconds.
+var next_support=45.0
+func support(b):
+ if not enabled[1] or b.victor>=0 or b.clock<next_support:return
+ next_support=b.clock+6
+ var reserve=Vector3(40,45,25)
+ for q in b.supply.queues[1]:reserve+=q.cost-q.spent
+ var task=requests[1]
+ if b.clock>=b.cpu_reserves_ready and not b.intel.views[1].is_empty():
+  if task.is_empty():
+   var sites=b.points+b.supply.depots+b.bases
+   var priority=0.0
+   for i in sites.size():
+    var site=sites[i]
+    if site.get("owner",site.get("side",-1))!=1 and not site.get("busy",false):continue
+    var row=b.intel.views[1][i]
+    if row.seen==0 or row.opposition<=row.balance*.85:continue
+    var score=row.opposition-row.balance*.85+(100 if site.has("side") else 0)
+    if score>priority:
+     priority=score
+     task={"index":i,"k":need(row),"p":site.p,"reason":"pressure"}
+  if not task.is_empty() and (not b.ocean or task.p.x*b.bases[1].p.x>0):
+   var choice={"AT":2,"MED":3,"MTR":0,"MG":0}.get(task.k,1)
+   if choice==0 and b.supply.wait_for(3):choice=1
+   if b.reserve_error(choice,1)=="" and b.supply.afford(1,b.reserve_price(choice,1).cost+reserve):
+    var group=b.call_reserves(choice,b.closest_lane(task.p.y),1)
+    if group is Array:
+     for u in group:
+      if u.k in MOBILE:assign(b,u,task)
+     if b.diagnostics:b.diagnostics.event(b,"cpu_reserves",{"package":choice,"site":task.index})
+ var ops=b.cpu_strikes
+ if b.clock<ops.shared_ready or b.supply.wait_for(1):return
+ # Bucket fresh contacts once. Never use hidden positions or old sightings
+ # for targeting. Reject a footprint that would hit our own ground troops.
+ var groups={}
+ var friendly=[]
+ for u in b.army+b.posts:
+  if u.hp<=0 or u.get("air",false) or u.has("invoice"):continue
+  if u.side==1:
+   friendly.append(u.p)
+   continue
+  if not u.seen or u.get("cloaked",false) or u.has("i") and u.i not in [1,3,4,10]:continue
+  var cell=Vector2i((u.p/28).round())
+  if not groups.has(cell):groups[cell]=[]
+  groups[cell].append(u)
+ var best=0
+ var plan=null
+ for group in groups.values():
+  if group.size()<2:continue
+  var centre=Vector2.ZERO
+  var hard=0
+  for u in group:
+   centre+=u.p
+   if u.tank or u.has("i") or u.k in ["MTR","MG"]:hard+=1
+  var score=group.size()+hard
+  if score<3 or score<=best:continue
+  centre/=group.size()
+  var axis=Vector2.LEFT
+  var spread=0.0
+  for u in group:
+   if centre.distance_to(u.p)>spread:
+    spread=centre.distance_to(u.p)
+    axis=centre.direction_to(u.p)
+  var choices=[ops.AIR,ops.BARRAGE]
+  if spread<9 and hard:choices.push_front(ops.LASER)
+  if spread>9 and group.size()>=4:choices.reverse()
+  for i in choices:
+   if not b.supply.afford(1,ops.SPECS[i].cost+reserve) or ops.problem(b,i,centre)!="":continue
+   var radius=[10,37,27][i]
+   if friendly.any(func(p):return p.distance_to(centre)<radius):continue
+   plan={"kind":i,"p":centre,"dir":axis}
+   best=score
+   break
+ if plan!=null and ops.request(b,plan.kind,plan.p,plan.dir)=="":
+  if b.diagnostics:b.diagnostics.event(b,"cpu_strike",{"kind":plan.kind,"x":plan.p.x,"z":plan.p.y})

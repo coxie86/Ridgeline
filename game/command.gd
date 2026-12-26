@@ -1350,11 +1350,13 @@ func strike_outline(ops,i,p,axis,tint):
 
 func strike_map(b):
  var ops=b.strikes
- var m=ops.active
- if m!=null:
-  strike_outline(ops,m.kind,m.p,m.dir,GOLD)
+ for support in [ops,b.cpu_strikes]:
+  var m=support.active
+  if m==null:continue
+  var colour=TEAM[1] if support.team else GOLD
+  strike_outline(ops,m.kind,m.p,m.dir,colour)
   var left=m.first-b.clock
-  text(map_xy(m.p)+Vector2(0,-22),ops.SPECS[m.kind].title+("  %.1fs"%left if left>0 else "  •  Active"),14,GOLD,true)
+  text(map_xy(m.p)+Vector2(0,-22),("Enemy " if support.team else "")+ops.SPECS[m.kind].title+("  %.1fs"%left if left>0 else "  •  Active"),14,colour,true)
   if m.kind==ops.AIR:draw_circle(map_xy(ops.jet_position(m,b.clock)),4,WHITE)
  if game.strategy!=52 or game.strike_choice<0 or not MAP.has_point(game.mouse):return
  var cursor=map_point(game.mouse)
@@ -1367,15 +1369,22 @@ func strike_map(b):
  text(Vector2(clampf(game.mouse.x,138,820),game.mouse.y-23),hint,14,tint,true)
 
 func strike_effects(b):
- var ops=b.strikes
+ for ops in [b.strikes,b.cpu_strikes]:draw_strike(b,ops)
+
+func draw_strike(b,ops):
  var m=ops.active
  if m==null:return
  var now=b.clock
  var elapsed=now-m.first
  var center=game.screen(m.p,.1)
  if elapsed<0:
-  ring(m.p,ops.SPECS[m.kind].radius,GOLD)
-  text(center+Vector2(0,-28),ops.SPECS[m.kind].title+"   %.1fs"%(-elapsed),15,GOLD,true)
+  var tint=TEAM[1] if ops.team else GOLD
+  ring(m.p,ops.SPECS[m.kind].radius,tint)
+  if m.kind==ops.AIR:
+   for sign_y in [-1,1]:
+    var mid=m.p+m.dir.orthogonal()*sign_y*11
+    draw_line(game.screen(mid-m.dir*ops.REACH),game.screen(mid+m.dir*ops.REACH),tint,2)
+  text(center+Vector2(0,-28),("Enemy " if ops.team else "")+ops.SPECS[m.kind].title+"   %.1fs"%(-elapsed),15,tint,true)
  if m.kind==ops.LASER:
   var top=game.screen(m.p,1800)
   var strength=clampf(1.0-maxf(0,elapsed-4)/1.1,0,1)
@@ -1401,10 +1410,11 @@ func strike_effects(b):
    draw_line(tip,end.lerp(start,t+.15),Color(1,.81,.53,.75),2,true)
    draw_circle(tip,3,GOLD)
   elif hit.k=="IFV":
-   if remaining<.1:draw_line(game.screen(ops.jet_position(m,now),10),end,Color("ffdc83"),2,true)
+   if remaining<.1:draw_line(game.screen(ops.jet_position(m,now),m.height-b.surface(ops.jet_position(m,now))),end,Color("ffdc83"),2,true)
   elif remaining<.6:
    var t=remaining/.6
-   var tip=game.screen(hit.p-m.dir*remaining*30,10*(2*t-t*t))
+   var q=hit.p-m.dir*remaining*30
+   var tip=game.screen(q,lerpf(b.surface(hit.p),m.height,2*t-t*t)-b.surface(q))
    draw_circle(tip,4,BG)
    draw_circle(tip,2,GOLD)
 

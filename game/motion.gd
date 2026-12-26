@@ -180,7 +180,7 @@ func pose(game,u,a):
  a.set_meta("posed",true)
  a.position=Vector3(u.p.x,game.ground_level(u.p),u.p.y)
  if u.air:
-  a.position.y+=u.altitude+(.12*sin(game.sim.clock*3+u.id) if u.altitude==game.sim.Air.HEIGHT else 0.0)
+  a.position.y=game.sim.surface(u.p)+u.altitude
   a.basis=game.sim.Air.frame(u)
   if u.k=="JET":return
   if u.k=="TH":

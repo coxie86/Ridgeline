@@ -39,6 +39,7 @@ var rounds=[]
 var response=preload("res://response.gd").new()
 var intel=preload("res://intelligence.gd").new()
 var strikes=preload("res://strikes.gd").new()
+var cpu_strikes=preload("res://strikes.gd").new(1)
 var smoke=[]
 var events={"ART":0,"MTR":0,"FRAG":0,"AT":0,"SMOKE":0,"SNP":0}
 var visibility_due=0.0
@@ -262,43 +263,46 @@ const RESERVES=[
 ]
 const CALL_DELAY=90.0
 var reserves_ready=0.0
-func reserve_price(index):
+var cpu_reserves_ready=0.0
+func reserve_price(index,side=0):
  var cost=Vector3.ZERO
  var pop=0
  for k in RESERVES[index].units:
   cost+=supply.unit_cost(k)
   pop+=cfg.units[k].pop
   if k=="HT":
-   if not supply.unlocked[0].has(supply.SHIELD):cost+=Vector3(0,140,160)
+   if not supply.unlocked[side].has(supply.SHIELD):cost+=Vector3(0,140,160)
  return {"cost":cost,"pop":pop}
 
-func reserve_error(index):
- if victor>=0 or bases[0].hp<=0:return "Match ended"
- if clock<reserves_ready:return "Ready in %ds"%ceili(reserves_ready-clock)
- var price=reserve_price(index)
- if supply.pop(0)+price.pop>cfg.population:return "Population limit"
+func reserve_error(index,side=0):
+ if victor>=0 or bases[side].hp<=0:return "Match ended"
+ var ready=cpu_reserves_ready if side else reserves_ready
+ if clock<ready:return "Ready in %ds"%ceili(ready-clock)
+ var price=reserve_price(index,side)
+ if supply.pop(side)+price.pop>cfg.population:return "Population limit"
  # Reserve packages are indivisible, including repeated types such as two AT squads.
  var units=RESERVES[index].units
  for k in units:
   var limit=supply.unit_limit(k)
-  if limit and supply.committed(0,k)+units.count(k)>limit:
+  if limit and supply.committed(side,k)+units.count(k)>limit:
    return "%s limit • need %d slots"%[k,units.count(k)]
  if "HT" in units and supply.wait_for(3):return "Endgame in %ds"%supply.wait_for(3)
- return supply.shortage(0,price.cost)
+ return supply.shortage(side,price.cost)
 
-func call_reserves(index,lane):
- var problem=reserve_error(index)
+func call_reserves(index,lane,side=0):
+ var problem=reserve_error(index,side)
  if problem!="":return problem
  var package=RESERVES[index]
- if lane<0:lane=supply.lane_for(0,package.units[0])
- supply.spend(0,reserve_price(index).cost)
- reserves_ready=clock+CALL_DELAY
+ if lane<0:lane=supply.lane_for(side,package.units[0])
+ supply.spend(side,reserve_price(index,side).cost)
+ if side:cpu_reserves_ready=clock+CALL_DELAY
+ else:reserves_ready=clock+CALL_DELAY
  var arrivals=[]
  for i in package.units.size():
   var k=package.units[i]
   var slot={"HT":4,"ENG":3,"MED":3,"MG":2,"AT":2}.get(k,i%2)
-  var u=spawn(0,lane,k,slot)
-  var entry=bases[0].p+Vector2(12,(lane-1)*6+(i-1)*3.5)
+  var u=spawn(side,lane,k,slot)
+  var entry=bases[side].p+Vector2(12*(1-2*side),(lane-1)*6+(i-1)*3.5)
   u.p=exit_position(u,entry)
   u.goal=u.p
   if k=="HT":
@@ -1516,10 +1520,12 @@ func step(dt):
     enlist(a)
  if diagnostics:stamp=diagnostics.phase("economy_and_orders",stamp)
  strikes.update(self)
+ if victor<0:cpu_strikes.update(self)
  if victor>=0:return
  resolve()
  if victor>=0:return
  if diagnostics:stamp=diagnostics.phase("strikes_and_projectiles",stamp)
+ response.support(self)
  index_army()
  if clock>=visibility_due:spot()
  intel.tick(self)
