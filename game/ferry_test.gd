@@ -22,7 +22,7 @@ func _initialize():
   assert(e.committed(s,"LST")==1)
  e.auto_train=[false,false]
  var loaded=[false,false]
- for j in 2200:
+ for j in 2700:
   b.step(.05)
   for ship in b.army:
    if ship.k!="LST":continue

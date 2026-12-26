@@ -40,21 +40,21 @@ func run():
   g.selected=[ship]
   assert(g.transport_at(g.unit_screen(v),ship)[0]=="load")
   b.Navy.pickup(b,ship,v)
-  for i in 1300:
+  for i in 1900:
    b.step(.05)
    if not ship.manifest.is_empty():break
   print(kind," boarding ",v.p,ship.p,ship.task)
   assert(ship.manifest.has(v) and not b.army.has(v) and e.pop(0)==total)
   var land=Vector2(-sign(v.p.x)*720,16)
   b.order([ship],land)
-  for i in 1300:
+  for i in 1900:
    b.step(.05)
    assert(b.ash.water(ship.p))
    if ship.manifest.is_empty():break
   assert(b.army.has(v) and b.passable(v.p) and v.p.x*land.x>0 and e.pop(0)==total)
   print("PASS shoreline pickup and delivery ",kind)
  var air=b.spawn(1,1,"AH",0)
- assert(ship.stats.speed==22 and air.stats.speed==13)
+ assert(ship.stats.speed==16 and air.stats.speed==36)
  assert(escort.stats.range==240 and escort.sight==650)
  air.p=escort.p+Vector2(250,0)
  b.spot()

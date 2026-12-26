@@ -1,4 +1,15 @@
-RIDGELINE 3D     /     0.68.6     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.68.7     /     ASHFALL CRATER
+
+Movement speeds in metres per second on unobstructed terrain
+
+* Aircraft — jet 64, attack helicopter 36, transport helicopter 30.
+* Ships — gunboat 24, destroyer 20, cruiser 17, landing transport 16.
+* Ground vehicles — IFV 12, light tank 10.5, rocket truck 9, mobile artillery 7.5, heavy tank 6.5.
+* Infantry — medics 4, snipers 3.9, rifles 3.8, engineers and drone teams 3.5, AT 3.4, MG 3, heavy infantry 2.95, mortars 2.8.
+
+These are gameplay speeds. Terrain, manoeuvring, acceleration and combat still affect travel time. Jets slow earlier on bombing approaches to make tighter turns near the target. In a straight 500 m run from rest, the attack helicopter crossed in 17 seconds and the destroyer in 28 seconds.
+
+Meridian operations
 
 * Both sides now recruit a gunboat, destroyer and cruiser automatically as funds allow, replacing losses. Transports follow crossing demand. Use Auto in the Dock tab to disable naval recruitment independently of the main recruitment switch.
 * Meridian compares seven landing routes using known contacts, defenses, objective priorities and recent landings. Spare infantry can raid nearby resources. Engineers can establish a forward barracks on a secured enemy shore with construction automation enabled.

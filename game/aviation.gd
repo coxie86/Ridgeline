@@ -360,7 +360,7 @@ static func jet(b,u,dt):
  var turn=angle_difference(heading,desired.angle())
  u.dir=Vector2.from_angle(rotate_toward(heading,desired.angle(),dt*2.25))
  u.bank=move_toward(u.bank,clampf(turn,-.68,.68),dt*2.8)
- u.velocity=u.dir*u.stats.speed*(.62 if attack and distance<38 else 1.0)
+ u.velocity=u.dir*u.stats.speed*(.47 if attack and distance<52 else 1.0)
  u.p=(u.p+u.velocity*dt).clamp(-b.extent,b.extent)
  u.moving=true
  if u.bombs<=0 or u.missiles<=0:u.retreat=true

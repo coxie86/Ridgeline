@@ -20,6 +20,9 @@ func _init():
  b.resolve()
  assert(tank.hp<26)
  print("PASS limited hull traverse, travel, small arms resistance, AP and rockets")
+ # A rifle squad retreats from armour before damage. Use infantry that can stand and fight.
+ rifle=b.spawn(0,1,"AT",0)
+ tank.p=rifle.p+Vector2(9,0)
  b.ability(rifle,69,rifle.p)
  for i in 82:b.think(rifle,.05)
  assert(b.position_bonus(rifle)==1)
@@ -38,11 +41,14 @@ func _init():
  b.walls[0].hp=0
  assert(b.position_bonus(rifle)==0)
  print("PASS dig in, movement cancellation, stronger garrison and destruction")
+ # Isolate the two targets from the previous engagement.
+ b=load("res://battle.gd").new(false,0)
+ tank=b.spawn(1,1,"HT",0)
  var squad=b.spawn(0,1,"AT",0)
  var foe=b.spawn(1,1,"RIF",0)
  foe.seen=true
  tank.seen=true
- tank.p=squad.p+Vector2(14,0)
+ tank.p=squad.p+Vector2(35,0)
  foe.p=squad.p+Vector2(6,0)
  squad.cd=0
  b.think(squad,.05)

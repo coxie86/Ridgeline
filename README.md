@@ -18,7 +18,18 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.68.6
+## Field guide for v0.68.7
+
+Movement speeds in metres per second on unobstructed terrain
+
+* Aircraft — jet 64, attack helicopter 36, transport helicopter 30.
+* Ships — gunboat 24, destroyer 20, cruiser 17, landing transport 16.
+* Ground vehicles — IFV 12, light tank 10.5, rocket truck 9, mobile artillery 7.5, heavy tank 6.5.
+* Infantry — medics 4, snipers 3.9, rifles 3.8, engineers and drone teams 3.5, AT 3.4, MG 3, heavy infantry 2.95, mortars 2.8.
+
+These are gameplay speeds. Terrain, manoeuvring, acceleration and combat still affect travel time. Jets slow earlier on bombing approaches to make tighter turns near the target. In a straight 500 m run from rest, the attack helicopter crossed in 17 seconds and the destroyer in 28 seconds.
+
+Meridian operations
 
 * Both sides now recruit a gunboat, destroyer and cruiser automatically as funds allow, replacing losses. Transports follow crossing demand. Use Auto in the Dock tab to disable naval recruitment independently of the main recruitment switch.
 * Meridian compares seven landing routes using known contacts, defenses, objective priorities and recent landings. Spare infantry can raid nearby resources. Engineers can establish a forward barracks on a secured enemy shore with construction automation enabled.
@@ -44,7 +55,7 @@ Previous update (v0.68.4)
 
 Launcher 1.1 checks for this update on startup.
 
-[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.6/Ridgeline-3D-0.68.6-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.6/Ridgeline-3D-0.68.6-Linux.zip)
+[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.7/Ridgeline-3D-0.68.7-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.7/Ridgeline-3D-0.68.7-Linux.zip)
 
 ### v0.68.2
 

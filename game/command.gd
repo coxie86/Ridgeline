@@ -464,8 +464,8 @@ func unit_stats(u,b):
  text(Vector2(145,788),"Kills  %d"%u.record.kills,14,GOLD)
  text(Vector2(263,788),"Dealt %.1f    Taken %.1f"%[u.record.dealt,u.record.taken],14,TEAM[0])
  text(Vector2(530,788),weapon,14,WHITE)
- var info="Speed %.1f   Sight %.0f   Suppr. %d%%"%[stats.speed,u.sight,u.sup]
- if u.k=="JET":info="Speed %.1f   Alt %.0f m   %s"%[u.velocity.length(),u.altitude,u.task]
+ var info="Speed %.1f m/s   Sight %.0f   Suppr. %d%%"%[stats.speed,u.sight,u.sup]
+ if u.k=="JET":info="Speed %.1f m/s   Alt %.0f m   %s"%[u.velocity.length(),u.altitude,u.task]
  if not u.air and not u.has("naval"):
   var level=u.get("supply_level",0)
   info+="   •   "+b.lines.STATUS[level]

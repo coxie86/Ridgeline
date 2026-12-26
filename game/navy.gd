@@ -5,8 +5,8 @@ const TITLES=["Transport","Destroyer","Cruiser","Gunboat"]
 static func setup(b):
  b.supply.maritime=true
  for i in 3:
-  b.cfg.units[TYPES[i]]={"troops":0,"armor":[.88,.68,.55][i],"speed":[22,32,21][i],"range":[0,240,440][i],"damage":[0,32,56][i],"reload":[0,2.1,6][i],"cost":[160,370,540][i],"seconds":[12,24,36][i],"pop":[18,36,55][i],"limit_per_1000":[8,5,4][i]}
- b.cfg.units.GUN={"troops":0,"armor":.82,"speed":38,"range":240,"damage":25,"reload":2.4,"cost":265,"seconds":18,"pop":25,"limit_per_1000":5}
+  b.cfg.units[TYPES[i]]={"troops":0,"armor":[.88,.68,.55][i],"speed":[16,20,17][i],"range":[0,240,440][i],"damage":[0,32,56][i],"reload":[0,2.1,6][i],"cost":[160,370,540][i],"seconds":[12,24,36][i],"pop":[18,36,55][i],"limit_per_1000":[8,5,4][i]}
+ b.cfg.units.GUN={"troops":0,"armor":.82,"speed":24,"range":240,"damage":25,"reload":2.4,"cost":265,"seconds":18,"pop":25,"limit_per_1000":5}
  b.cfg.units.CRS.minimum=0
  for s in 2:
   b.supply.yards[s].append({"p":Vector2((s*2-1)*623,-28),"side":s,"index":6,"kind":6,"progress":1.0,"paid":true,"worker":-1})
