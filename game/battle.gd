@@ -236,11 +236,13 @@ func spawn(s,i,k,slot):
  if k=="DRN":u.merge({"drone_ready":0.0,"auto_drone":true,"scan_at":0.0})
  u.minigun=false
  u.air=k in ["AH","TH","JET"]
- if k=="JET":u.merge({"bombs":3,"missiles":4})
+ if k=="JET":
+  var capacity=Air.fuel_capacity(self,stats.speed)
+  u.merge({"bombs":3,"missiles":4,"capacity":capacity,"fuel":capacity,"low_fuel":false})
  if k=="TH":u.merge({"pickup":0,"doors":[null,null],"door_cd":[0.0,0.0],"door":0})
  if u.air:
   u.merge({"velocity":Vector2.ZERO,"pitch":0.0,"bank":0.0,"lift_time":1.0,"flare_height":Air.HEIGHT})
-  u.merge({"altitude":Air.HEIGHT,"missiles":Air.MISSILES if k=="AH" else 4 if k=="JET" else 0,"service_at":-1.0,"turnaround":0.0,"departing":false,"gun_target":null,"flares":Air.CAPACITY,"flare_ready":0.0,"flare_time":-10.0,"flare_pos":p,"cargo":null})
+  u.merge({"altitude":Air.JET_HEIGHT if k=="JET" else Air.HEIGHT,"missiles":Air.MISSILES if k=="AH" else 4 if k=="JET" else 0,"service_at":-1.0,"turnaround":0.0,"departing":false,"gun_target":null,"flares":Air.CAPACITY,"flare_ready":0.0,"flare_time":-10.0,"flare_pos":p,"cargo":null})
   u.sight=260 if k=="JET" else 140
  if k in Navy.TYPES:Navy.berth(self,u)
  for tech in supply.unlocked[s]:supply.apply_tech(u,tech)
@@ -640,7 +642,7 @@ func crew_ready(u):
  return true
 
 const SIGHT={"SNP":195.0,"MG":145.0,"AT":105.0,"HT":160.0,"LT":140.0,"IFV":115.0,"HVI":85.0}
-const SECONDARY={"MG":25,"AT":25,"HT":100,"LT":85,"AH":105,"TH":75}
+const SECONDARY={"MG":20,"AT":20,"HT":80,"LT":68,"AH":84,"TH":60}
 # Each pair is the fraction of reach where accuracy begins dropping and
 # the fraction of close-range hits retained at maximum distance.
 const CURVES={"SNP":Vector2(.55,.68),"HT":Vector2(.4,.52),"LT":Vector2(.4,.48),
@@ -675,6 +677,16 @@ func first_shooter(u,gun):
  if gun!="SMG":return 0
  if u.k=="MG":return 1
  return 2 if clock<u.get("tube_until",-1) else 0
+
+# Evaluate the attacking platform, independent of temporary range and reload delays.
+func check_counter(v,platform):
+ if v.tank or v.hp<=0 or v.retreat:return
+ if platform in ["JET","AH","TH"]:
+  if v.k!="AT":retreat_to_hq(v)
+ elif platform in ["LT","HT","IFV","DDG","GUN","CRS","LST"]:
+  if v.k in ["AT","MTR"] or v.gauss:return
+  if v.k=="DRN" and v.drone_ready<=clock:return
+  retreat_to_hq(v)
 
 func fire(u,t,secondary=false):
  if not secondary and u.get("minigun",false) and (u.spin<1 or not u.deployed or u.moving or u.pack>0):return
@@ -733,6 +745,7 @@ func fire(u,t,secondary=false):
   if not u.tank and not t.get("tank",true) and not t.has("i"):u.volley_target=t.get("id",-1)
   shot.emit(u.p,t.p,gun,u)
   u.erase("volley_target")
+ if t.has("record"):check_counter(t,u.k)
  # Independent deterministic hit budgets for each mount.
  var key="secondary_miss" if secondary else "miss"
  u[key]=u.get(key,0.0)+1.0-accuracy
@@ -1631,7 +1644,7 @@ func spot():
    u.seen=false
    continue
   if u.k=="SNP":limit=85 if clock<u.reveal else 12
-  u.seen=visible_at(u.p,1-u.side,limit) or (u.air and posts.any(func(a):return a.i==10 and a.hp>0 and a.progress>=1 and a.side!=u.side and a.p.distance_to(u.p)<=Air.RANGE))
+  u.seen=visible_at(u.p,1-u.side,limit) or (u.air and posts.any(func(a):return a.i==10 and a.hp>0 and a.progress>=1 and a.side!=u.side and a.p.distance_to(u.p)<=Air.RADAR_RANGE))
 
 # Flight is evaluated in world space. Only launch, landing and collision
 # sample the ground. Time is in simulation seconds, including at fast speed.
@@ -1693,7 +1706,7 @@ func launch(u,p,k,power,tube=0,lock=null):
  var duration=sqrt(8.0*lift/24.0)
  if k=="AT":duration=max(.09,origin.distance_to(impact)/45.0)
  if mine:duration=.05
- var r={"source":u.get("record"),"rocket":k=="AT" or u.get("k","")=="RKT","start":u.p,"p":p,"k":k,"side":u.side,"power":power,"time":clock,
+ var r={"platform":u.get("k",""),"source":u.get("record"),"rocket":k=="AT" or u.get("k","")=="RKT","start":u.p,"p":p,"k":k,"side":u.side,"power":power,"time":clock,
   "origin":origin,"impact":impact,"flight":duration,"lift":lift,
   "radius":{"ART":3.8 if u.get("k","")=="RKT" else 5.5,"AT":2.6,"MTR":4.2,"FRAG":3.5,"SMOKE":0}[k]}
  if lock!=null:
@@ -1804,6 +1817,7 @@ func ground_impact(r):
    if dmg<=0:continue
   var before=v.hp
   hit_unit(v,dmg,r.get("source"))
+  check_counter(v,r.get("platform",""))
   if not v.tank and dmg>=26 and r.k in ["FRAG","MTR","ART","RAIL","AT"]:
    if not v.has("blast_losses"):v.blast_losses={}
    for loss in range(int((100-before)*v.stats.troops/100)+1,int((100-v.hp)*v.stats.troops/100)+1):
@@ -1983,7 +1997,7 @@ func medical_step(dt):
 const WORKS=["Mine","Heavy MG","Tower","Missile pod","Battery","Bunker","Field hospital","Trench","Sensor mast","Point defence","SAM battery"]
 const COST=[45,220,150,320,480,200,250,95,180,350,390]
 const MIN_REACH=[0,0,0,6,20,0,0,0,0,0,0]
-const REACH=[3,145,185,190,330,0,0,0,220,30,Air.RANGE]
+const REACH=[3,115,145,150,265,0,0,0,220,25,Air.RANGE]
 var fires=[]
 var posts=[]
 var targets_sites=[]
@@ -2225,7 +2239,7 @@ func approach(u,action,p,near_range,far_range):
 
 func ability(u,action,p,drone_id=0):
  if u.k=="CRS" and action==63:
-  if u.retreat or not in_bounds(p) or not in_range(u,p):return "Sail within 550 m of the target"
+  if u.retreat or not in_bounds(p) or not in_range(u,p):return "Sail within 440 m of the target"
   u.salvo=p
   return "Broadside ordered"
  if u.forced_return:return "Retreating to HQ"

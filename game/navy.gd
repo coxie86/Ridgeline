@@ -4,8 +4,8 @@ const TYPES=["LST","DDG","CRS","GUN"]
 const TITLES=["Transport","Destroyer","Cruiser","Gunboat"]
 static func setup(b):
  for i in 3:
-  b.cfg.units[TYPES[i]]={"troops":0,"armor":[.88,.68,.55][i],"speed":[24,32,21][i],"range":[0,380,550][i],"damage":[0,42,56][i],"reload":[0,2.1,6][i],"cost":[160,370,540][i],"seconds":[12,24,36][i],"pop":[18,36,55][i],"limit_per_1000":[8,5,4][i]}
- b.cfg.units.GUN={"troops":0,"armor":.82,"speed":38,"range":300,"damage":25,"reload":2.4,"cost":265,"seconds":18,"pop":25,"limit_per_1000":5}
+  b.cfg.units[TYPES[i]]={"troops":0,"armor":[.88,.68,.55][i],"speed":[24,32,21][i],"range":[0,300,440][i],"damage":[0,42,56][i],"reload":[0,2.1,6][i],"cost":[160,370,540][i],"seconds":[12,24,36][i],"pop":[18,36,55][i],"limit_per_1000":[8,5,4][i]}
+ b.cfg.units.GUN={"troops":0,"armor":.82,"speed":38,"range":240,"damage":25,"reload":2.4,"cost":265,"seconds":18,"pop":25,"limit_per_1000":5}
  b.cfg.units.CRS.minimum=0
  for s in 2:
   b.supply.yards[s].append({"p":Vector2((s*2-1)*623,-28),"side":s,"index":6,"kind":6,"progress":1.0,"paid":true,"worker":-1})
@@ -358,7 +358,7 @@ static func fire_deck_gun(b,u,v):
  gun.fired=b.clock
  var xy=pivot+Vector2.from_angle(gun.yaw)*Coast.BARREL*cos(gun.pitch)
  var origin=Vector3(xy.x,1.9+Coast.BARREL*sin(gun.pitch),xy.y)
- b.rounds.append({"k":"ART","deck_shell":true,"source":u.record,"side":u.side,
+ b.rounds.append({"k":"ART","deck_shell":true,"platform":u.k,"source":u.record,"side":u.side,
   "power":u.stats.damage,"radius":4.0,
   "origin":origin,"impact":Vector3(target.x,0,target.y),"p":target,"start":u.p,
   "time":b.clock,"flight":duration,"end":b.clock+duration,"lift":lift,"rocket":false})

@@ -29,7 +29,7 @@ func _init():
    assert(u.stats.range>reach and u.stats.range<b.REACH[1])
    assert(b.direct_accuracy(u,0,26,true)==0)
   if k=="HT":
-   target.p=u.p+Vector2(80,0)
+   target.p=u.p+Vector2(60,0)
    var previous=u.miss
    b.fire(u,target,true)
    assert(u.miss==previous and u.secondary_miss>0)
@@ -40,7 +40,12 @@ func _init():
  var foe=b.spawn(1,1,"RIF",0)
  foe.p=post.p+Vector2(b.REACH[1]-1,0)
  b.spot()
- assert(not foe.seen)
+ assert(foe.seen)
+ foe.p=post.p+Vector2(b.REACH[1]+1,0)
+ b.fixed_step(.05)
+ assert(foe.hp==100)
+ foe.p=post.p+Vector2(b.REACH[1]-1,0)
+ post.cd=0
  var scout=b.spawn(0,1,"RIF",0)
  scout.p=foe.p-Vector2(30,0)
  b.spot()

@@ -1,5 +1,6 @@
 config_version=5
 [application]
+config/version="0.68.2"
 config/name="Ridgeline 3D"
 run/main_scene="res://Menu.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")

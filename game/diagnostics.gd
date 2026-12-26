@@ -28,7 +28,7 @@ func begin(g):
  file=FileAccess.open(DIR+"match-%s-%d.jsonl"%[stamp,start],FileAccess.WRITE)
  if not file:return false
  var e=g.sim.supply
- event(g.sim,"start",{"version":"0.68.1","platform":OS.get_name(),"map":"Meridian" if g.ocean else "Riverbend" if g.city else "Ashfall" if g.crater else "Kestrel","population_limit":g.cap,"army":g.size_choice,"weather":g.weather,"time_of_day":g.time_of_day,"infinite":e.infinite,"instant_build":e.instant_build,"instant_train":e.instant_train})
+ event(g.sim,"start",{"version":ProjectSettings.get_setting("application/config/version"),"platform":OS.get_name(),"map":"Meridian" if g.ocean else "Riverbend" if g.city else "Ashfall" if g.crater else "Kestrel","population_limit":g.cap,"army":g.size_choice,"weather":g.weather,"time_of_day":g.time_of_day,"infinite":e.infinite,"instant_build":e.instant_build,"instant_train":e.instant_train})
  for p in g.sim.points+e.depots:owners.append(p.owner)
  file.flush()
  return true

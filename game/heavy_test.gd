@@ -41,7 +41,7 @@ func run():
  g.command(38)
  g.sync()
  assert(heavy.gauss and stock.gauss and not rifle.gauss and not enemy.gauss)
- assert(stock.stats.range==85 and b.spawn(0,1,"HVI",0).gauss)
+ assert(stock.stats.range==68 and b.spawn(0,1,"HVI",0).gauss)
  assert(e.stock[0]==funds-e.split(e.PRICE[e.GAUSS],"tech"))
  assert(b.Air.cargo_action(b,carrier).begins_with("Deployed") and stock.gauss)
  for man in g.actors[heavy.id].get_children():assert(man.has_node("Body/Coils"))

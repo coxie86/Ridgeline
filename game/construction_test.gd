@@ -71,13 +71,13 @@ func run():
  enemy.p=tank.p+Vector2(8,0)
  g.sync()
  b.fire(tank,enemy,true)
- assert(g.motion.flashes.back().gun=="MG" and b.pulse_hits.is_empty() and b.secondary_range(tank)==85)
+ assert(g.motion.flashes.back().gun=="MG" and b.pulse_hits.is_empty() and b.secondary_range(tank)==68)
  e.elapsed=360
  e.stock[0]=Vector3.ONE*5000
  for i in [0,4]:e.yards[0][i].progress=1
  assert(e.research(0,e.RAIL).ends_with("equipped"))
  g.sync()
  b.fire(tank,enemy,true)
- assert(g.motion.flashes.back().gun=="PULSE" and b.pulse_hits.size()==2 and b.secondary_range(tank)==100)
+ assert(g.motion.flashes.back().gun=="PULSE" and b.pulse_hits.size()==2 and b.secondary_range(tank)==80)
  print("PASS heavy tank secondary switches with research")
  quit()

@@ -64,7 +64,7 @@ func run():
  var light=b.spawn(0,1,"LT",4)
  assert(light.shield and not light.rail)
  assert(b.reserve_price(0).cost==full_price-Vector3(0,140,160))
- assert(b.cfg.units.HT.range==210 and tank.stats.range==260)
+ assert(b.cfg.units.HT.range==165 and tank.stats.range==205)
  g.sync()
  assert(g.actors[tank.id].has_meta("rail"))
  b.fire(tank,foe)

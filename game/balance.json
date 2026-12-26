@@ -5,7 +5,7 @@
     "RIF": {
       "troops": 10,
       "speed": 3.8,
-      "range": 55,
+      "range": 42,
       "damage": 6,
       "reload": 1.1,
       "armor": 1,
@@ -17,7 +17,7 @@
     "MG": {
       "troops": 4,
       "speed": 3,
-      "range": 105,
+      "range": 80,
       "damage": 2.4,
       "reload": 0.21,
       "armor": 1,
@@ -29,7 +29,7 @@
     "ENG": {
       "troops": 6,
       "speed": 3.5,
-      "range": 35,
+      "range": 28,
       "damage": 4,
       "reload": 1.2,
       "armor": 1,
@@ -41,7 +41,7 @@
     "LT": {
       "troops": 0,
       "speed": 4.1,
-      "range": 165,
+      "range": 130,
       "damage": 17,
       "reload": 2,
       "armor": 0.82,
@@ -53,7 +53,7 @@
     "HT": {
       "troops": 0,
       "speed": 2.55,
-      "range": 210,
+      "range": 165,
       "damage": 39,
       "reload": 4,
       "armor": 0.54,
@@ -65,7 +65,7 @@
     "DRN": {
       "troops": 2,
       "speed": 4.1,
-      "range": 25,
+      "range": 20,
       "damage": 3,
       "reload": 1.2,
       "cost": 180,
@@ -77,7 +77,7 @@
     "SNP": {
       "troops": 2,
       "speed": 4.4,
-      "range": 145,
+      "range": 115,
       "damage": 22,
       "reload": 4.5,
       "cost": 110,
@@ -89,7 +89,7 @@
     "MTR": {
       "troops": 4,
       "speed": 2.8,
-      "range": 180,
+      "range": 145,
       "minimum": 12,
       "damage": 40,
       "reload": 10,
@@ -102,7 +102,7 @@
     "AT": {
       "troops": 5,
       "speed": 3.4,
-      "range": 150,
+      "range": 120,
       "minimum": 4,
       "damage": 47,
       "reload": 5,
@@ -127,7 +127,7 @@
     "IFV": {
       "troops": 0,
       "speed": 5,
-      "range": 125,
+      "range": 95,
       "damage": 6,
       "reload": 0.88,
       "armor": 0.95,
@@ -139,7 +139,7 @@
     "ART": {
       "troops": 0,
       "speed": 3,
-      "range": 290,
+      "range": 230,
       "minimum": 18,
       "damage": 68,
       "reload": 14,
@@ -152,7 +152,7 @@
     "HVI": {
       "troops": 7,
       "speed": 2.95,
-      "range": 70,
+      "range": 54,
       "damage": 10,
       "reload": 0.98,
       "armor": 0.6,
@@ -165,7 +165,7 @@
     "RKT": {
       "troops": 0,
       "speed": 4.6,
-      "range": 320,
+      "range": 255,
       "minimum": 22,
       "damage": 31,
       "reload": 18,
@@ -178,7 +178,7 @@
     "AH": {
       "troops": 0,
       "speed": 12,
-      "range": 175,
+      "range": 140,
       "damage": 32,
       "reload": 2.5,
       "armor": 1,
@@ -202,7 +202,7 @@
     "JET": {
       "troops": 0,
       "speed": 37,
-      "range": 300,
+      "range": 240,
       "damage": 58,
       "reload": 2.1,
       "armor": 0.85,

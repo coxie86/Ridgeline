@@ -1,4 +1,4 @@
-RIDGELINE 3D     /     0.68.1     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.68.2     /     ASHFALL CRATER
 
 Fronts and reserves
 
@@ -38,7 +38,9 @@ Select the team and choose Strike or UAV, then click the ground. All drones shar
 
 Infantry balance
 
-Rifle squads now engage at 55 m, MG squads at 105 m and miniguns at 115 m. Fixed heavy machine guns still outrange mobile teams at 145 m. Spotting distances and vehicle weapons are unchanged.
+Rifle squads now engage at 42 m, MG squads at 80 m and miniguns at 90 m. Fixed heavy machine guns still outrange mobile teams at 115 m. Spotting distances are unchanged.
+
+Infantry without effective anti-armour weapons retreat to HQ under vehicle fire. AT, mortar and Gauss teams can stand against armour. Drone teams can stand if their drone is ready. Only AT infantry can answer aircraft. Temporary reloads and distance alone do not trigger this retreat.
 
 Both sides aim for roughly one rifle squad in five infantry squads under automatic recruitment. Heavy infantry also count toward the two squads needed to hold the line. Automation can replace losses sooner if fewer than two remain. When a specialist hits its limit the barracks look for another underrepresented role. Manual recruitment and starting armies are unchanged.
 
@@ -75,19 +77,19 @@ Each force contributes to its nearest site. The six scores estimate local capabi
 
 Both sides use their own sightings even with display fog off. Snipers and destroyers improve confidence. Unseen mobile reports lose weight at 10, 30 and 60 seconds and expire at 120 seconds. Observing an empty last-known position clears the report earlier. Known weapon emplacements stay on record until the location is checked. Confidence is a tuning estimate.
 
-Heavy tanks start with a 210 m AP cannon and an independent 85 m machine gun. Railgun research replaces both weapons across the team with a 260 m railgun and a 100 m heavy pulse gun. The Heavy armour reserve retains its shield and uses the team's current weapons. Its price no longer includes a separate railgun surcharge.
+Heavy tanks start with a 165 m AP cannon and an independent 68 m machine gun. Railgun research replaces both weapons across the team with a 205 m railgun and an 80 m heavy pulse gun. The Heavy armour reserve retains its shield and uses the team's current weapons. Its price no longer includes a separate railgun surcharge.
 
 Select one engineer squad and right-click an unfinished friendly building or defence on the battlefield or strategy map. A yellow hammer marks eligible sites. The squad takes over construction without losing progress. For a ghost plan it moves to the site and waits for payment. A new move order releases the assignment.
 
 Weapon ranges and accuracy
 
-On open ground, rifles reach 55 m, pulse rifles 65 m, heavy infantry 70 m and Gauss rifles 85 m. Engineers reach 35 m. SMG escorts cover 25 m. MG squads reach 105 m, miniguns 115 m and fixed heavy machine guns 145 m. Snipers reach 145 m or 185 m from a tower.
+On open ground, rifles reach 42 m, pulse rifles 50 m, heavy infantry 54 m and Gauss rifles 68 m. Engineers reach 28 m. SMG escorts cover 20 m. MG squads reach 80 m, miniguns 90 m and fixed heavy machine guns 115 m. Snipers reach 115 m or 145 m from a tower.
 
 Direct fire loses accuracy gradually after its close range band. In the open, rifle volleys go from 76% accuracy to about 30% at maximum range. Snipers and railguns retain more accuracy at distance. Deployment and garrisons still help. Choose Target and hover over a ground contact with a direct-fire unit to see distance and primary weapon accuracy before protection and armour.
 
-IFVs reach 125 m, light tanks 165 m and heavy tanks 210 m or 260 m with a railgun. Tank machine guns reach 85 m and upgraded heavy pulse guns reach 100 m. Each mount tracks accuracy separately.
+IFVs reach 95 m, light tanks 130 m and heavy tanks 165 m or 205 m with a railgun. Tank machine guns reach 68 m and upgraded heavy pulse guns reach 80 m. Each mount tracks accuracy separately.
 
-AT missiles reach 150 m, gunship missiles 175 m, SAMs 250 m and jet missiles 300 m. Guided missiles retain tracking and flare counterplay. Mortars reach 180 m, mobile artillery 290 m, rocket trucks 320 m and fixed artillery 330 m. Unguided fire spreads with distance. Cruiser range drops from 950 m to 550 m so bombardment requires a closer approach.
+AT missiles reach 120 m, gunship missiles 140 m, SAMs 200 m and jet missiles 240 m. Guided missiles retain tracking and flare counterplay. Mortars reach 145 m, mobile artillery 230 m, rocket trucks 255 m and fixed artillery 265 m. Unguided fire spreads with distance. Cruiser range drops from 550 m to 440 m so bombardment requires a closer approach.
 
 Starting gun and missile posts spot ground targets to 65 m, newly built posts to 135 m. Use observers or a 220 m sensor mast for distant contacts. Direct fire still needs a clear path. Rifle and heavy squads advance under light pressure while exchanging distant fire.
 
@@ -112,9 +114,9 @@ Both teams start with a powered dock. Select it or open Strategy > Production > 
 On Meridian, order ground units to a destination on the opposite land mass. Both teams arrange shoreline pickups, cross in groups and continue to the ordered destination. Auto recruit allows each team to order a transport when needed. Additional automatic orders require at least four spaces of outstanding demand, no transport already queued and a 45-second interval. The automatic fleet target is capped at three. Existing transports remain available when Auto recruit is off.
 
 * LST transports have four spaces. An infantry squad uses one and a ground vehicle uses two. For manual pickup, select a group and right-click a transport. When boarding finishes, right-click land to unload or open water to sail. Embarked units count toward population and are lost if their ship sinks.
-* DDG destroyer detects contacts within 650 m and automatically engages aircraft within 380 m with guided missiles.
-* GUN gunboat trains in 18 seconds for 25 population. Its single 300 m deck cannon reloads in 2.4 seconds. Right-click a visible ship or shore target to prioritise it. Otherwise the boat engages ships first. Its sight range is 265 m, so use a spotter for maximum reach. It cannot fire at aircraft.
-* CRS cruiser fires three shells per salvo out to 550 m. Choose Bombard ground or Shift + right-click a location on the strategy map. Sail within range before ordering a salvo. Destroyers can spot targets for cruisers.
+* DDG destroyer detects contacts within 650 m and automatically engages aircraft within 300 m with guided missiles.
+* GUN gunboat trains in 18 seconds for 25 population. Its single 240 m deck cannon reloads in 2.4 seconds. Right-click a visible ship or shore target to prioritise it. Otherwise the boat engages ships first. Its sight range is 265 m, allowing it to spot beyond its gun range. It cannot fire at aircraft.
+* CRS cruiser fires three shells per salvo out to 440 m. Choose Bombard ground or Shift + right-click a location on the strategy map. Sail within range before ordering a salvo. Destroyers can spot targets for cruisers.
 
 Open Build from Strategy or a selected engineer. Base contains production and support buildings. Fortifications contains trenches, bunkers, towers, hospitals and sensors. Weapons contains mines, guns, launchers and interceptors.
 
@@ -140,6 +142,8 @@ Both teams start with automatic research enabled. Change it in Strategy > Produc
 * Endgame at 360 seconds — heavy tanks, the upgraded tank reserve, energy weapons, shields and orbital strikes.
 
 Train jets from the airfield. Select a jet, choose Bomb or Napalm and click a ground position. Jets carry four interceptors, three ground payloads and two automatic flares. Napalm burns for eight seconds. Damaged or depleted jets return to the runway to repair and rearm. Attack helicopters can intercept aircraft with their six missiles.
+
+Jets cruise at 52 m with additional clearance in the city. Fuel lasts 150 seconds on small maps and scales with map size. Jets return at 70% speed when fuel reaches 20% or the estimated return reserve, whichever comes first. The runway restores fuel, ammunition and countermeasures. Select a jet to see fuel, speed and altitude.
 
 Heavy tanks use their current roof weapon against infantry. They close to secondary range unless holding position. The main gun favours armour and can fire at infantry when armour is absent. Squad members stagger their shots. Pulse bursts deliver three timed hits on a successful volley. Gauss infantry charge for 0.75 seconds against vehicles and deliver 2.5 times the usual damage with a longer reload.
 
@@ -175,7 +179,7 @@ Select a transport and right-click a friendly squad in the open, or select a squ
 
 Right-click a destination to fly there. Once hovering, right-click the helicopter or the ground directly below it under the amber down arrow to unload. The Load nearest squad and Unload buttons still work.
 
-Each transport carries one squad. Two passengers man independent 75 m door miniguns against infantry and light vehicles on their respective sides. One survivor can operate one gun at a time. Empty transports are unarmed.
+Each transport carries one squad. Two passengers man independent 60 m door miniguns against infantry and light vehicles on their respective sides. One survivor can operate one gun at a time. Empty transports are unarmed.
 
 Attack and transport helicopters now cruise 13 m above terrain. They pitch forward as they accelerate, bank through turns and raise the nose to brake. Order a short move directly behind a hovering helicopter (up to 12 m) to back up while facing forward. Wait for a full hover before unloading troops.
 
@@ -187,7 +191,7 @@ Both modes skip distant scenery in smaller sections, share infantry meshes, batc
 
 Build one powered Airfield within 50 m of HQ using Strategy > Build > Base or an engineer. Select the airfield or open Production > Air to order attack and transport helicopters. The airfield trains aircraft independently of ground vehicle depots. Automatic recruitment can order gunships. Transports remain manual.
 
-Gunships carry six missiles for vehicles and emplacements. Their separate 105 m machine gun targets infantry and light vehicles.
+Gunships carry six missiles for vehicles and emplacements. Their separate 84 m machine gun targets infantry and light vehicles.
 
 At 35% health or less, both types return automatically. Gunships also return after firing their last missile. Press R for an early refit. Helicopters wait their turn to land, keep their passengers and repair 10 HP per second on the pad. Service takes at least five seconds and restores all missiles and flares before takeoff.
 
@@ -277,7 +281,7 @@ Pulse rifles
 
 Press B and open Production > Armory. Research Pulse rifles once for 76 manpower, 304 materiel and 380 energy. All current and future rifle squads receive the upgrade. Look for the PLS label and three-shot violet bursts.
 
-Base damage rises from 6 to 7.2, range from 55 to 65 m and close-range open-ground accuracy from 76% to 86%. Close-range deployed accuracy rises from 88% to 93%. Close-range garrisoned accuracy remains 100%. Reload time, armour penetration, grenades and smoke are unchanged. Heavy infantry and machine guns retain longer range and higher sustained damage.
+Base damage rises from 6 to 7.2, range from 42 to 50 m and close-range open-ground accuracy from 76% to 86%. Close-range deployed accuracy rises from 88% to 93%. Close-range garrisoned accuracy remains 100%. Reload time, armour penetration, grenades and smoke are unchanged. Heavy infantry and machine guns retain longer range and higher sustained damage.
 
 Team upgrades
 
@@ -297,7 +301,7 @@ Heavy infantry and Gauss rifles
 
 Heavy infantry (HVI) start with 125 morale and armour that absorbs 40% of ordinary rifle damage. Their heavy-calibre rifles deal 10 base damage per squad volley at a range of 70 m and bypass 25% of body armour.
 
-Gauss rifles deal 14 base damage at a range of 85 m and bypass 75% of body armour. Their cyan tracers and GSS label identify upgraded squads. They can threaten light vehicles, but heavy tanks still resist most of the damage. Cover remains effective against both weapons.
+Gauss rifles deal 14 base damage at a range of 68 m and bypass 75% of body armour. Their cyan tracers and GSS label identify upgraded squads. They can threaten light vehicles, but heavy tanks still resist most of the damage. Cover remains effective against both weapons.
 
 Minigun conversion
 

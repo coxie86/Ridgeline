@@ -1,7 +1,40 @@
 extends RefCounted
 
 const HEIGHT=13.0
-const RANGE=250
+const RADAR_RANGE=250
+const RANGE=200
+const JET_HEIGHT=52.0
+const RETURN_SPEED=.7
+const SORTIE_SECONDS=150.0
+
+static func fuel_capacity(b,speed):
+ # Allow a round trip across the larger maps plus a reserve for runway traffic.
+ return maxf(SORTIE_SECONDS,2*b.extent.length()*(1+1/RETURN_SPEED)/speed+40)
+
+static func fly_jet(b,u,dt):
+ var previous=u.p
+ if u.service_at<0:
+  u.fuel=maxf(0,u.fuel-dt)
+  var home=b.supply.yards[u.side][b.supply.AIRFIELD].p
+  var reserve=maxf(.2*u.capacity,25+u.p.distance_to(home)/(u.stats.speed*RETURN_SPEED))
+  if u.fuel<=reserve:
+   u.low_fuel=true
+   u.retreat=true
+   u.erase("payload")
+  var cruise=JET_HEIGHT
+  if b.city:cruise=maxf(cruise,b.ash.skyline.get(Vector2i((u.p/24).round()),0)+12)
+  u.altitude=move_toward(u.altitude,cruise,dt*20)
+ if u.retreat:
+  runway(b,u,dt)
+  if u.low_fuel and u.service_at<0:u.task="Low fuel • "+u.task
+ else:jet(b,u,dt)
+ # Runway entry, takeoff and map-edge clipping can change the true ground track.
+ var delta=u.p-previous
+ if not delta.is_zero_approx():
+  u.dir=delta.normalized()
+  u.velocity=delta/maxf(dt,.001)
+ u.moving=not delta.is_zero_approx()
+
 const CAPACITY=2
 const MISSILES=6
 const LANDED=1.36
@@ -231,8 +264,12 @@ static func runway(b,u,dt):
   var occupied=b.army.any(func(v):return v.side==u.side and v.k=="JET" and v.id!=u.id and v.service_at>=0 and v.hp>0)
   var final=centre-inbound*36
   u.task="Await runway" if occupied else "Final approach"
-  travel(b,u,final+Vector2(0,15) if occupied else final,dt,inbound)
-  if occupied or u.p.distance_to(final)>1.5:return
+  var approach=final+Vector2(0,15) if occupied else final
+  var speed=u.stats.speed*(RETURN_SPEED if u.low_fuel else 1.0)
+  u.p=u.p.move_toward(approach.clamp(-b.extent,b.extent),speed*dt)
+  u.pitch=move_toward(u.pitch,0,dt)
+  u.bank=move_toward(u.bank,0,dt)
+  if occupied or u.p.distance_to(final)>.01:return
   u.service_at=b.clock
   u.turnaround=0
   u.dir=axis
@@ -247,7 +284,7 @@ static func runway(b,u,dt):
   var t=clampf(u.turnaround/2.6,0,1)
   u.p=centre+axis*42*t*t
   u.pitch=.23*sin(t*PI)
-  u.altitude=lerpf(LANDED,32,smoothstep(.4,1,t))
+  u.altitude=lerpf(LANDED,JET_HEIGHT,smoothstep(.4,1,t))
   if t>=1:
    u.retreat=false
    u.departing=false
@@ -268,6 +305,8 @@ static func runway(b,u,dt):
   u.turnaround+=dt
   u.hp=minf(100,u.hp+dt*10)
   if u.turnaround>=SERVICE_SECONDS and u.hp>=100:
+   u.fuel=u.capacity
+   u.low_fuel=false
    u.missiles=4
    u.bombs=3
    u.flares=CAPACITY
@@ -332,16 +371,12 @@ static func update(b,u,dt):
  u.moving=false
  u.gun_target=null
  if u.hp<=35 or (u.k=="AH" and u.missiles==0):u.retreat=true
+ if u.k=="JET":
+  fly_jet(b,u,dt)
+  return
  if b.city and u.service_at<0 and not (u.has("drop") and u.p.distance_to(u.target)<.2):
   var cruise=maxf(HEIGHT,b.ash.skyline.get(Vector2i((u.p/24).round()),0))
   u.altitude=move_toward(u.altitude,cruise,dt*17)
- if u.k=="JET":
-  if u.retreat:
-   runway(b,u,dt)
-   return
-  u.altitude=maxf(32,u.altitude)
-  jet(b,u,dt)
-  return
  if u.retreat:
   u.erase("drop")
   if u.k=="TH":
