@@ -1,4 +1,10 @@
-RIDGELINE 3D     /     0.68.8     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.68.9     /     ASHFALL CRATER
+
+* Blue starts each match with Auto strikes and Auto reinforcements enabled. Open Strategy (B) and choose Strikes or Reinforcements to toggle either independently. Manual orders remain available.
+* Use minus and plus to set the stockpile protected from automatic support purchases. The default is 40 manpower, 45 materiel and 25 energy. Outstanding recruitment costs are protected separately.
+* While you aim a strike, automatic strikes wait and automatic reinforcement calls preserve the selected strike's cost. Manual and automatic calls share your team's normal costs and cooldowns.
+
+Flight and CPU support
 
 * Helicopters and jets maintain a steady cruise elevation across depressions. Helicopters look ahead for ridges and buildings. Aircraft still descend for landing, resupply and rooftop insertions.
 * The CPU can call artillery barrages, bombing runs and orbital lasers against visible groups. Red countdowns on the battlefield and strategy map warn of incoming enemy strikes.

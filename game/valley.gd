@@ -910,6 +910,13 @@ func toggle_menu():
  hud.queue_redraw()
 
 func command(i):
+ if strategy in [51,52] and not menu_open and i in [-61,-62,-63,-64]:
+  var ai=sim.response
+  if i==-61:ai.auto_strikes=not ai.auto_strikes
+  elif i==-62:ai.auto_reserves=not ai.auto_reserves
+  else:ai.floor_index=clampi(ai.floor_index+(1 if i==-64 else -1),0,ai.SUPPORT_FLOORS.size()-1)
+  hud.queue_redraw()
+  return
  if strategy==15 and not menu_open and (i in [-90,-91,-92,-93,-94,-95,-96,-97] or i<=-1000):
   var f=sim.response.fronts
   if i==-90:hud.fronts_open=not hud.fronts_open
@@ -1759,6 +1766,7 @@ func _process(dt):
  if not paused and sim.victor<0:
   accumulator+=min(dt,.18)*rate
   var advanced=accumulator>=.05
+  sim.response.targeting=strike_choice if strategy==52 else -1
   while accumulator>=.05:
    var t=Time.get_ticks_usec() if diagnostics else 0
    sim.step(.05)

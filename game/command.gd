@@ -922,19 +922,29 @@ func map_ring(center,r,color):
  for i in 49:line.append(center+Vector2.from_angle(i*TAU/48)*MAP_SCALE*r)
  draw_polyline(line,color,1.5,true)
 
+func support_controls(b):
+ var ai=b.response
+ draw_line(Vector2(998,588),Vector2(1330,588),PANEL,2)
+ button(-61,997,598,145,"Auto strikes "+("ON" if ai.auto_strikes else "OFF"),ai.auto_strikes)
+ button(-62,1148,598,183,"Auto reinforcements "+("ON" if ai.auto_reserves else "OFF"),ai.auto_reserves)
+ text(Vector2(998,655),"Keep for other orders   •   MP / MAT / EN",14,GREY)
+ button(-63,997,660,45,"−")
+ text(Vector2(1164,683),b.supply.label(ai.SUPPORT_FLOORS[ai.floor_index]),15,GOLD,true)
+ button(-64,1286,660,45,"+")
+
 func reserve_panel(b):
  var e=b.supply
  draw_rect(Rect2(980,76,368,622),BG)
  text(Vector2(999,111),"REINFORCEMENTS",19,GOLD)
  text(Vector2(999,139),"Arrive at HQ and deploy to your chosen lane.",14,GREY)
- for i in 4:button(54+i,998+i*84,158,79,["Auto","North","Centre","South"][i],game.reserve_lane==i-1)
+ for i in 4:button(54+i,998+i*84,158,79,["Any lane","North","Centre","South"][i],game.reserve_lane==i-1)
  var wait=maxi(0,ceili(b.reserves_ready-b.clock))
- text(Vector2(999,221),"Ready in %ds"%wait if wait else "Ready   /   90s shared cooldown",15,GOLD if wait else TEAM[0])
- text(Vector2(999,246),"MP / MAT / EN                 %d / %d pop"%[e.pop(0),e.cfg.population],14,GREY)
+ text(Vector2(999,212),"Ready in %ds"%wait if wait else "Ready   /   90s shared cooldown",15,GOLD if wait else TEAM[0])
+ text(Vector2(999,233),"MP / MAT / EN                 %d / %d pop"%[e.pop(0),e.cfg.population],14,GREY)
  for i in b.RESERVES.size():
   var spec=b.RESERVES[i]
   var price=b.reserve_price(i)
-  var y=263+105*i
+  var y=242+86*i
   var reason=b.reserve_error(i)
   var id=96+i
   button(id,997,y,334,"Call in   •   "+spec.name)
@@ -943,9 +953,11 @@ func reserve_panel(b):
    draw_rect(Rect2(997,y,334,35),PANEL)
    text(Vector2(1010,y+23),spec.name,14,GREY)
    text(Vector2(1155,y+23),reason,12,GOLD)
-  text(Vector2(1000,y+56),spec.detail,14,WHITE)
-  text(Vector2(1000,y+78),"%s     •     %d pop"%[e.label(price.cost),price.pop],14,TEAM[0])
-  bar(Vector2(998,y+89),332,1-maxf(0,b.reserves_ready-b.clock)/b.CALL_DELAY,TEAM[0],2)
+  text(Vector2(1000,y+51),spec.detail,14,WHITE)
+  text(Vector2(1000,y+69),"%s     •     %d pop"%[e.label(price.cost),price.pop],14,TEAM[0])
+  bar(Vector2(998,y+78),332,1-maxf(0,b.reserves_ready-b.clock)/b.CALL_DELAY,TEAM[0],2)
+
+ support_controls(b)
 
 func strategic(b):
  var e=b.supply
@@ -1329,10 +1341,8 @@ func strike_panel(b):
   text(Vector2(1000,y+57),spec.detail,14,WHITE)
   text(Vector2(1000,y+80),b.supply.label(spec.cost)+"    •    %ds cooldown"%spec.cool,14,GREY)
   bar(Vector2(998,y+96),331,1.0-float(ops.wait_time(b,i))/spec.cool,TEAM[0],3)
- text(Vector2(998,584),"Select a strike, then click its centre.",15,WHITE)
- text(Vector2(998,610),"For aircraft, click again to set direction.",15,WHITE)
- text(Vector2(998,636),"Target must be in sight." if game.fog else "Fog disabled • any map target",14,GOLD)
- text(Vector2(998,663),"Right click or Esc cancels targeting.",14,GREY)
+ text(Vector2(998,571),"Pick a visible target. Click twice for air runs." if game.fog else "Pick a target. Click twice for air runs.",14,GREY)
+ support_controls(b)
 
 func strike_outline(ops,i,p,axis,tint):
  var center=map_xy(p)

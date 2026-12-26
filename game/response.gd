@@ -174,38 +174,53 @@ func record_training(b,s):
  next_train[s]=b.clock+25
  note(b,s,"train","Training %s • %s"%[q.k,q.response_task.reason])
 
-# CPU support uses the same purchases as the player. Keep enough supplies
-# for the current production queues and reassess only every six seconds.
+# Both armies share the planner but spend from separate stocks. Blue support
+# is independent of automatic platoon assignments and recruitment.
+const SUPPORT_FLOORS=[Vector3.ZERO,Vector3(40,45,25),Vector3.ONE*100,Vector3.ONE*250,Vector3.ONE*500]
+var floor_index=1
+var auto_strikes=true
+var auto_reserves=true
+var targeting=-1
 var next_support=45.0
+
 func support(b):
- if not enabled[1] or b.victor>=0 or b.clock<next_support:return
+ if b.victor>=0 or b.clock<next_support:return
  next_support=b.clock+6
- var reserve=Vector3(40,45,25)
- for q in b.supply.queues[1]:reserve+=q.cost-q.spent
- var task=requests[1]
- if b.clock>=b.cpu_reserves_ready and not b.intel.views[1].is_empty():
+ if enabled[1]:plan_support(b,1,true,true)
+ if auto_reserves or (auto_strikes and targeting<0):
+  plan_support(b,0,auto_reserves,auto_strikes and targeting<0)
+
+func plan_support(b,s,reinforce,strike):
+ var reserve=SUPPORT_FLOORS[1 if s else floor_index]
+ if s==0 and targeting>=0:reserve+=b.strikes.SPECS[targeting].cost
+ for q in b.supply.queues[s]:reserve+=q.cost-q.spent
+ var task=requests[s]
+ var ready=b.cpu_reserves_ready if s else b.reserves_ready
+ if reinforce and b.clock>=ready and not b.intel.views[s].is_empty():
   if task.is_empty():
    var sites=b.points+b.supply.depots+b.bases
    var priority=0.0
    for i in sites.size():
     var site=sites[i]
-    if site.get("owner",site.get("side",-1))!=1 and not site.get("busy",false):continue
-    var row=b.intel.views[1][i]
+    if site.get("owner",site.get("side",-1))!=s and not site.get("busy",false):continue
+    var row=b.intel.views[s][i]
     if row.seen==0 or row.opposition<=row.balance*.85:continue
     var score=row.opposition-row.balance*.85+(100 if site.has("side") else 0)
     if score>priority:
      priority=score
      task={"index":i,"k":need(row),"p":site.p,"reason":"pressure"}
-  if not task.is_empty() and (not b.ocean or task.p.x*b.bases[1].p.x>0):
+  if not task.is_empty() and (not b.ocean or task.p.x*b.bases[s].p.x>0):
    var choice={"AT":2,"MED":3,"MTR":0,"MG":0}.get(task.k,1)
    if choice==0 and b.supply.wait_for(3):choice=1
-   if b.reserve_error(choice,1)=="" and b.supply.afford(1,b.reserve_price(choice,1).cost+reserve):
-    var group=b.call_reserves(choice,b.closest_lane(task.p.y),1)
+   if b.reserve_error(choice,s)=="" and b.supply.afford(s,b.reserve_price(choice,s).cost+reserve):
+    var group=b.call_reserves(choice,b.closest_lane(task.p.y),s)
     if group is Array:
      for u in group:
       if u.k in MOBILE:assign(b,u,task)
-     if b.diagnostics:b.diagnostics.event(b,"cpu_reserves",{"package":choice,"site":task.index})
- var ops=b.cpu_strikes
+     note(b,s,"auto_reserves","Called "+b.RESERVES[choice].name)
+     if b.diagnostics:b.diagnostics.event(b,"cpu_reserves" if s else "auto_reserves",{"side":s,"package":choice,"site":task.index})
+ if not strike:return
+ var ops=b.cpu_strikes if s else b.strikes
  if b.clock<ops.shared_ready or b.supply.wait_for(1):return
  # Bucket fresh contacts once. Never use hidden positions or old sightings
  # for targeting. Reject a footprint that would hit our own ground troops.
@@ -213,7 +228,7 @@ func support(b):
  var friendly=[]
  for u in b.army+b.posts:
   if u.hp<=0 or u.get("air",false) or u.has("invoice"):continue
-  if u.side==1:
+  if u.side==s:
    friendly.append(u.p)
    continue
   if not u.seen or u.get("cloaked",false) or u.has("i") and u.i not in [1,3,4,10]:continue
@@ -242,11 +257,12 @@ func support(b):
   if spread<9 and hard:choices.push_front(ops.LASER)
   if spread>9 and group.size()>=4:choices.reverse()
   for i in choices:
-   if not b.supply.afford(1,ops.SPECS[i].cost+reserve) or ops.problem(b,i,centre)!="":continue
+   if not b.supply.afford(s,ops.SPECS[i].cost+reserve) or ops.problem(b,i,centre)!="":continue
    var radius=[10,37,27][i]
    if friendly.any(func(p):return p.distance_to(centre)<radius):continue
    plan={"kind":i,"p":centre,"dir":axis}
    best=score
    break
  if plan!=null and ops.request(b,plan.kind,plan.p,plan.dir)=="":
-  if b.diagnostics:b.diagnostics.event(b,"cpu_strike",{"kind":plan.kind,"x":plan.p.x,"z":plan.p.y})
+  note(b,s,"auto_strike","Called "+ops.SPECS[plan.kind].title)
+  if b.diagnostics:b.diagnostics.event(b,"cpu_strike" if s else "auto_strike",{"side":s,"kind":plan.kind,"x":plan.p.x,"z":plan.p.y})

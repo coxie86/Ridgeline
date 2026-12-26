@@ -18,7 +18,13 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.68.8
+## Field guide for v0.68.9
+
+* Blue starts each match with Auto strikes and Auto reinforcements enabled. Open Strategy (B) and choose Strikes or Reinforcements to toggle either independently. Manual orders remain available.
+* Use minus and plus to set the stockpile protected from automatic support purchases. The default is 40 manpower, 45 materiel and 25 energy. Outstanding recruitment costs are protected separately.
+* While you aim a strike, automatic strikes wait and automatic reinforcement calls preserve the selected strike's cost. Manual and automatic calls share your team's normal costs and cooldowns.
+
+Flight and CPU support
 
 * Helicopters and jets maintain a steady cruise elevation across depressions. Helicopters look ahead for ridges and buildings. Aircraft still descend for landing, resupply and rooftop insertions.
 * The CPU can call artillery barrages, bombing runs and orbital lasers against visible groups. Red countdowns on the battlefield and strategy map warn of incoming enemy strikes.
@@ -60,7 +66,7 @@ Previous update (v0.68.4)
 
 Launcher 1.1 checks for this update on startup.
 
-[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.8/Ridgeline-3D-0.68.8-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.8/Ridgeline-3D-0.68.8-Linux.zip)
+[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.9/Ridgeline-3D-0.68.9-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.9/Ridgeline-3D-0.68.9-Linux.zip)
 
 ### v0.68.2
 
