@@ -172,6 +172,13 @@ static func model(k,u,wreck=false):
   k.box(2,2.72,0,3.7,.12,.5,paint)
   k.flush(deck)
  if wreck:
+  var shadow=MeshInstance3D.new()
+  shadow.name="Submerged"
+  shadow.mesh=PlaneMesh.new()
+  shadow.mesh.size=Vector2(length+2,6)
+  shadow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  shadow.material_override=submerged_material().duplicate()
+  n.add_child(shadow)
   if u.k=="LST":n.get_node("Cargo").visible=false
   if u.k=="GUN":n.get_node("DeckGun").position=Vector3(GUN_X,1.9,0)
   return n
@@ -255,3 +262,22 @@ static func pose(a,u,now):
  if u.k=="CRS":
   for gun in a.get_children():
    if gun.is_in_group("naval_guns"):gun.rotation.y=u.dir.angle()-u.bearing
+
+static var submerged:ShaderMaterial
+static func submerged_material():
+ if submerged:return submerged
+ submerged=ShaderMaterial.new()
+ submerged.shader=Shader.new()
+ submerged.shader.code="""shader_type spatial;
+ render_mode unshaded,depth_draw_never;
+ uniform float opacity=1.0;
+ void fragment(){
+  vec2 p=UV-vec2(.5);
+  p.y+=.015*sin(p.x*33.+TIME*1.8)+.009*sin(TIME*3.+p.x*72.);
+  float beam=.34-smoothstep(.20,.47,p.x)*.34;
+  float hull=(1.-smoothstep(beam-.08,beam+.025,abs(p.y)))*(1.-smoothstep(.38,.46,abs(p.x)));
+  float deck=1.-smoothstep(.09,.20,length(p+vec2(.11,.06)));
+  ALBEDO=mix(vec3(.004,.027,.047),vec3(.035,.17,.185),deck);
+  ALPHA=opacity*hull*(.48+.06*sin(p.y*34.+p.x*11.+TIME));
+ }"""
+ return submerged

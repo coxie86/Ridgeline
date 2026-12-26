@@ -18,11 +18,19 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.68.5
+## Field guide for v0.68.6
+
+* Both sides now recruit a gunboat, destroyer and cruiser automatically as funds allow, replacing losses. Transports follow crossing demand. Use Auto in the Dock tab to disable naval recruitment independently of the main recruitment switch.
+* Meridian compares seven landing routes using known contacts, defenses, objective priorities and recent landings. Spare infantry can raid nearby resources. Engineers can establish a forward barracks on a secured enemy shore with construction automation enabled.
+* Coastal machine guns, missile pods and gun batteries can spot and engage ships within their weapon ranges. Sunken ships leave a submerged silhouette beneath passing traffic.
+* Mortars, artillery, rocket salvos, fixed batteries and cruisers lead moving targets before firing. Unguided rounds stay on their original trajectories.
+* Both drone payloads follow the selected enemy after launch. The drone can maintain close contact within 48 m with a clear sightline. Ground strikes stay fixed.
+
+Water impacts and wrecks
 
 * Shells and other impacts on open water throw up spray and expanding ripples. Small rounds and heavy impacts have distinct splash sounds.
 * Open water no longer accumulates blast scars, cover or burning napalm. Explosive damage still applies.
-* Gunboats, transports, destroyers and cruisers leave combat immediately on destruction. Their hulls list and partially submerge over 5.5 to 9 seconds.
+* Gunboats, transports, destroyers and cruisers leave combat immediately on destruction. Their hulls list and submerge over 5.5 to 9 seconds.
 * Wrecks are scenery only. They disappear after five minutes or earlier when the shared limit of 160 remains is exceeded.
 
 Previous update (v0.68.4)
@@ -36,7 +44,7 @@ Previous update (v0.68.4)
 
 Launcher 1.1 checks for this update on startup.
 
-[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.5/Ridgeline-3D-0.68.5-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.5/Ridgeline-3D-0.68.5-Linux.zip)
+[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.6/Ridgeline-3D-0.68.6-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.6/Ridgeline-3D-0.68.6-Linux.zip)
 
 ### v0.68.2
 
@@ -88,8 +96,8 @@ Recruit a two-person support team from the barracks at 3:30. Each team takes 18 
 Select the team and choose Strike or UAV, then click the ground. All drones share a 45-second cooldown from launch. Range is 155 m. The team moves into range if needed.
 
 * Right-click an enemy or use Target or Strike to select the payload automatically.
-* Against a ground vehicle the drone tracks the visible target and deals 65 base damage to it alone. Armour and shields apply. If contact is lost before launch the team cancels its approach. After launch the drone flies to the last known position and misses unless it regains contact. Aircraft, ships and buildings are excluded.
-* Against infantry or empty ground, Strike sends a one-way drone to the marked position. It damages enemy infantry within 5 m. Moving squads can escape before impact. Armour and cover reduce damage.
+* Against a ground vehicle the drone tracks the visible target and deals 65 base damage to it alone. Armour and shields apply. If contact is lost before launch the team cancels its approach. If both team vision and close tracking are lost, the drone flies toward the last sighting and needs to regain contact to hit the vehicle. Aircraft, ships and buildings are excluded.
+* Against infantry, Strike follows the chosen squad and damages enemy infantry within 5 m of impact. Clicking empty ground sends the drone to that fixed position instead. Armour and cover reduce damage.
 * UAV reveals a 65 m radius for 18 seconds after arrival. It provides vision over obstacles. Concealed snipers still require close detection.
 * Auto starts enabled. The team targets spotted infantry or ground vehicles, or scouts an unseen objective. Choosing a drone switches the team to manual mode, even if you cancel aiming. Press Manual to restore automatic launches.
 

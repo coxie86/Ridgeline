@@ -28,6 +28,8 @@ func stage():
 var vehicle_turn=[0,0]
 var stock=[Vector3(260,430,160),Vector3(260,430,160)]
 var auto_train=[true,true]
+var auto_fleet=[true,true]
+var maritime=false
 var auto_build=[true,true]
 var yards=[[],[]]
 var queues=[[],[]]
@@ -313,6 +315,7 @@ func assign(s):
   var chosen=null
   for u in army:
    if not available(u,s) or (u.has("build_site") and not is_same(u.build_site,b)):continue
+   if maritime and u.p.x*b.p.x<0:continue
    if u.id==b.worker:
     chosen=u
     break
@@ -406,7 +409,8 @@ func cancel(s,site=-1):
  if index<0:return "Queue empty"
  var q=queues[s].pop_at(index)
  stock[s]+=q.spent
- if q.auto:auto_train[s]=false
+ if q.auto and q.k in FLEET:auto_fleet[s]=false
+ elif q.auto:auto_train[s]=false
  return q.k+" refunded"
 
 # Each active order occupies one appropriate production building.
@@ -518,10 +522,10 @@ func plan(s,battle=null):
   if q.site in [HQ,AIRFIELD] or q.k in FLEET:continue
   if vehicle(q.k):armour+=1
   else:pending+=1
- if s==1 and online(s,6) and not queues[s].any(func(q):return q.k in FLEET):
+ if auto_fleet[s] and online(s,6) and not queues[s].any(func(q):return q.k in FLEET):
   for ship in ["GUN","DDG","CRS"]:
    if count[ship]>0:continue
-   if afford(s,unit_cost(ship)):recruit(s,ship,1,true)
+   if afford(s,unit_cost(ship)+unit_cost("ENG")):recruit(s,ship,1,true)
    break
  while armour<online(s,3) and count.ENG>0 and count.RIF+count.HVI>=2:
   var types=["LT","IFV","ART","HT","RKT"]
@@ -634,7 +638,7 @@ func update(battle,dt):
    queue.remove_at(i)
    var slot=0 if q.k in FLEET else {"RIF":produced[s]%2,"MG":2,"ENG":3,"LT":4,"HT":4,"SNP":1,"MTR":2,"AT":3,"ART":2,"HVI":0,"RKT":2,"MED":3,"IFV":4,"AH":4,"TH":4,"JET":4,"DRN":2}[q.k]
    var u=battle.spawn(s,q.lane,q.k,slot,q.site) if q.k in FLEET else battle.spawn(s,q.lane,q.k,slot)
-   if q.k in FLEET:pass
+   if q.k in FLEET:u.patrol=q.auto
    elif q.site==HQ:u.p=battle.exit_position(u,battle.bases[s].p+Vector2((1-2*s)*12,0))
    elif u.air:
     u.p=yards[s][AIRFIELD].p+Vector2(0,-10)

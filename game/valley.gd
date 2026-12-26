@@ -253,7 +253,13 @@ func settle_ship(node,event):
  var depth=smoothstep(.08,1,t)
  var retire=smoothstep(sim.REMAINS_AGE-6,sim.REMAINS_AGE,age)
  node.rotation=Vector3(roll*(.64*tilt+.09*sin(t*TAU*2)*(1-t)),-event.angle,-.32*tilt+.17*depth)
- node.position.y=-2.35*depth-10*retire
+ node.position.y=-11.0*depth-10*retire
+ # The sea is opaque. Project a tinted silhouette onto the surface while
+ # the actual wreck sinks below it. Surface vessels still write depth.
+ var shadow=node.get_node("Submerged")
+ shadow.global_position=world(event.p,.018)
+ shadow.global_rotation=Vector3(0,-event.angle,0)
+ shadow.material_override.set_shader_parameter("opacity",smoothstep(.16,.52,depth)*(1-retire))
 
 func ground_level(p):
  if sim.ash:return sim.ash.height(p)
@@ -975,6 +981,10 @@ func command(i):
   return
  if i==-31:
   message(econ.recruit(0,"ENG",lane,false,econ.HQ))
+  return
+ if i==-33 and sim.ocean:
+  if not econ.auto_train[0]:message("Enable Auto recruit in Base first")
+  else:econ.auto_fleet[0]=not econ.auto_fleet[0]
   return
  if i==-32 and sim.ocean:
   placing=18

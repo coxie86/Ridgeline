@@ -45,10 +45,13 @@ func run():
   assert(hull.position.y<0 and absf(hull.rotation.x)>.1 and not hull.has_node("Wake"))
  b.clock+=10
  g.sync()
- for hull in g.visible_remains:assert(is_equal_approx(hull.position.y,-2.35))
+ for hull in g.visible_remains:
+  assert(hull.position.y<=-10)
+  var shadow=hull.get_node("Submerged")
+  assert(shadow.global_position.y<.03 and shadow.global_position.y>0 and shadow.material_override.get_shader_parameter("opacity")==1.0)
  b.clock=b.remains.front().time+b.REMAINS_AGE-2
  g.sync()
- for hull in g.visible_remains:assert(hull.position.y < -8)
+ for hull in g.visible_remains:assert(hull.get_node("Submerged").material_override.get_shader_parameter("opacity")<.5)
  assert(g.sprays.is_empty())
  b.clock+=3
  g.sync()

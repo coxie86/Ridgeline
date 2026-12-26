@@ -69,6 +69,7 @@ func in_bounds(p,margin=0):
 
 var city=false
 var ocean=false
+var landing_history=[{},{}]
 var next_wave=[0.0,0.0]
 var next_ferry=0.0
 var next_ship=[0.0,0.0]
@@ -346,6 +347,7 @@ func order(group,dest):
   u.erase("screen_goal")
   release_build(u)
   u.erase("cross_goal")
+  u.erase("raid_site")
   if u.has("salvo"):u.erase("salvo")
   if ocean and (u.has("ferry") or u.has("naval")):Navy.release_pair(self,u)
   u.erase("roof_wall")
@@ -718,13 +720,13 @@ func fire(u,t,secondary=false):
   power*=2.5
   u.cd*=1.65
  if gun=="RKT":
-  # Commit a ripple salvo to the original aim point.
+  # Account for each tube delay before committing the salvo.
   for j in 4:
    var offset=Vector2.from_angle(clock+j*2.4)*(.85*j)+dispersion(u.p,t.p,u.stats.range,8,j)
-   launch(u,t.p+offset,"ART",power,j)
+   launch(u,lead_point(u,t,"ART",j*.21)+offset,"ART",power,j)
    var rocket=rounds.back()
    rocket.salvo=j
-   rocket.aim=t.p
+   rocket.aim=lead_point(u,t,"ART",.315)
    rocket.time+=j*.21
    rocket.end+=j*.21
   return
@@ -735,7 +737,7 @@ func fire(u,t,secondary=false):
    launch(u,t.p,gun,power,0,t)
    return
   scatter=dispersion(u.p,t.p,u.stats.range,{"AT":4,"MTR":5,"ART":7}[gun])
-  launch(u,t.p+scatter*[1.0,.55,.22][bonus],gun,power)
+  launch(u,lead_point(u,t,gun)+scatter*[1.0,.55,.22][bonus],gun,power)
   return
  if gun=="SNP":
   events.SNP+=1
@@ -1329,9 +1331,12 @@ func think_unit(u,dt):
   g=enemy.p
   u.task="Close for pulse fire" if u.rail else "Close for MG fire"
  if ocean and u.target==null:
+  if u.has("raid_site") and not u.hold and not u.has("relief") and not u.has("guard_site") and not u.has("reserve_at") and not u.has("operation") and enemy==null:
+   g=u.raid_site.p
+   u.task="Secure resources"
   u.erase("cross_goal")
   if g.x*u.p.x<0 and not ash.water(g):u.cross_goal=g
-  elif not u.has("reserve_at") and not u.has("operation") and not u.has("guard_site") and held and u.p.x*d<0 and u.k in ["RIF","AT","HVI","LT","HT","IFV"] and u.slot!=1:
+  elif not u.has("raid_site") and not u.has("reserve_at") and not u.has("operation") and not u.has("guard_site") and held and u.p.x*d<0 and u.k in ["RIF","AT","HVI","LT","HT","IFV"] and u.slot!=1:
    u.cross_goal=points[4-s].p
  g=g.clamp(-extent,extent)
  move(u,g,dt)
@@ -1490,6 +1495,7 @@ func step(dt):
  if ocean and clock>=next_ferry:
   next_ferry=clock+1
   for side in 2:
+   Navy.assign_raids(self,side)
    Navy.dispatch(self,side)
    Navy.screen_convoys(self,side)
  if clock>=lines.next_check:lines.refresh(self)
@@ -1533,6 +1539,8 @@ func step(dt):
   if before!=u.p and not u.air and not u.has("naval"):
    resolve_motion(u,before)
    if not u.moving:u.still=stationary+dt
+  if not u.air and not u.has("naval") and dt>0:
+   u.travel_velocity=((u.p-before)/dt).limit_length(u.stats.speed*1.4)
   if victor>=0:
    clear_index()
    return
@@ -1621,6 +1629,7 @@ func visible_at(p,s=0,limit=700):
  for drone in drones:
   if drone.side==s and drone.active and drone.p.distance_squared_to(p)<=minf(limit,UAV_RADIUS)**2:return true
  for mast in posts:
+  if ocean and mast.side==s and mast.i in [1,3,4] and mast.hp>0 and mast.progress>=1 and mast.p.distance_squared_to(p)<=minf(limit,REACH[mast.i])**2 and ash.water(p) and not blocked(mast.p,p):return true
   if mast.i in [1,3,8] and mast.side==s and mast.hp>0 and mast.progress>=1 and mast.p.distance_to(p)<min(limit,post_sight(mast)) and not blocked(mast.p,p):return true
  var h=bases[s].p
  if p.distance_squared_to(h)<min(12,limit)**2 and not blocked(h,p):return true
@@ -1663,6 +1672,20 @@ var muzzle_provider=Callable()
 
 # Pivot height and bore length are shared with the model builder.
 const BORES={"MTR":Vector2(.14,1.32),"ART":Vector2(1.88,4.86),"RKT":Vector2(2.18,1.8),"Battery":Vector2(2,4.8),"Pod":Vector2(2.22,1.12)}
+# Estimate travel time at the predicted range. Only the aim point is
+# adjusted for target motion. Unguided rounds never retain a target.
+func lead_point(u,v,k,delay=0.0):
+ if not v.get("moving",false):return v.p
+ var velocity=v.dir*v.sail_speed if v.has("naval") else v.get("travel_velocity",v.dir*v.stats.speed)
+ var goal=v.p
+ for j in 3:
+  var distance=u.p.distance_to(goal)
+  var flight=distance/45.0
+  if k=="ART":flight=sqrt(maxf(3,distance*.22)/3.0)
+  if k=="MTR":flight=sqrt(maxf(4,distance*.48)/3.0)
+  goal=v.p+velocity*(flight+delay)
+ return goal.clamp(-extent,extent)
+
 func launch(u,p,k,power,tube=0,lock=null):
  var mine=k=="FRAG" and u.get("i",-1)==0
  var dist=u.p.distance_to(p)
@@ -2029,12 +2052,14 @@ var scars=[]
 var priorities={}
 var reserve_grenades=false
 func reinforce(side):
+ if ocean:Navy.outpost(self,side)
  var friendly=posts.filter(func(a):return a.side==side and a.hp>0)
  if friendly.filter(func(a):return a.progress<1).size()>=2:return
  # Spread the first line across held objectives before adding a second layer.
  for layer in 3:
   for site in points:
    if site.owner!=side or site.busy:continue
+   if ocean and (ash.water(site.p) or not army.any(func(v):return v.k=="ENG" and v.side==side and v.hp>0 and v.p.x*site.p.x>0)):continue
    var local=friendly.filter(func(a):return a.p.distance_to(site.p)<13)
    if local.size()!=layer:continue
    var type=[1,3,1,4][(points.find(site)+side)%4]
@@ -2097,6 +2122,7 @@ func work_post(u,dt):
  var assigned=posts.filter(func(a):return a.worker==u.id and a.hp>0 and a.progress<1)
  for a in (posts if assigned.is_empty() else assigned):
   if a.has("invoice") or a.hp<=0 or a.side!=u.side or a.progress>=1 or a.worker not in [0,u.id]:continue
+  if ocean and a.p.x*u.p.x<0:continue
   a.worker=u.id
   u.task=WORKS[a.i]
   if u.p.distance_to(a.p)>1.6:move(u,a.p,dt)
@@ -2161,9 +2187,12 @@ func fixed_step(dt):
   for v in army:
    if v.air or v.side==a.side or v.hp<=0:continue
    var r=a.p.distance_to(v.p)
-   if r<MIN_REACH[a.i] or r>REACH[a.i] or (a.i!=0 and not v.seen):continue
+   if r<MIN_REACH[a.i] or r>REACH[a.i]:continue
+   if v.has("naval"):
+    if a.i not in [1,3,4] or not v.seen:continue
+   elif a.i!=0 and not v.seen:continue
    if a.i in [1,3] and blocked(a.p,v.p):continue
-   if v.k in ["MTR","ART","RKT"]:targets.push_front(v)
+   if v.k in ["MTR","ART","RKT"] or (v.has("naval") and a.i in [3,4]):targets.push_front(v)
    else:targets.append(v)
   if a.i==4:
    for other in posts:
@@ -2177,10 +2206,10 @@ func fixed_step(dt):
    elif a.i==1:fire(a,v)
    elif a.i==3:
     if not v.tank:continue
-    launch(a,v.p+dispersion(a.p,v.p,REACH[3],3),"AT",60)
+    launch(a,lead_point(a,v,"AT")+dispersion(a.p,v.p,REACH[3],3),"AT",60)
     a.cd=6
    elif a.i==4:
-    launch(a,v.p+dispersion(a.p,v.p,REACH[4],7),"ART",65)
+    launch(a,lead_point(a,v,"ART")+dispersion(a.p,v.p,REACH[4],7),"ART",65)
     a.cd=16
    break
 
@@ -2217,7 +2246,7 @@ func focus_fire(group,enemy):
    if not drone_target(enemy):
     feedback="Select infantry or a ground vehicle"
     continue
-   feedback=ability(u,162,enemy.p,enemy.id if enemy.tank else 0)
+   feedback=ability(u,162,enemy.p,enemy.id)
    if feedback.contains("launched") or feedback=="Moving into range":count+=1
    continue
   if u.has("naval"):
@@ -2277,7 +2306,7 @@ func ability(u,action,p,drone_id=0):
    deploy_mine(u,p)
    return "Mine drone dispatched"
   launch_drone(u,p,action==163,drone_id)
-  if drone_id:return "Anti-vehicle drone launched"
+  if drones.back().k=="AT":return "Anti-vehicle drone launched"
   return "Surveillance UAV launched" if action==163 else "Strike drone launched"
  if action in [160,161] and u.k=="JET":
   if u.bombs<=0:return "Returning to rearm"
@@ -2490,17 +2519,20 @@ func update_mine(r,dt):
 func drone_target(v):
  return not v.has("i") and not v.has("naval") and not v.air
 
-func drone_contact(id,side):
+func drone_contact(id,side,seeker=null):
  for v in army:
   if v.id==id and v.side!=side and v.hp>0 and drone_target(v):
+   if v.get("cloaked",false):return null
    if v.seen or (side==0 and not command_fog):return v
+   if seeker!=null and seeker.distance_to(v.p)<=48 and not blocked(seeker,v.p):return v
    break
  return null
 
 func launch_drone(u,p,scout,drone_id=0):
+ var contact_unit=drone_contact(drone_id,u.side) if drone_id else null
  u.drone_ready=clock+DRONE_RELOAD
  drones.append({"side":u.side,"p":u.p,"goal":p,"scout":scout,"active":false,
-  "bearing":u.p.direction_to(p).angle(),"until":0.0,"source":u.record,"drone_id":drone_id,"k":"AT" if drone_id else "FRAG"})
+  "bearing":u.p.direction_to(p).angle(),"until":0.0,"source":u.record,"drone_id":drone_id,"k":"AT" if contact_unit!=null and contact_unit.tank else "FRAG"})
 
 func auto_launch(u,objective):
  u.scan_at=clock+2
@@ -2510,11 +2542,11 @@ func auto_launch(u,objective):
   if v.side==u.side or v.hp<=0 or not drone_target(v) or not v.seen:continue
   var dist=u.p.distance_to(v.p)
   if dist>nearest:continue
-  if drones.any(func(r):return r.side==u.side and not r.has("mine") and not r.scout and (r.drone_id==v.id if v.tank else not r.drone_id and r.goal.distance_to(v.p)<STRIKE_RADIUS)):continue
+  if drones.any(func(r):return r.side==u.side and not r.has("mine") and not r.scout and (r.drone_id==v.id or (not v.tank and r.k=="FRAG" and r.goal.distance_to(v.p)<STRIKE_RADIUS))):continue
   nearest=dist
   target=v
  if target!=null:
-  launch_drone(u,target.p,false,target.id if target.tank else 0)
+  launch_drone(u,target.p,false,target.id)
  elif u.p.distance_to(objective)<=DRONE_RANGE and not visible_at(objective,u.side):
   if not drones.any(func(r):return r.side==u.side and r.scout and r.goal.distance_to(objective)<UAV_RADIUS):
    launch_drone(u,objective,true)
@@ -2533,11 +2565,11 @@ func update_drones(dt):
     drones.remove_at(i)
     visibility_due=0
    continue
-  var vehicle=null
+  var tracked=null
   if r.drone_id:
-   vehicle=drone_contact(r.drone_id,r.side)
-   if vehicle!=null:
-    r.goal=vehicle.p
+   tracked=drone_contact(r.drone_id,r.side,r.p)
+   if tracked!=null:
+    r.goal=tracked.p
     r.bearing=r.p.direction_to(r.goal).angle()
   r.p=r.p.move_toward(r.goal,dt*48)
   if r.p!=r.goal:continue
@@ -2547,13 +2579,13 @@ func update_drones(dt):
    visibility_due=0
    continue
   drones.remove_at(i)
-  if r.drone_id:
-   if vehicle!=null:
-    var damage=65*resistance(vehicle,"AT")*supply.damage_scale(vehicle)
-    damage=absorb(vehicle,damage,r,"AT")
+  if r.k=="AT":
+   if tracked!=null:
+    var damage=65*resistance(tracked,"AT")*supply.damage_scale(tracked)
+    damage=absorb(tracked,damage,r,"AT")
     if damage<=0:continue
-    hit_unit(vehicle,damage,r.source)
-    vehicle.incoming=2
+    hit_unit(tracked,damage,r.source)
+    tracked.incoming=2
    shot.emit(r.p,r.p,"wreck",r)
    continue
   drone_blast(r,85)

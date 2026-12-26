@@ -3,6 +3,7 @@ const Coast=preload("res://strait.gd")
 const TYPES=["LST","DDG","CRS","GUN"]
 const TITLES=["Transport","Destroyer","Cruiser","Gunboat"]
 static func setup(b):
+ b.supply.maritime=true
  for i in 3:
   b.cfg.units[TYPES[i]]={"troops":0,"armor":[.88,.68,.55][i],"speed":[22,32,21][i],"range":[0,240,440][i],"damage":[0,32,56][i],"reload":[0,2.1,6][i],"cost":[160,370,540][i],"seconds":[12,24,36][i],"pop":[18,36,55][i],"limit_per_1000":[8,5,4][i]}
  b.cfg.units.GUN={"troops":0,"armor":.82,"speed":38,"range":240,"damage":25,"reload":2.4,"cost":265,"seconds":18,"pop":25,"limit_per_1000":5}
@@ -182,11 +183,25 @@ static func dispatch(b,s):
   if not valid(v) or v.has("ferry") or v.hold or v.hp<24 or v.wall>=0 or v.dig>=0:continue
   var goal=v.target
   if goal==null and (v.has("operation") or v.has("reserve_at") or v.has("relief") or v.has("guard_site")):continue
+  if goal==null and v.has("raid_site"):continue
   if goal==null:goal=v.get("cross_goal")
   if goal==null or v.p.x*goal.x>=0 or Coast.water(goal):continue
   var job={"unit":v,"dest":goal}
   if v.target!=null:demand.push_front(job)
   else:demand.append(job)
+ # Send a spare engineer to establish a base after a successful landing.
+ if b.supply.auto_build[s] and b.response.enabled[s] and not fleet.is_empty():
+  var engineers=b.army.filter(func(v):return b.supply.available(v,s) and not v.has("ferry") and not v.hold and not v.has("build_site"))
+  var home=b.bases[s].p
+  if engineers.size()>1 and not b.army.any(func(v):return v.k=="ENG" and v.side==s and v.p.x*home.x<0) and not b.army.any(func(a):return a.side==s and a.k=="LST" and (a.manifest+a.waiting).any(func(v):return v.k=="ENG")):
+   for site in b.points+e.depots:
+    if site.owner!=s or site.busy or site.p.x*home.x>=0:continue
+    for eng in engineers:
+     if e.yards[s].any(func(a):return a.worker==eng.id) or b.posts.any(func(a):return a.worker==eng.id):continue
+     var index=demand.find_custom(func(job):return job.unit.target==null)
+     demand.insert(index if index>=0 else demand.size(),{"unit":eng,"dest":site.p})
+     break
+    break
  # Send one automatic landing craft first. Explicit crossing orders bypass
  # the wave limit. Resume after a foothold, or try again if the wave fails.
  var beach=b.points[4-s]
@@ -199,13 +214,22 @@ static func dispatch(b,s):
    wave=true
    b.next_wave[s]=b.clock+72
   var first=demand[0]
+  var manual=first.unit.target!=null
+  var route=null
+  if first.unit.k!="ENG" and first.unit.target==null and first.unit.p.x*b.bases[s].p.x>0 and b.response.enabled[s]:
+   route=landing(b,s)
+   if route==null:return
   for job in demand.duplicate():
-   if first.unit.p.distance_to(job.unit.p)>140 or first.dest.distance_to(job.dest)>200:continue
+   if (manual!=(job.unit.target!=null)) or (not manual and (first.unit.k=="ENG")!=(job.unit.k=="ENG")):continue
+   if first.unit.p.distance_to(job.unit.p)>140 or (route==null and first.dest.distance_to(job.dest)>200):continue
    if not can_board(ship,job.unit):continue
-   pickup(b,ship,job.unit,job.dest)
+   pickup(b,ship,job.unit,route.site.p if route!=null else job.dest)
+   if route!=null:
+    ship.crossing=route.beach
+    b.landing_history[s][route.beach.y]=b.clock
    demand.erase(job)
    if used(ship)==CAPACITY:break
- if demand.is_empty() or not e.auto_train[s]:return
+ if demand.is_empty() or not e.auto_train[s] or not e.auto_fleet[s]:return
  if b.response.enabled[s] and wave and not foothold and demand[0].unit.target==null:return
  var count=e.committed(s,"LST")
  if count>=AUTO_LIMIT or e.queues[s].any(func(q):return q.k=="LST"):return
@@ -281,7 +305,7 @@ static func update(b,u,dt):
  if u.k=="LST":
   transport(b,u)
   return
- if u.side and u.target==null:u.target=Vector2(-230,0) if u.k=="CRS" else Vector2(0,-48)
+ if (u.side or u.get("patrol",false)) and u.target==null and not u.hold:u.target=Vector2((1-2*u.side)*230,0) if u.k=="CRS" else Vector2(0,-48)
  if u.cd>0:return
  if u.has("salvo"):
   var point=u.salvo
@@ -304,7 +328,7 @@ static func update(b,u,dt):
  u.cd=u.stats.reload
  if u.k=="DDG":b.launch(u,victim.p,"AT",u.stats.damage,0,victim)
  else:
-  barrage(b,u,victim.p)
+  barrage(b,u,b.lead_point(u,victim,"ART"))
 
 static func barrage(b,u,point):
  u.bearing=u.p.direction_to(point).angle()
@@ -323,8 +347,8 @@ static func gunboat(b,u,dt):
   u.target=null
  if focus!=null:
   u.target=focus.p if u.p.distance_to(focus.p)>u.stats.range*.92 else null
- elif u.side and u.target==null and not u.hold:
-  u.target=Vector2(-490,60)
+ elif (u.side or u.get("patrol",false)) and u.target==null and not u.hold:
+  u.target=Vector2((1-2*u.side)*490,60)
  sail(u,dt)
  if u.cd>0:return
  var victim=null
@@ -378,7 +402,7 @@ static func screen_convoys(b,s):
   if not b.response.enabled[s] or u.retreat or u.hp<=0:continue
   if u.k=="LST":
    if not u.manifest.is_empty() and u.target!=null and not Coast.water(u.target):convoy.append(u)
-  elif not u.hold and not u.pursuit and not u.has("manual_until") and not u.has("salvo") and (s or u.target==null):
+  elif not u.hold and not u.pursuit and not u.has("manual_until") and not u.has("salvo") and (s or u.target==null or u.get("patrol",false)):
    if u.k=="GUN":escorts.append(u)
    elif u.k=="CRS":batteries.append(u)
  for ship in convoy:
@@ -394,3 +418,90 @@ static func screen_convoys(b,s):
  # Idle gunboats secure the central supply link when no crossing needs cover.
  if b.response.enabled[s] and not escorts.is_empty() and b.points[1].owner!=s:
   escorts[0].screen_goal=Vector2(0,24*(1-2*s))
+
+# Use only contacts available to this side. Remembered mobile threats
+# lose weight much faster than emplacements.
+static func danger(b,s,point):
+ var risk=0.0
+ for c in b.intel.memory[s].values():
+  var d=c.p.distance_to(point)
+  if d>c.reach+35 or d<c.minimum:continue
+  var confidence=c.quality/(1.0+(b.clock-c.time)/(75 if c.fixed else 18))
+  risk+=confidence*(c.power[0]+c.power[1]+c.power[3]+c.power[4])*(1 if d<c.reach else .4)
+ return risk
+
+static func landing(b,s):
+ var best=-INF
+ var choice=null
+ var sign_x=1-2*s
+ for y in [-310,-185,-95,0,95,185,310]:
+  var beach=Vector2(sign_x*(Coast.coast(y)+4),y)
+  var risk=danger(b,s,beach)+danger(b,s,beach-Vector2(sign_x*110,0))*.5
+  var recent=b.clock-b.landing_history[s].get(float(y),-200)
+  var cost=risk+maxf(0,1-recent/165.0)*34
+  for site in b.points+b.supply.depots+[b.bases[1-s]]:
+   if site.p.x*sign_x<=0 or site.p.distance_to(beach)>480:continue
+   if site.get("owner",-1)==s and not site.get("busy",false):continue
+   var priority=b.priorities.get(site.p,1) if s==0 else 1
+   if priority==0:continue
+   var score=priority*24-cost-site.p.distance_to(beach)*.07-danger(b,s,site.p)*.55
+   if site.has("hp"):score-=25
+   elif not site.has("depot"):score+=6
+   if score>best:
+    best=score
+    choice={"site":site,"beach":beach}
+ return choice
+
+# Reserve most infantry for the main front and keep raids committed.
+static func assign_raids(b,s):
+ var pool=[]
+ var taken={}
+ for v in b.army:
+  if v.side!=s or v.k not in ["RIF","HVI","AT"]:continue
+  if not b.response.enabled[s] or not b.response.available(v) or v.has("operation") or v.has("reserve_at") or v.has("relief") or v.has("guard_site"):
+   v.erase("raid_site")
+   continue
+  if v.has("raid_site"):
+   if v.raid_site.owner!=s and b.clock<v.raid_until and (s or b.priorities.get(v.raid_site.p,1)>0):
+    taken[v.raid_site.p]=true
+    continue
+   v.erase("raid_site")
+  pool.append(v)
+ var limit=mini(3,floori((pool.size()+taken.size())/3.0))
+ while taken.size()<limit:
+  var best=-INF
+  var unit=null
+  var objective=null
+  for site in b.supply.depots:
+   if site.owner==s or taken.has(site.p):continue
+   var priority=b.priorities.get(site.p,1) if s==0 else 1
+   if not priority:continue
+   var value=priority*24-danger(b,s,site.p)
+   for v in pool:
+    var d=v.p.distance_to(site.p)
+    if d>460 or v.p.x*site.p.x<0:continue
+    var score=value-d*.05
+    if score<=best or score<0:continue
+    unit=v
+    objective=site
+    best=score
+  if unit==null:break
+  unit.raid_site=objective
+  unit.raid_until=b.clock+120
+  taken[objective.p]=true
+  pool.erase(unit)
+
+static func outpost(b,s):
+ var e=b.supply
+ if not b.response.enabled[s] or not e.auto_build[s]:return
+ var home=b.bases[s].p
+ var cost=e.split(e.price(1))
+ if not e.afford(s,cost+e.unit_cost("ENG")):return
+ if e.yards[s].any(func(a):return a.kind==1 and a.paid and a.p.x*home.x<0):return
+ for site in b.points+e.depots:
+  if site.p.x*home.x>=0 or site.owner!=s or site.busy:continue
+  if not b.army.any(func(v):return e.available(v,s) and not v.hold and not v.has("build_site") and v.p.distance_to(site.p)<90):continue
+  var pad={"kind":1,"p":site.p+Vector2(0,22)}
+  if b.auto_pad(s,pad):
+   e.add_site(s,1,pad.p)
+   return

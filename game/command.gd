@@ -101,7 +101,7 @@ func _draw():
    if r.active:
     ring(r.p,b.UAV_RADIUS,Color(TEAM[0],.5))
     text(centre+Vector2(0,-12),"UAV %ds"%ceili(r.until-b.clock),13,WHITE,true)
-   elif r.drone_id:
+   elif r.k=="AT":
     ring(r.goal,2,GOLD)
     text(centre+Vector2(0,-12),"AT",13,GOLD,true)
    elif not r.scout:ring(r.goal,b.STRIKE_RADIUS,GOLD)
@@ -537,8 +537,9 @@ func panel(e):
   text(Vector2(1001,254),e.label(e.unit_cost("ENG"))+"   •   %d pop"%e.cfg.units.ENG.pop,14,GOLD)
   text(Vector2(1001,284),"HQ trains engineers without a barracks.",14,GREY)
  elif tab==5:
-  button(-26,997,498,140,"View dock")
-  button(-32,1142,498,189,"Dock "+e.label(e.split(e.price(6))))
+  button(-26,997,498,82,"View")
+  button(-33,1083,498,92,"Auto "+("ON" if e.auto_fleet[0] and e.auto_train[0] else "OFF"),e.auto_fleet[0] and e.auto_train[0])
+  button(-32,1179,498,152,"Dock "+e.label(e.split(e.price(6))))
   for i in e.FLEET.size():
    var code=e.FLEET[i]
    var spec=e.cfg.units[code]
