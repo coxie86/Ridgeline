@@ -78,6 +78,7 @@ func uniform_part(parent,key):
   mat.vertex_color_use_as_albedo=true
   mat.vertex_color_is_srgb=true
   mat.roughness=.9
+  preload("res://visuals.gd").detail(mat)
   st.set_material(mat)
   uniform_meshes[key]=st.commit()
  var view=MeshInstance3D.new()
@@ -110,6 +111,7 @@ func flush(parent,override=null):
    mat.uv1_triplanar=true
    mat.uv1_world_triplanar=true
    mat.uv1_scale=Vector3.ONE*.13
+  if not override:preload("res://visuals.gd").detail(mat,k in [4,5])
   geo.material=override if override else mat
   # A map-wide MultiMesh has one bounding box. Split static scenery
   # spatially so off-camera tiles can be culled in colour and shadow passes.

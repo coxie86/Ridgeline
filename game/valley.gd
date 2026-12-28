@@ -12,6 +12,7 @@ static var weather=0
 static var time_of_day=1
 var conditions=preload("res://conditions.gd").new()
 var weapons=preload("res://weapon_light.gd").new()
+var visuals=preload("res://visuals.gd").new()
 var lighting=preload("res://lighting.gd").new()
 static var quick=false
 static var hq_only=false
@@ -456,6 +457,7 @@ func trace(a,b,gun,source=null):
    splash(a,clampf(radius*.31,1.0,2.5))
    return
   var height=source.impact.y-sim.surface(a) if aerial else 0.0
+  visuals.burst(world(a,height+.35))
   effects.append([a,sim.clock,source!=null and source.get("k","")=="ART",aerial,height])
   var kind=source.get("k","") if source!=null else ""
   audio.at(self,{"FRAG":"frag","RAIL":"RAIL","IFV":"IFV"}.get(kind,"impact"),a)
@@ -572,6 +574,7 @@ func _ready():
  add_child(sun)
  add_child(conditions)
  conditions.configure(cam,sun,weather,time_of_day)
+ visuals.setup(self)
  lighting.setup(self)
  weapons.setup(self)
  if sim.ash:sim.ash.render(self,kit)

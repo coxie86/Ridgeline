@@ -1,4 +1,10 @@
-RIDGELINE 3D     /     0.68.9     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.68.10     /     ASHFALL CRATER
+
+* Standard graphics now use shared procedural normal, roughness and ambient occlusion maps on models and selected terrain, a weather and time-dependent HDR panorama, softer sun shadows and pooled impact particles. Meridian adds a reduced-resolution planar ocean reflection.
+* For screen-space ambient occlusion, light scattering through foliage and volumetric lighting, save Standard in Options, reopen Options and choose Restart in Forward+. This requires Vulkan-capable hardware on Linux or a compatible modern graphics driver on Windows. Normal launches return to Compatibility.
+* On slower machines, choose Graphics → Performance to skip the new passes, reduce 3D resolution and disable sun shadows and MSAA.
+
+Support automation
 
 * Blue starts each match with Auto strikes and Auto reinforcements enabled. Open Strategy (B) and choose Strikes or Reinforcements to toggle either independently. Manual orders remain available.
 * Use minus and plus to set the stockpile protected from automatic support purchases. The default is 40 manpower, 45 materiel and 25 energy. Outstanding recruitment costs are protected separately.

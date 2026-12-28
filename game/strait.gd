@@ -53,6 +53,8 @@ func render(g,k):
  var mat=ShaderMaterial.new()
  mat.shader=Shader.new()
  mat.shader.code="""shader_type spatial;
+ uniform sampler2D reflection : filter_linear, repeat_disable;
+ uniform bool reflecting=false;
  varying vec2 p;
  void vertex(){p=VERTEX.xz;}
  float grain(vec2 v){return fract(sin(dot(v,vec2(17.27,53.77)))*1735.81);}
@@ -67,10 +69,17 @@ func render(g,k):
  vec3 land=mix(vec3(.57,.46,.28),grass,smoothstep(4.,13.,shore+2.*n))+n*.036;
  if(abs(abs(p.x)-700.)<3.5 && abs(p.y)<300.)land=vec3(abs(abs(p.x)-700.)<.09 && mod(p.y,6.)<3.?.62:.105)+n*.022;
  ALBEDO=shore<0.?sea:land;
+ if(reflecting && shore<0.){
+  vec2 coord=vec2(1.-SCREEN_UV.x,SCREEN_UV.y)+vec2(w*.0015,(w+n)*.003);
+  float fresnel=.13+.32*pow(1.-abs(dot(NORMAL,VIEW)),3.);
+  ALBEDO*=1.-fresnel;
+  EMISSION=texture(reflection,coord).rgb*fresnel;
+ }
  ROUGHNESS=shore<0.?.45:1.;
  }"""
  surface.material_override=mat
  g.add_child(surface)
+ g.visuals.ocean(surface,mat)
  var rng=RandomNumberGenerator.new()
  rng.seed=813
  k.tile_span=128

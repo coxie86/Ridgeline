@@ -112,6 +112,11 @@ func _draw():
   text_at(105,609,"Could not save preferences." if error else "Performance uses 75% 3D resolution, no sun shadows or MSAA.",15,GOLD if error else DIM)
   button(20,105,634,196,"Apply and save",true)
   button(21,315,634,174,"Defaults")
+  draw_rect(Rect2(758,161,476,184),Color("0e2028f5"))
+  button(23,780,185,438,"Restart in Compatibility" if RenderingServer.get_rendering_device() else "Restart in Forward+")
+  text_at(780,261,"Forward+ requires modern graphics hardware.",16,WHITE)
+  text_at(780,289,"Use Standard for volumetric light and SSAO.",16,WHITE)
+  text_at(780,317,"One session only. Apply settings first.",16,GOLD)
   button(22,503,634,203,"Back")
 
 func choose(id):
@@ -124,6 +129,11 @@ func choose(id):
    else:
     Pref.apply(get_window())
     options=false
+  elif id==23:
+   var args=["--rendering-method","gl_compatibility" if RenderingServer.get_rendering_device() else "forward_plus"]
+   if OS.has_feature("editor"):args.append_array(["--path",ProjectSettings.globalize_path("res://")])
+   if OS.create_process(OS.get_executable_path(),args)>0:get_tree().quit()
+   else:error=true
   elif id==21:pending=Pref.DEFAULTS.duplicate()
   elif id==22:options=false
   elif id>=0 and id<LABELS.size()*2:

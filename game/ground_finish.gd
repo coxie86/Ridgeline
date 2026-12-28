@@ -8,6 +8,9 @@ static func material(weather,ash):
 shader_type spatial;
 render_mode cull_disabled;
 uniform sampler2D field : repeat_enable, filter_linear_mipmap;
+uniform bool detailed;
+uniform sampler2D normals : repeat_enable, filter_linear_mipmap;
+uniform sampler2D finish : repeat_enable, filter_linear_mipmap;
 uniform bool crater;
 uniform float wet;
 uniform float frost;
@@ -41,11 +44,23 @@ void fragment(){
  SPECULAR=.19+damp*.21;
  // Small perturbations in world space retain the mesh's crater slopes.
  vec2 bump=(grain.gb-.5)*.23+(soil.gb-.5)*.095;
+ if(detailed){
+  vec2 micro=texture(finish,p*.21).rg;
+  bump+=(texture(normals,p*.21).rg-.5)*.52;
+  ROUGHNESS*=mix(1.,micro.g,.6);
+  AO=micro.r;
+ }
  NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(bump.x,0.0,bump.y)*(1.0-.67*damp));
 }
 """
  var mat=ShaderMaterial.new()
  mat.shader=shader
+ if not preload("res://preferences.gd").values[6]:
+  var fx=preload("res://visuals.gd")
+  fx.maps()
+  mat.set_shader_parameter("detailed",true)
+  mat.set_shader_parameter("normals",fx.normal_map)
+  mat.set_shader_parameter("finish",fx.finish)
  var noise=FastNoiseLite.new()
  noise.seed=621
  noise.frequency=.022
