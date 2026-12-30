@@ -1,8 +1,12 @@
-RIDGELINE 3D     /     0.68.12     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.68.13     /     ASHFALL CRATER
+
+* Conventional cruiser range falls from 440 to 420 m and damage per shell from 56 to 53.
+* Railgun cruiser range rises from 440 to 460 m and damage per shot from 72 to 76.
+* Salvo size, reload time, blast radius and research costs are unchanged.
 
 * Train jets at the Airfield and cruisers at the Dock from HQ Tier 2. The strategic bombing run remains Tier 3.
 * On naval maps, HQ Tier 3 unlocks Cruiser railguns in the Armory. One purchase upgrades all current and future friendly cruisers independently of tank railguns. Cost is 140 manpower, 560 materiel and 700 energy.
-* Railguns fire three fast, accurate armour-piercing shots out to 440 m. Each deals 72 base damage instead of 56. Reload increases from 6 to 8 seconds and blast radius drops from 5.5 to 3.5 m. Both automatic fire and manual bombardment use the new weapons.
+* Railguns fire three fast, accurate armour-piercing shots out to 460 m. Each deals 76 base damage instead of 53. Reload increases from 6 to 8 seconds and blast radius drops from 5.5 to 3.5 m. Both automatic fire and manual bombardment use the new weapons.
 
 HQ progression
 
@@ -154,7 +158,7 @@ Direct fire loses accuracy gradually after its close range band. In the open, ri
 
 IFVs reach 95 m, light tanks 130 m and heavy tanks 165 m or 205 m with a railgun. Tank machine guns reach 68 m and upgraded heavy pulse guns reach 80 m. Each mount tracks accuracy separately.
 
-AT missiles reach 120 m, gunship missiles 140 m, SAMs 200 m and jet missiles 240 m. Guided missiles retain tracking and flare counterplay. Mortars reach 145 m, mobile artillery 230 m, rocket trucks 255 m and fixed artillery 265 m. Unguided fire spreads with distance. Cruiser range drops from 550 m to 440 m so bombardment requires a closer approach.
+AT missiles reach 120 m, gunship missiles 140 m, SAMs 200 m and jet missiles 240 m. Guided missiles retain tracking and flare counterplay. Mortars reach 145 m, mobile artillery 230 m, rocket trucks 255 m and fixed artillery 265 m. Unguided fire spreads with distance. Cruisers reach 420 m with conventional guns or 460 m with railguns.
 
 Starting gun and missile posts spot ground targets to 65 m, newly built posts to 135 m. Use observers or a 220 m sensor mast for distant contacts. Direct fire still needs a clear path. Rifle and heavy squads advance under light pressure while exchanging distant fire.
 
@@ -181,7 +185,7 @@ On Meridian, order ground units to a destination on the opposite land mass. Both
 * LST transports have four spaces. An infantry squad uses one and a ground vehicle uses two. For manual pickup, select a group and right-click a transport. When boarding finishes, right-click land to unload or open water to sail. Embarked units count toward population and are lost if their ship sinks.
 * DDG destroyer detects contacts within 650 m and automatically engages aircraft within 240 m with guided missiles dealing 32 base damage.
 * GUN gunboat trains in 18 seconds for 25 population. Its single 240 m deck cannon reloads in 2.4 seconds. Right-click a visible ship or shore target to prioritise it. Otherwise the boat engages ships first. Its sight range is 265 m, allowing it to spot beyond its gun range. It cannot fire at aircraft.
-* CRS cruiser fires three shells per salvo out to 440 m. Choose Bombard ground or Shift + right-click a location on the strategy map. Sail within range before ordering a salvo. Destroyers can spot targets for cruisers.
+* CRS cruiser fires three shells per salvo out to 420 m with conventional guns or 460 m with railguns. Choose Bombard ground or Shift + right-click a location on the strategy map. Sail within range before ordering a salvo. Destroyers can spot targets for cruisers.
 
 Open Build from Strategy or a selected engineer. Base contains production and support buildings. Fortifications contains trenches, bunkers, towers, hospitals and sensors. Weapons contains mines, guns, launchers and interceptors.
 

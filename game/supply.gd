@@ -5,7 +5,7 @@ const POSTS=["Power plant","Barracks","Barracks","Vehicle depot","Armory","Airfi
 const AIRFIELD=5
 const FLEET=preload("res://navy.gd").TYPES
 const TECH=["Ceramic plates","Thermal sights","Trauma kits","Loader assist","Composite armour","Miniguns","Gauss rifles","Energy shields","Railguns","Pulse rifles","Sniper cloak","Cruiser railguns"]
-const BENEFIT=["Infantry take 15% less damage","Infantry sight +4, excluding snipers","Medics stabilise in 2 seconds instead of 3","Vehicle primary reload time −15%","Vehicles take 15% less damage","MG squads • 20 rounds/s after spin-up","Heavy infantry • range 68, 14 damage","Ground vehicles • 60 rechargeable HP","Heavy tanks • railgun + heavy pulse gun","RIF • 7.2 damage, 50 m, 86% close","Snipers • 60% speed, 10s lock after firing","Cruisers • 72 damage, 440 m, 8s reload"]
+const BENEFIT=["Infantry take 15% less damage","Infantry sight +4, excluding snipers","Medics stabilise in 2 seconds instead of 3","Vehicle primary reload time −15%","Vehicles take 15% less damage","MG squads • 20 rounds/s after spin-up","Heavy infantry • range 68, 14 damage","Ground vehicles • 60 rechargeable HP","Heavy tanks • railgun + heavy pulse gun","RIF • 7.2 damage, 50 m, 86% close","Snipers • 60% speed, 10s lock after firing","Cruisers • 76 damage, 460 m, 8s reload"]
 const PRICE=[260,220,150,330,380,420,820,980,1250,760,650,1400]
 const MINIGUN=5
 const GAUSS=6
@@ -307,7 +307,7 @@ func equip(u,key):
  elif key=="shield":u.charge=SHIELD_HP
  elif key=="rail" and u.k=="CRS":
   u.stats=u.stats.duplicate()
-  u.stats.merge({"damage":72,"reload":8.0},true)
+  u.stats.merge({"damage":76,"range":460,"reload":8.0},true)
  else:
   u.stats=u.stats.duplicate()
   u.stats.merge({"range":205,"damage":68,"reload":5.5},true)

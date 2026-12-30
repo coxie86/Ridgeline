@@ -2289,7 +2289,7 @@ func approach(u,action,p,near_range,far_range):
 
 func ability(u,action,p,drone_id=0):
  if u.k=="CRS" and action==63:
-  if u.retreat or not in_bounds(p) or not in_range(u,p):return "Sail within 440 m of the target"
+  if u.retreat or not in_bounds(p) or not in_range(u,p):return "Sail within %d m of the target"%u.stats.range
   u.salvo=p
   return "Broadside ordered"
  if u.forced_return:return "Retreating to HQ"
