@@ -18,7 +18,11 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.68.19
+## Field guide for v0.68.20
+
+* Light and Heavy Tanks close to about 54 m against infantry so the roof MG can fire. Heavy Tanks with the railgun upgrade close to about 64 m for pulse fire. Tanks engaging armour use main cannon spacing.
+* Direct-fire ground vehicles, attack helicopters, hunter-killers, loaded transport helicopters on attack orders and gunboats pursuing a target aim for 80% of the relevant weapon range. Once settled, they resume pursuit beyond 93%. Weapon ranges and fire rates are unchanged.
+* Aircraft brake toward the firing position. Small target movements inside the buffer no longer repeatedly restart the approach. Hold and retreat orders retain priority.
 
 * At HQ Tier 3 open Strategy → Strikes → Gunship orbit and click the centre of the patrol. A large four-engine aircraft enters from a random point on your side, circles for 24 seconds and flies out. The strategy map tracks the aircraft and its arrival and departure.
 * A rapid gun engages infantry and lightly protected trucks while a separate heavy cannon engages armour within 46 m of the designated point. The crew can acquire targets inside the zone even if ground spotters move away. Friendly units, cloaked snipers, passengers, ships, buildings and aircraft are excluded.
@@ -117,7 +121,7 @@ Previous update (v0.68.4)
 
 Launcher 1.1 checks for this update on startup.
 
-[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.19/Ridgeline-3D-0.68.19-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.19/Ridgeline-3D-0.68.19-Linux.zip)
+[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.20/Ridgeline-3D-0.68.20-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.20/Ridgeline-3D-0.68.20-Linux.zip)
 
 ### v0.68.2
 

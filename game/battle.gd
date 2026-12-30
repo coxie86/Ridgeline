@@ -350,6 +350,7 @@ func order(group,dest):
   if u.forced_return:continue
   response.clear(u)
   u.erase("screen_goal")
+  u.erase("range_lock")
   release_build(u)
   u.erase("cross_goal")
   u.erase("raid_site")
@@ -658,6 +659,20 @@ const CURVES={"FLK":Vector2(.45,.55),"SNP":Vector2(.55,.68),"HT":Vector2(.4,.52)
 
 func secondary_range(u):
  return SECONDARY.LT if u.k=="HT" and not u.rail else SECONDARY[u.k]
+
+# Use the weapon's actual reach for firing, but separate the stop and
+# restart distances. Remember a settled engagement without retaining a unit.
+func firing_position(u,v,reach):
+ if u.hold:return u.p
+ var gap=u.p.distance_to(v.p)
+ var stop=reach*.80
+ var settled=u.get("range_lock",null)==v.id and u.get("range_weapon",0)==reach
+ if gap<=stop+.25 or (settled and gap<=reach*.93):
+  u.range_lock=v.id
+  u.range_weapon=reach
+  return u.p
+ u.erase("range_lock")
+ return v.p.move_toward(u.p,stop)
 
 func direct_accuracy(u,bonus,distance,secondary=false):
  var reach=secondary_range(u) if secondary else REACH[u.i] if u.has("i") else u.stats.range
@@ -1340,9 +1355,15 @@ func think_unit(u,dt):
  else:
   if u.target==null or u.wall<0 or g!=walls[u.wall].p:u.wall=-1
   u.morale=min(u.max_morale,u.morale+recovery_dt*3)
- if u.k=="HT" and not u.hold and enemy!=null and enemy.has("wall") and not enemy.tank and u.p.distance_to(enemy.p)>secondary_range(u)-.5:
-  g=enemy.p
-  u.task="Close for pulse fire" if u.rail else "Close for MG fire"
+ if u.tank and not u.hold and enemy!=null and enemy.has("wall"):
+  # A tank's roof gun must be able to join the fight against infantry.
+  # Against armour keep the main gun's stand-off distance.
+  var roof=u.k in ["LT","HT"] and not enemy.tank
+  g=firing_position(u,enemy,secondary_range(u) if roof else u.stats.range)
+  if g!=u.p:
+   u.task=("Close for pulse fire" if u.rail else "Close for MG fire") if roof else "Closing"
+ elif u.has("range_lock"):
+  u.erase("range_lock")
  if ocean and u.target==null:
   if u.has("raid_site") and not u.hold and not u.has("relief") and not u.has("guard_site") and not u.has("reserve_at") and not u.has("operation") and enemy==null:
    g=u.raid_site.p

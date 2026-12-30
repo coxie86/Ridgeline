@@ -243,7 +243,7 @@ static func transport(b,u,lock,dt):
  if lock!=null and crew(u)>0:
   var bearing=u.p.direction_to(lock.p)
   face=bearing.rotated(-PI/2 if u.dir.cross(bearing)>=0 else PI/2)
-  dest=u.p if u.p.distance_to(lock.p)<10 else lock.p
+  dest=b.firing_position(u,lock,b.SECONDARY.TH)
  travel(b,u,dest,dt,face)
  door_fire(b,u,lock,dt)
  u.task="Flying" if u.moving else "Covering" if u.doors!=[null,null] else "Hover"
@@ -427,12 +427,17 @@ static func advance(b,u,dt):
  var soft=null
  var best=INF
  var nearest=INF
+ var approach=null
+ var near_gap=INF
  for v in b.army+b.targets_sites:
   if v.side==u.side or v.hp<=0 or (not v.seen and v!=lock):continue
   if v.has("i") and not b.targetable(v) and v!=lock:continue
   var distance=u.p.distance_to(v.p)
   var priority=distance-(100 if v==lock else 0)-(65 if v.get("air",false) else 30 if v.tank else 0)
   var gun_priority=distance+(25 if v.tank else 0)-(100 if v==lock else 0)
+  if not v.has("i") and not v.tank and distance<=u.stats.range and distance<near_gap:
+   approach=v
+   near_gap=distance
   if not v.has("i") and not v.air and v.k not in ["HT","LT"] and distance<=b.SECONDARY.AH and gun_priority<nearest:
    soft=v
    nearest=gun_priority
@@ -443,9 +448,14 @@ static func advance(b,u,dt):
  var victim=missile if missile!=null else soft
  if lock!=null and (lock==missile or lock==soft):victim=lock
  u.task="Hover"
- if victim!=null:
-  if (u.k=="AH" and u.target==null) or lock==victim:dest=u.p
-  u.task="Strike"
+ # Aim for the firing position before arriving so the flight controller
+ # has room to brake. A waypoint remains a fly-through order.
+ var engage=lock if lock!=null else victim if victim!=null else approach
+ if not u.hold and engage!=null and (lock!=null or u.target==null):
+  var reach=u.stats.range if engage.tank or engage.has("i") else b.SECONDARY.AH
+  dest=b.firing_position(u,engage,reach)
+ else:u.erase("range_lock")
+ if victim!=null:u.task="Strike"
  if missile!=null and u.cd<=0:
   b.launch(u,missile.p,"AT",u.stats.damage,0,missile if not missile.has("i") else null)
   u.missiles-=1
@@ -513,7 +523,10 @@ static func hunter(b,u,dt):
   if rank<best:
    best=rank
    victim=v
- if u.hold or (victim!=null and (lock==null or lock==victim)):goal=u.p
+ var engage=lock if lock!=null else victim
+ if u.hold:goal=u.p
+ elif engage!=null:goal=b.firing_position(u,engage,u.stats.range)
+ else:u.erase("range_lock")
  var face=Vector2.ZERO
  u.task="Patrol"
  if victim!=null:

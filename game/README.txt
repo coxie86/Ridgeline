@@ -1,4 +1,8 @@
-RIDGELINE 3D     /     0.68.19     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.68.20     /     ASHFALL CRATER
+
+* Light and Heavy Tanks close to about 54 m against infantry so the roof MG can fire. Heavy Tanks with the railgun upgrade close to about 64 m for pulse fire. Tanks engaging armour use main cannon spacing.
+* Direct-fire ground vehicles, attack helicopters, hunter-killers, loaded transport helicopters on attack orders and gunboats pursuing a target aim for 80% of the relevant weapon range. Once settled, they resume pursuit beyond 93%. Weapon ranges and fire rates are unchanged.
+* Aircraft brake toward the firing position. Small target movements inside the buffer no longer repeatedly restart the approach. Hold and retreat orders retain priority.
 
 * At HQ Tier 3 open Strategy → Strikes → Gunship orbit and click the centre of the patrol. A large four-engine aircraft enters from a random point on your side, circles for 24 seconds and flies out. The strategy map tracks the aircraft and its arrival and departure.
 * A rapid gun engages infantry and lightly protected trucks while a separate heavy cannon engages armour within 46 m of the designated point. The crew can acquire targets inside the zone even if ground spotters move away. Friendly units, cloaked snipers, passengers, ships, buildings and aircraft are excluded.

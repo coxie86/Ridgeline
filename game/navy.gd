@@ -349,7 +349,8 @@ static func gunboat(b,u,dt):
   u.pursuit=0
   u.target=null
  if focus!=null:
-  u.target=focus.p if u.p.distance_to(focus.p)>u.stats.range*.92 else null
+  var goal=b.firing_position(u,focus,u.stats.range)
+  u.target=goal if goal!=u.p else null
  elif (u.side or u.get("patrol",false)) and u.target==null and not u.hold:
   u.target=Vector2((1-2*u.side)*490,60)
  sail(u,dt)
