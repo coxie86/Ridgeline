@@ -18,7 +18,11 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.68.17
+## Field guide for v0.68.18
+
+* Recruit the Flak Truck (FLK) at a powered Vehicle Depot from HQ Tier 1. It costs 38 manpower, 186 materiel and 96 energy, takes 28 seconds, uses 24 population and is limited to four per 1,000 population.
+* Its rotating autocannon engages aircraft within 155 m. It cannot fight ground units. Both teams can automatically recruit it in response to reported air threats.
+* Standard Heavy Tanks remain available at HQ Tier 2. Railgun research remains at Tier 3.
 
 * Armory projects now take 25–95 seconds each. Pay when ordering and queue multiple projects. Only the first advances. Radar T2 takes 45 seconds and T3 takes 90 seconds on a separate timer. Losing power pauses both. Destroying Radar cancels its upgrade.
 * HQ T2 now costs 65 manpower, 220 materiel and 150 energy over 90 seconds. T3 costs 130, 440 and 360 over 150 seconds. Training gets paid before HQ work. The Tech row tracks all three facilities.
@@ -49,7 +53,7 @@ Press **B** for the live strategy map and **P** for platoons. Right-click spotte
 HQ progression
 
 * Select HQ or open Strategy → Production → Base → Headquarters. Each side advances independently through three HQ tiers. Time alone no longer unlocks technology.
-* Tier 1 includes rifles, engineers, medics, MG and AT squads, naval transports, gunboats and basic Armory research.
+* Tier 1 includes rifles, engineers, medics, MG and AT squads, Flak Trucks, naval transports, gunboats and basic Armory research.
 * Tier 2 adds light and heavy tanks, IFVs, heavy infantry, snipers, mortars, artillery, rocket trucks, helicopters, jets, destroyers, cruisers and barrages. The Armory offers miniguns, loader assist and composite armour.
 * Tier 3 adds drone operators with automatic launches and mine drones, bombing runs, orbital strikes and shielded tank reserves. Research railguns, pulse rifles, Gauss rifles, shields and sniper cloak separately in the Armory. Research applies to existing and future eligible units.
 * Tier 2 costs 65 manpower, 220 materiel and 150 energy over 90 seconds. Tier 3 costs 130, 440 and 360 over 150 seconds. Payment follows progress. Shortages pause work and the HQ can still train engineers.
@@ -109,7 +113,7 @@ Previous update (v0.68.4)
 
 Launcher 1.1 checks for this update on startup.
 
-[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.17/Ridgeline-3D-0.68.17-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.17/Ridgeline-3D-0.68.17-Linux.zip)
+[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.18/Ridgeline-3D-0.68.18-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.18/Ridgeline-3D-0.68.18-Linux.zip)
 
 ### v0.68.2
 

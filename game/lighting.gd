@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Keep the whole landscape within the compatibility renderer's local light budget.
-const LAMPS={"LT":Vector3(1.94,1.02,.91),"HT":Vector3(1.94,1.02,.91),"RKT":Vector3(2.47,1,.69),"ART":Vector3(3.05,1.19,.83),"IFV":Vector3(2.44,1.14,.86)}
+const LAMPS={"FLK":Vector3(2.47,1,.69),"LT":Vector3(1.94,1.02,.91),"HT":Vector3(1.94,1.02,.91),"RKT":Vector3(2.47,1,.69),"ART":Vector3(3.05,1.19,.83),"IFV":Vector3(2.44,1.14,.86)}
 var spots=[]
 var bursts=[]
 var lens=BoxMesh.new()

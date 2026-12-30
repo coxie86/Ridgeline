@@ -2,6 +2,7 @@ extends RefCounted
 
 # Relative capability points. Columns: infantry, armour, air, indirect, naval, defence.
 const ROLES={
+ "FLK":[0,0,23,0,0,6],
  "UGV":[12,1,0,0,0,5],"HKD":[13,2,0,0,0,4],
  "RIF":[10,0,0,0,0,5],"ENG":[6,0,0,0,0,4],"MED":[0,0,0,0,0,1],
  "HVI":[14,2,0,0,0,10],"DRN":[9,0,0,0,0,5],"SNP":[9,0,0,0,0,2],"MG":[17,0,0,0,0,7],

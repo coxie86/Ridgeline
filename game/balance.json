@@ -134,6 +134,19 @@
       "pop": 6,
       "limit_per_1000": 6
     },
+    "FLK": {
+      "title": "Flak truck",
+      "troops": 0,
+      "speed": 11,
+      "range": 155,
+      "damage": 5,
+      "reload": 0.32,
+      "armor": 1.2,
+      "cost": 320,
+      "seconds": 28,
+      "pop": 24,
+      "limit_per_1000": 4
+    },
     "IFV": {
       "troops": 0,
       "speed": 12,

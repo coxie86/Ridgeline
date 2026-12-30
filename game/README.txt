@@ -1,4 +1,8 @@
-RIDGELINE 3D     /     0.68.17     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.68.18     /     ASHFALL CRATER
+
+* Recruit the Flak Truck (FLK) at a powered Vehicle Depot from HQ Tier 1. It costs 38 manpower, 186 materiel and 96 energy, takes 28 seconds, uses 24 population and is limited to four per 1,000 population.
+* Its rotating autocannon engages aircraft within 155 m. It cannot fight ground units. Both teams can automatically recruit it in response to reported air threats.
+* Standard Heavy Tanks remain available at HQ Tier 2. Railgun research remains at Tier 3.
 
 * Armory projects now take 25–95 seconds each. Pay when ordering and queue multiple projects. Only the first advances. Radar T2 takes 45 seconds and T3 takes 90 seconds on a separate timer. Losing power pauses both. Destroying Radar cancels its upgrade.
 * HQ T2 now costs 65 manpower, 220 materiel and 150 energy over 90 seconds. T3 costs 130, 440 and 360 over 150 seconds. Training gets paid before HQ work. The Tech row tracks all three facilities.
@@ -29,7 +33,7 @@ RIDGELINE 3D     /     0.68.17     /     ASHFALL CRATER
 HQ progression
 
 * Select HQ or open Strategy → Production → Base → Headquarters. Each side advances independently through three HQ tiers. Time alone no longer unlocks technology.
-* Tier 1 includes rifles, engineers, medics, MG and AT squads, naval transports, gunboats and basic Armory research.
+* Tier 1 includes rifles, engineers, medics, MG and AT squads, Flak Trucks, naval transports, gunboats and basic Armory research.
 * Tier 2 adds light and heavy tanks, IFVs, heavy infantry, snipers, mortars, artillery, rocket trucks, helicopters, jets, destroyers, cruisers and barrages. The Armory offers miniguns, loader assist and composite armour.
 * Tier 3 adds drone operators with automatic launches and mine drones, bombing runs, orbital strikes and shielded tank reserves. Research railguns, pulse rifles, Gauss rifles, shields and sniper cloak separately in the Armory. Research applies to existing and future eligible units.
 * Tier 2 costs 65 manpower, 220 materiel and 150 energy over 90 seconds. Tier 3 costs 130, 440 and 360 over 150 seconds. Payment follows progress. Shortages pause work and the HQ can still train engineers.

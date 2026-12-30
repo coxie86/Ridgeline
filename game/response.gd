@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Strategic decisions consume the same last-known reports shown on the map.
-const MOBILE=["RIF","HVI","MG","AT","LT","HT","IFV"]
+const MOBILE=["RIF","HVI","MG","AT","LT","HT","IFV","FLK"]
 var fronts=preload("res://fronts.gd").new()
 var enabled=[true,true]
 var adaptive=[true,true]
@@ -40,7 +40,7 @@ func need(row):
 
 func suitability(u,k,row):
  if k=="AT":
-  if row.hostiles[2]>0:return 1.0 if u.k=="AT" else 0.0
+  if row.hostiles[2]>0:return 1.5 if u.k=="FLK" else 1.0 if u.k=="AT" else 0.0
   return {"AT":1.0,"HT":1.15,"LT":.85,"HVI":.45 if u.gauss else 0.0}.get(u.k,0.0)
  return {"MG":1.1,"HVI":1.0,"RIF":.9,"IFV":1.1,"LT":.75,"HT":.7}.get(u.k,0.0)
 

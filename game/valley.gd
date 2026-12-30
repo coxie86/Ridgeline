@@ -1192,6 +1192,9 @@ func command(i):
  if i==49 and sim.clock==0:
   get_tree().change_scene_to_file("res://Setup.tscn")
   return
+ if i==-40:
+  message(econ.recruit(0,"FLK",lane,false,facility))
+  return
  if i>=20 and i<35:
   message(econ.recruit(0,econ.TYPES[i-20],lane,false,facility))
   return

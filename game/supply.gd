@@ -1,6 +1,6 @@
 extends RefCounted
 
-const TYPES=["RIF","MG","ENG","LT","HT","SNP","MTR","AT","MED","IFV","ART","HVI","RKT","AH","TH","JET","DRN"]
+const TYPES=["RIF","MG","ENG","LT","HT","SNP","MTR","AT","MED","IFV","ART","HVI","RKT","AH","TH","JET","DRN","FLK"]
 const POSTS=["Power plant","Barracks","Barracks","Vehicle depot","Armory","Airfield"]
 const AIRFIELD=5
 const FLEET=preload("res://navy.gd").TYPES
@@ -723,6 +723,12 @@ func plan(s,battle=null):
    if count[ship]>0 or unit_stage(ship)>hq_tier[s]:continue
    if afford(s,unit_cost(ship)+unit_cost("ENG")):recruit(s,ship,1,true)
    break
+ # Respond only to reported air threats. Keep the depot free otherwise.
+ if battle!=null and armour<online(s,3) and battle.response.counter(battle,s,{"air":"FLK"})=="FLK":
+  var lane=battle.closest_lane(battle.response.requests[s].p.y)
+  if recruit(s,"FLK",lane,true).contains("queued"):
+   battle.response.record_training(battle,s)
+   armour+=1
  while hq_tier[s]>=2 and not reserve_armory and armour<online(s,3) and count.ENG>0 and count.RIF+count.HVI>=2:
   var types=["LT","IFV","ART","HT","RKT"]
   # Skip saturated types even when several depots order in the same tick.
@@ -844,7 +850,7 @@ func update(battle,dt):
    var q=queue[i]
    if q.left>.000001:continue
    queue.remove_at(i)
-   var slot=0 if q.k in FLEET or q.k in autonomous else {"RIF":produced[s]%2,"MG":2,"ENG":3,"LT":4,"HT":4,"SNP":1,"MTR":2,"AT":3,"ART":2,"HVI":0,"RKT":2,"MED":3,"IFV":4,"AH":4,"TH":4,"JET":4,"DRN":2}[q.k]
+   var slot=0 if q.k in FLEET or q.k in autonomous else {"RIF":produced[s]%2,"MG":2,"ENG":3,"LT":4,"HT":4,"SNP":1,"MTR":2,"AT":3,"ART":2,"HVI":0,"RKT":2,"MED":3,"FLK":4,"IFV":4,"AH":4,"TH":4,"JET":4,"DRN":2}[q.k]
    var u=battle.spawn(s,q.lane,q.k,slot,q.site) if q.k in FLEET else battle.spawn(s,q.lane,q.k,slot)
    if q.k in FLEET:u.patrol=q.auto
    elif q.site==HQ:u.p=battle.exit_position(u,battle.bases[s].p+Vector2((1-2*s)*12,0))

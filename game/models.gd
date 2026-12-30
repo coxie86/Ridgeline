@@ -302,6 +302,29 @@ func carrier(root,suit,col):
  shaft(Vector3(2.07,2.12,0),IFV_MUZZLE,.16,INK)
  fit_barrel(turret,Vector3(.4,2.12,0),IFV_MUZZLE,.08)
 
+func flak_mount(root,suit,col):
+ var mount=Node3D.new()
+ mount.name="Turret"
+ root.add_child(mount)
+ mount.position.x=-.82
+ part(Vector3(0,1.84,0),Vector3(1.68,.25,1.68),INK,2)
+ box(0,2.17,0,1.42,.55,1.38,suit)
+ for d in [-1,1]:
+  box(-.18,2.33,d*.71,.92,.65,.29,"484e45")
+  box(-.18,2.43,d*.87,.88,.16,.05,col)
+  box(.31,2.57,d*.47,.46,.28,.27,INK)
+ box(-.52,2.85,0,.12,.85,.12,INK)
+ box(-.52,3.24,0,.22,.62,1.45,"303c40")
+ box(-.39,3.24,0,.05,.46,1.33,"637d82")
+ flush(mount)
+ var hinge=Vector3(.3,2.65,0)
+ var tip=Vector3(2.84,2.65,0)
+ box(.5,2.65,0,.76,.38,.45,suit)
+ shaft(hinge,tip,.115,INK)
+ shaft(Vector3(.72,2.65,0),Vector3(1.54,2.65,0),.24,"50565b")
+ shaft(Vector3(2.55,2.65,0),tip,.19,INK)
+ fit_barrel(mount,hinge,tip,.13)
+
 func unit(u):
  if u.k in ["UGV","HKD"]:
   painting_armour=true
@@ -317,7 +340,7 @@ func unit(u):
   helicopter(root,u.k=="TH",suit,col)
   painting_armour=false
   return root
- if u.k=="RKT":
+ if u.k in ["RKT","FLK"]:
   box(0,.72,0,4.9,.53,1.85,suit)
   box(1.7,1.3,0,1.35,1.34,1.94,suit)
   box(1.81,1.64,0,1.21,.51,1.99,"233849")
@@ -329,7 +352,8 @@ func unit(u):
    box(2.4,1,d*.69,.1,.24,.34,"ffea9d")
    box(-.85,1.37,.84*d,2.87,.75,.17,suit)
   flush(root)
-  launcher(root,"RKT")
+  if u.k=="RKT":launcher(root,"RKT")
+  else:flak_mount(root,suit,col)
   painting_armour=false
   return root
  if u.k in ["ART","IFV"]:

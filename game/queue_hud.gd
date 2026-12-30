@@ -2,6 +2,7 @@ extends RefCounted
 
 # Single-stroke insignia on a 24-unit grid, rasterized once per HUD.
 const UNITS={
+ "FLK":["Flak truck","M2 16H22V19H2ZM5 22H7M17 22H19M8 15L4 6M12 15V2M16 15L20 6"],
  "RIF":["Rifle squad","M3 20L17 6M14 6L18 10M6 14L10 18M16 7L21 2"],
  "MG":["Machine gun","M2 7H14V12H2ZM14 9H22M10 12L5 21M10 12L16 21"],
  "ENG":["Engineers","M20 8Q21 16 13 13L5 21L2 18L10 10Q7 2 16 3L12 7L16 11Z"],

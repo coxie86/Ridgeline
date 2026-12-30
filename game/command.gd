@@ -458,7 +458,7 @@ func _draw():
 func unit_stats(u,b):
  var stats=u.stats
  var people="Jet" if u.k=="JET" else "Gunship" if u.k=="AH" else "Transport" if u.k=="TH" else "Railgun" if u.rail else "Vehicle" if u.tank else "%d / %d troops"%[ceili(u.hp*stats.troops/100),stats.troops]
- if u.k in ["HKD","UGV"]:people=u.stats.title
+ if u.k in ["HKD","UGV","FLK"]:people=u.stats.title
  if u.has("naval"):people=b.Navy.TITLES[b.Navy.TYPES.find(u.k)]
  var reach="%d–%d"%[stats.get("minimum",0),stats.range]
  var reload=stats.reload*(.85 if u.tank and b.supply.unlocked[u.side].has(3) else 1.0)
@@ -649,7 +649,7 @@ func panel(e):
   for i in e.TYPES.size():
    var k=e.TYPES[i]
    if (k in ["AH","TH","JET"])!=aviation or (not aviation and e.vehicle(k)!=vehicles):continue
-   var title=["Rifle","MG","Engineer","Light tank","Heavy tank","Sniper","Mortar","AT","Medic","IFV","Artillery","Heavy inf","Rocket truck","Gunship","Transport","Jet","Drone team"][i]
+   var title=["Rifle","MG","Engineer","Light tank","Heavy tank","Sniper","Mortar","AT","Medic","IFV","Artillery","Heavy inf","Rocket truck","Gunship","Transport","Jet","Drone team","Flak truck"][i]
    var spec=e.cfg.units[k]
    var limit=e.unit_limit(k)
    var label="%s   %ds"%[title,spec.seconds]
@@ -664,7 +664,7 @@ func panel(e):
    var tier=e.unit_stage(k)
    if tier>e.hq_tier[0]:label="%s • HQ T%d"%[title,tier]
    var spacing=49 if not vehicles and not aviation else 60
-   button(-24 if k=="DRN" else 53 if k=="JET" else 20+i,995+(row%2)*171,294+floor(row/2.0)*spacing,165,label,full)
+   button(-40 if k=="FLK" else -24 if k=="DRN" else 53 if k=="JET" else 20+i,995+(row%2)*171,294+floor(row/2.0)*spacing,165,label,full)
    text(Vector2(1000+(row%2)*171,342+floor(row/2.0)*spacing),e.label(e.unit_cost(k))+"   •   %d pop"%spec.pop,13,GREY)
    row+=1
  var q=[]

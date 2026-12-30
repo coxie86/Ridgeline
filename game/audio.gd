@@ -1,7 +1,7 @@
 extends Node
 # Original, offline-rendered 24 kHz mono clips. Keep movement independent
 # of the transient pool so sustained fire cannot steal rotor or engine voices.
-const MOTORS={"UGV":"track","HKD":"lift","JET":"attack","LT":"track","HT":"heavy","IFV":"truck","ART":"diesel","RKT":"truck","AH":"attack","TH":"lift"}
+const MOTORS={"FLK":"truck","UGV":"track","HKD":"lift","JET":"attack","LT":"track","HT":"heavy","IFV":"truck","ART":"diesel","RKT":"truck","AH":"attack","TH":"lift"}
 const REACH={"boots":34,"gear":34,"truck":72,"diesel":84,"track":96,"heavy":108,"lift":140,"attack":140}
 const BIG=["splash","SNP","HT","LT","ART","wreck","impact","collapse","RAIL","RKT","SAM"]
 var samples={}

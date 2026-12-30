@@ -648,11 +648,11 @@ func crew_ready(u):
  u.deployed=true
  return true
 
-const SIGHT={"SNP":195.0,"MG":145.0,"AT":105.0,"HT":160.0,"LT":140.0,"IFV":115.0,"HVI":85.0}
+const SIGHT={"FLK":165.0,"SNP":195.0,"MG":145.0,"AT":105.0,"HT":160.0,"LT":140.0,"IFV":115.0,"HVI":85.0}
 const SECONDARY={"MG":20,"AT":20,"HT":80,"LT":68,"AH":84,"TH":60}
 # Each pair is the fraction of reach where accuracy begins dropping and
 # the fraction of close-range hits retained at maximum distance.
-const CURVES={"SNP":Vector2(.55,.68),"HT":Vector2(.4,.52),"LT":Vector2(.4,.48),
+const CURVES={"FLK":Vector2(.45,.55),"SNP":Vector2(.55,.68),"HT":Vector2(.4,.52),"LT":Vector2(.4,.48),
  "RAIL":Vector2(.55,.7),"GAUSS":Vector2(.45,.58),"PULSE":Vector2(.42,.5),
  "MG":Vector2(.35,.36),"SMG":Vector2(.25,.25),"MINI":Vector2(.3,.32)}
 
@@ -696,6 +696,7 @@ func check_counter(v,platform):
   retreat_to_hq(v)
 
 func fire(u,t,secondary=false):
+ if u.k=="FLK" and (secondary or not t.get("air",false)):return
  if not secondary and u.get("minigun",false) and (u.spin<1 or not u.deployed or u.moving or u.pack>0):return
  if u.get("k","")=="MTR" and not crew_ready(u):return
  if not secondary and u.stats.has("minimum") and not in_range(u,t.p):return
@@ -703,6 +704,7 @@ func fire(u,t,secondary=false):
  if smg and (t.get("tank",false) or u.p.distance_to(t.p)>SECONDARY[u.k]):return
  if u.k=="MG" and not secondary and not u.has("i") and not in_range(u,t.p):return
  var gun="SMG" if smg else "MG" if secondary else "SMG" if u.k=="DRN" else u.k
+ if u.k=="FLK":gun="IFV"
  if u.k=="UGV":gun="MG"
  if u.k=="HKD":gun="PULSE"
  if secondary and u.k=="HT" and u.rail:gun="PULSE"
@@ -777,7 +779,7 @@ func fire(u,t,secondary=false):
  if t.k=="HVI":dmg*=resistance(t,gun)
  if t.wall>=0 and t.covered:walls[t.wall].hp-=power*.28
  if t.tank:
-  dmg=absorb(t,dmg*resistance(t,gun),u,gun)
+  dmg=absorb(t,power if u.k=="FLK" else dmg*resistance(t,gun),u,gun)
   if dmg<=0:return
  elif gun in ["LT","HT","RAIL"]:dmg*=0.53
  # A burst uses one accuracy roll, with three independently timed impacts.
@@ -1054,7 +1056,8 @@ func think_unit(u,dt):
  if designated!=null and not designated.seen and not designated.has("i") and indexed_count and indexed_count==army.size():
   candidates=candidates+[designated]
  for v in candidates:
-  if v.side==s or v.hp<=0 or (v.air and u.k!="AT"):continue
+  if v.side==s or v.hp<=0 or (v.air and u.k not in ["AT","FLK"]):continue
+  if u.k=="FLK" and not v.air:continue
   if not v.seen and (v.id!=u.pursuit or v.get("cloaked",false)):continue
   var r=u.p.distance_to(v.p)
   closest=min(closest,r)
@@ -1083,7 +1086,7 @@ func think_unit(u,dt):
   if cost<best:
    best=cost
    enemy=v
- if u.k not in ["MED","SNP"]:
+ if u.k not in ["MED","SNP","FLK"]:
   for a in targets_sites:
    if a.side==s or (not targetable(a) and a.id!=u.pursuit):continue
    if not in_range(u,a.p):continue
@@ -1119,20 +1122,20 @@ func think_unit(u,dt):
    var aim=u.p.angle_to_point(soft.p)
    u.mg_angle=rotate_toward(u.mg_angle,aim,dt*5)
    if u.mg<=0 and abs(angle_difference(u.mg_angle,aim))<.12:fire(u,soft,true)
- if enemy==null and u.k!="SNP" and in_range(u,h.p):
+ if enemy==null and u.k not in ["SNP","FLK"] and in_range(u,h.p):
   if u.k in ["ART","MTR","RKT"]:
    if visible_at(h.p,s):enemy=h
   elif not blocked(u.p,h.p) and (u.k!="MG" or u.mark==null or u.dir.dot(u.p.direction_to(h.p))>=cos(.65)):enemy=h
  # The secondary mount traverses independently.
  var aligned=true
- if u.k in ["LT","HT","IFV","ART","UGV"]:
+ if u.k in ["LT","HT","IFV","ART","UGV","FLK"]:
   var desired=u.dir.angle()
   if enemy!=null:
    desired=u.p.angle_to_point(enemy.p)
    u.gun_target=enemy.p
    u.gun_time=clock
   if u.k=="ART" and u.mark!=null:desired=u.p.angle_to_point(u.mark)
-  u.bearing=rotate_toward(u.bearing,desired,dt*(1.65 if u.k=="HT" else 2.45))
+  u.bearing=rotate_toward(u.bearing,desired,dt*(4.8 if u.k=="FLK" else 1.65 if u.k=="HT" else 2.45))
   aligned=abs(angle_difference(u.bearing,desired))<.09
  if u.k in ["MTR","ART","RKT"]:
   var aim=u.mark if u.mark!=null else enemy.p if enemy!=null else null
@@ -1185,6 +1188,9 @@ func think_unit(u,dt):
   if u.k=="RIF" and u.slot==1 and u.lane!=1:
    var depot=supply.depots[(s+ (4 if u.lane==2 else 0)) if ash else (s*2+int(u.lane==2))]
    if depot.owner!=s and (u.p.x*d < -14 or depot.busy):g=depot.p
+  if u.k=="FLK":
+   g=p.p-Vector2(d*32,0)
+   u.task="Air defence"
   if u.k=="DRN":g=(p.p+Vector2(-d*90,4)).clamp(-extent,extent)
   if u.k=="SNP":
    g=p.p+Vector2(-d*7,5)
@@ -2270,9 +2276,9 @@ func focus_fire(group,enemy):
     u.pursuit=enemy.id
     count+=1
    continue
-  if u.k=="JET" and not enemy.get("air",false):continue
+  if u.k in ["JET","FLK"] and not enemy.get("air",false):continue
   if u.k=="TH" and (u.cargo==null or enemy.has("i") or enemy.k in ["LT","HT"]):continue
-  if (enemy.get("air",false) and u.k not in ["AT","AH","JET"]) or u.k=="MED" or (u.k=="SNP" and (enemy.tank or enemy.has("i"))):continue
+  if (enemy.get("air",false) and u.k not in ["AT","AH","JET","FLK"]) or u.k=="MED" or (u.k=="SNP" and (enemy.tank or enemy.has("i"))):continue
   order([u],enemy.p)
   u.silent=false
   u.pursuit=enemy.id
