@@ -1,4 +1,8 @@
-RIDGELINE 3D     /     0.68.15     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.68.16     /     ASHFALL CRATER
+
+* Follow training and technology in the upper-left battlefield HUD. Hover over an icon for the name and status. Progress bars track parallel work and red warnings indicate stalled orders or offline facilities.
+* Icons slide left when orders finish. Each row shows up to 12 icons and an overflow count. Open Strategy → Production for the full recruitment queue.
+* The Tech row shows HQ progress, planned automatic research and brief completion checks for instant Armory and Radar upgrades. Research timing and costs are unchanged.
 
 * At HQ Tier 2, open Base in Production or engineer construction to place a Foundry. Each team can build one for 45 manpower, 204 materiel and 51 energy.
 * A powered Foundry converts up to 2 energy per second into 1 materiel after training and construction payments. Conversion protects a reserve of 320 energy. Production and Stats show net income.

@@ -18,6 +18,12 @@ const SHIELD_HP=60.0
 var unlocked=[{},{}]
 var auto_research=[true,true]
 var elapsed=0.0
+var next_ticket=0
+var recent_upgrades=[]
+func record_upgrade(side,i):
+ if side!=0:return
+ recent_upgrades.push_front({"tech":i,"time":elapsed})
+ if recent_upgrades.size()>12:recent_upgrades.pop_back()
 # HQ levels are one-based. Operational radar upgrades are independent.
 const TECH_STAGE=[1,1,1,2,2,2,3,3,3,3,3,3]
 const HQ_COST=[Vector3(40,140,100),Vector3(80,260,270)]
@@ -268,6 +274,7 @@ func upgrade_radar(side):
  if not afford(side,cost):return shortage(side,cost)
  spend(side,cost)
  radar[side].tier+=1
+ record_upgrade(side,-radar[side].tier)
  return "Map charted" if tier==1 else "Radar online • fog lifted"
 
 func title(yard):
@@ -329,6 +336,7 @@ func research(s,i):
  if not afford(s,cost):return shortage(s,cost)
  spend(s,cost)
  unlocked[s][i]=true
+ record_upgrade(s,i)
  for u in army:
   if u.side!=s:continue
   apply_tech(u,i)
@@ -502,6 +510,8 @@ func recruit(s,k,lane=-1,automatic=false,site=-1):
    if queues[s][i].site==site and active[i]<0 and queues[s][i].auto:
     pos=i
     break
+ next_ticket+=1
+ q.ticket=next_ticket
  queues[s].insert(pos,q)
  return k+" queued for "+"ABC"[lane]
 

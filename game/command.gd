@@ -1,4 +1,5 @@
 extends Node2D
+var work_strip=preload("res://queue_hud.gd").new()
 var game
 const Pref=preload("res://preferences.gd")
 var ui_transform=Transform2D.IDENTITY
@@ -27,6 +28,8 @@ func section(transform_value=Transform2D.IDENTITY):
  draw_set_transform_matrix(ui_transform)
 
 func over_ui(pos):
+ for area in work_strip.bounds:
+  if area.has_point(pos):return true
  var k=Pref.values[3]*.01
  if pos.y<72*k or pos.y>800-95*k:return true
  if game.facility>=0 or game.construction:
@@ -70,6 +73,7 @@ func _draw():
  if game==null:return
  var b=game.sim
  buttons.clear()
+ work_strip.bounds.clear()
  section()
  if game.strategy:
   strategic(b)
@@ -397,6 +401,8 @@ func _draw():
   text(Vector2(200,64),"Unlimited" if e.infinite else "MP %d   MAT %d   EN %d"%[e.stock[0].x,e.stock[0].y,e.stock[0].z],11,GOLD)
   button(10,195,16,148,"B   Strategy")
   if b.clock==0:button(49,20,84,150,"Match setup")
+  section(anchored(Vector2.ZERO,Pref.values[3]*.01))
+  work_strip.draw(self,e,126 if b.clock==0 else 78)
  if game.radar_level>0 and game.facility<0 and not game.construction:
   section(mini_transform())
   draw_mini(b)
