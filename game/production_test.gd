@@ -35,7 +35,7 @@ func _init():
  e.stock[0]=Vector3.ZERO
  assert(e.research(0,0)=="Insufficient manpower")
  e.stock[0]=Vector3.ONE*5000
- for i in e.TECH.size():
+ for i in e.tech_count():
   var before=e.stock[0]
   assert(e.research(0,i).ends_with("equipped"))
   assert(e.research(0,i)=="Already equipped")

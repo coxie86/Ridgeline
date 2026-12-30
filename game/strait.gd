@@ -166,12 +166,20 @@ static func model(k,u,wreck=false):
      k.part(Vector3(x,1.8,0),Vector3(2.5,1.2,2.5),"54636e",2)
  k.flush(n)
  if u.k=="CRS":
+  if u.get("rail",false):n.set_meta("rail",true)
   for x in [-7,3,7]:
    var gun=Node3D.new()
    n.add_child(gun)
    gun.position=Vector3(x,2.26,0)
    gun.add_to_group("naval_guns")
-   for z in [-.42,.42]:k.box(1.7,0,z,4,.26,.26,"222e38")
+   if u.get("rail",false):
+    k.box(.62,0,0,1.65,.72,1.1,"253c51")
+    for d in [-1,1]:
+     k.box(2.45,0,.32*d,2.5,.41,.27,"192934")
+     k.box(2.45,.2,.24*d,2.5,.08,.1,"53dcff")
+    k.box(1.2,.41,0,.23,.13,1.05,"8de8ff")
+   else:
+    for z in [-.42,.42]:k.box(1.7,0,z,4,.26,.26,"222e38")
    k.flush(gun)
  if u.k=="LST":
   var deck=Node3D.new()

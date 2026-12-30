@@ -1,9 +1,15 @@
-RIDGELINE 3D     /     0.68.11     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.68.12     /     ASHFALL CRATER
+
+* Train jets at the Airfield and cruisers at the Dock from HQ Tier 2. The strategic bombing run remains Tier 3.
+* On naval maps, HQ Tier 3 unlocks Cruiser railguns in the Armory. One purchase upgrades all current and future friendly cruisers independently of tank railguns. Cost is 140 manpower, 560 materiel and 700 energy.
+* Railguns fire three fast, accurate armour-piercing shots out to 440 m. Each deals 72 base damage instead of 56. Reload increases from 6 to 8 seconds and blast radius drops from 5.5 to 3.5 m. Both automatic fire and manual bombardment use the new weapons.
+
+HQ progression
 
 * Select HQ or open Strategy → Production → Base → Headquarters. Each side advances independently through three HQ tiers. Time alone no longer unlocks technology.
 * Tier 1 includes rifles, engineers, medics, MG and AT squads, naval transports, gunboats and basic Armory research.
-* Tier 2 adds light and heavy tanks, IFVs, heavy infantry, snipers, mortars, artillery, rocket trucks, helicopters, destroyers and barrages. The Armory offers miniguns, loader assist and composite armour.
-* Tier 3 adds drone operators with automatic launches and mine drones, jets, cruisers, bombing runs, orbital strikes and shielded tank reserves. Research railguns, pulse rifles, Gauss rifles, shields and sniper cloak separately in the Armory. Research applies to existing and future eligible units.
+* Tier 2 adds light and heavy tanks, IFVs, heavy infantry, snipers, mortars, artillery, rocket trucks, helicopters, jets, destroyers, cruisers and barrages. The Armory offers miniguns, loader assist and composite armour.
+* Tier 3 adds drone operators with automatic launches and mine drones, bombing runs, orbital strikes and shielded tank reserves. Research railguns, pulse rifles, Gauss rifles, shields and sniper cloak separately in the Armory. Research applies to existing and future eligible units.
 * Tier 2 costs 40 manpower, 140 materiel and 100 energy over 45 seconds. Tier 3 costs 80, 260 and 270 over 75 seconds. Payment follows progress. Shortages pause work and the HQ can still train engineers.
 * Auto HQ upgrades default to on. Tier 2 starts with a powered barracks and an engineer. Tier 3 starts with a powered depot and Armory. Manual upgrades can begin earlier. Switching automation off prevents future orders and leaves active work running. Armory automation and radar upgrades remain separate.
 

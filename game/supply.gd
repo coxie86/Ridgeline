@@ -4,21 +4,22 @@ const TYPES=["RIF","MG","ENG","LT","HT","SNP","MTR","AT","MED","IFV","ART","HVI"
 const POSTS=["Power plant","Barracks","Barracks","Vehicle depot","Armory","Airfield"]
 const AIRFIELD=5
 const FLEET=preload("res://navy.gd").TYPES
-const TECH=["Ceramic plates","Thermal sights","Trauma kits","Loader assist","Composite armour","Miniguns","Gauss rifles","Energy shields","Railguns","Pulse rifles","Sniper cloak"]
-const BENEFIT=["Infantry take 15% less damage","Infantry sight +4, excluding snipers","Medics stabilise in 2 seconds instead of 3","Vehicle primary reload time −15%","Vehicles take 15% less damage","MG squads • 20 rounds/s after spin-up","Heavy infantry • range 68, 14 damage","Ground vehicles • 60 rechargeable HP","Heavy tanks • railgun + heavy pulse gun","RIF • 7.2 damage, 50 m, 86% close","Snipers • 60% speed, 10s lock after firing"]
-const PRICE=[260,220,150,330,380,420,820,980,1250,760,650]
+const TECH=["Ceramic plates","Thermal sights","Trauma kits","Loader assist","Composite armour","Miniguns","Gauss rifles","Energy shields","Railguns","Pulse rifles","Sniper cloak","Cruiser railguns"]
+const BENEFIT=["Infantry take 15% less damage","Infantry sight +4, excluding snipers","Medics stabilise in 2 seconds instead of 3","Vehicle primary reload time −15%","Vehicles take 15% less damage","MG squads • 20 rounds/s after spin-up","Heavy infantry • range 68, 14 damage","Ground vehicles • 60 rechargeable HP","Heavy tanks • railgun + heavy pulse gun","RIF • 7.2 damage, 50 m, 86% close","Snipers • 60% speed, 10s lock after firing","Cruisers • 72 damage, 440 m, 8s reload"]
+const PRICE=[260,220,150,330,380,420,820,980,1250,760,650,1400]
 const MINIGUN=5
 const GAUSS=6
 const SHIELD=7
 const RAIL=8
 const PULSE=9
 const CLOAK=10
+const NAVAL_RAIL=11
 const SHIELD_HP=60.0
 var unlocked=[{},{}]
 var auto_research=[true,true]
 var elapsed=0.0
 # HQ levels are one-based. Operational radar upgrades are independent.
-const TECH_STAGE=[1,1,1,2,2,2,3,3,3,3,3]
+const TECH_STAGE=[1,1,1,2,2,2,3,3,3,3,3,3]
 const HQ_COST=[Vector3(40,140,100),Vector3(80,260,270)]
 const HQ_SECONDS=[45,75]
 var hq_tier=[1,1]
@@ -26,8 +27,8 @@ var hq_work=[null,null]
 var auto_hq=[true,true]
 
 func unit_stage(k):
- if k in ["DRN","JET","CRS"]:return 3
- if k in ["LT","HT","IFV","SNP","MTR","HVI","ART","RKT","AH","TH","DDG"]:return 2
+ if k=="DRN":return 3
+ if k in ["LT","HT","IFV","SNP","MTR","HVI","ART","RKT","AH","TH","DDG","JET","CRS"]:return 2
  return 1
 
 func upgrade_hq(s):
@@ -253,7 +254,11 @@ func ready_site(s,i):
 func vehicle(k):
  return cfg.units[k].troops==0
 
+func tech_count():
+ return TECH.size() if maritime else NAVAL_RAIL
+
 func research(s,i):
+ if i<0 or i>=tech_count():return "Requires a naval map"
  if unlocked[s].has(i):return "Already equipped"
  if not ready_site(s,4):return "Complete the armory and power plant first"
  if TECH_STAGE[i]>hq_tier[s]:return "Requires HQ Tier %d"%TECH_STAGE[i]
@@ -279,6 +284,8 @@ func apply_tech(u,i):
    if u.k=="HVI":equip(u,"gauss")
   SHIELD:
    if u.tank and not u.air:equip(u,"shield")
+  NAVAL_RAIL:
+   if u.k=="CRS":equip(u,"rail")
   RAIL:
    if u.k=="HT":equip(u,"rail")
 
@@ -298,6 +305,9 @@ func equip(u,key):
   u.stats.reload=.05
   u.merge({"spin":0.0,"angle":0.0,"trigger":false})
  elif key=="shield":u.charge=SHIELD_HP
+ elif key=="rail" and u.k=="CRS":
+  u.stats=u.stats.duplicate()
+  u.stats.merge({"damage":72,"reload":8.0},true)
  else:
   u.stats=u.stats.duplicate()
   u.stats.merge({"range":205,"damage":68,"reload":5.5},true)
@@ -537,7 +547,7 @@ func plan(s,battle=null):
    break
  assign(s)
  if auto_research[s] and ready_site(s,4) and not saving(s):
-  for i in TECH.size():
+  for i in tech_count():
    if unlocked[s].has(i) or TECH_STAGE[i]>hq_tier[s]:continue
    if afford(s,split(PRICE[i],"tech")+split(100)):research(s,i)
    break
@@ -589,7 +599,7 @@ func plan(s,battle=null):
    armour+=1
   else:break
  if hq_tier[s]>=2 and ready_site(s,AIRFIELD) and count.ENG>0 and count.RIF+count.HVI>=2 and not queues[s].any(func(q):return q.site==AIRFIELD):
-  var air_type="JET" if hq_tier[s]>=3 and count.AH>count.JET else "AH"
+  var air_type="JET" if count.AH>count.JET else "AH"
   var counter=battle.response.counter(battle,s,{"air":"JET"}) if battle!=null else ""
   if counter!="" and recruit(s,counter,battle.closest_lane(battle.response.requests[s].p.y),true,AIRFIELD).contains("queued"):
    battle.response.record_training(battle,s)

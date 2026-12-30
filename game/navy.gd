@@ -328,14 +328,17 @@ static func update(b,u,dt):
  u.cd=u.stats.reload
  if u.k=="DDG":b.launch(u,victim.p,"AT",u.stats.damage,0,victim)
  else:
-  barrage(b,u,b.lead_point(u,victim,"ART"))
+  barrage(b,u,b.lead_point(u,victim,"RAIL" if u.rail else "ART"))
 
 static func barrage(b,u,point):
  u.bearing=u.p.direction_to(point).angle()
  u.cd=u.stats.reload
  u.fired=b.clock
  var across=Vector2.from_angle(u.bearing).orthogonal()
- for j in 3:b.launch(u,point+across*((j-1)*4)+b.dispersion(u.p,point,u.stats.range,10,j),"ART",u.stats.damage,j)
+ var spacing=2.5 if u.rail else 4.0
+ for j in 3:
+  var scatter=b.dispersion(u.p,point,u.stats.range,5 if u.rail else 10,j)
+  b.launch(u,point+across*((j-1)*spacing)+scatter,"RAIL" if u.rail else "ART",u.stats.damage,j)
 
 static func gunboat(b,u,dt):
  if u.retreat:

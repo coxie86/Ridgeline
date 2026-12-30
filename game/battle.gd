@@ -15,8 +15,8 @@ func trim_remains():
   remains.pop_front()
   retired+=1
 
-func casualty(p,side,angle,kind="",severe=false):
- remains.append({"severe":severe,"serial":retired+remains.size(),"time":clock,"p":p,"side":side,"angle":angle,"kind":kind})
+func casualty(p,side,angle,kind="",severe=false,rail=false):
+ remains.append({"rail":rail,"severe":severe,"serial":retired+remains.size(),"time":clock,"p":p,"side":side,"angle":angle,"kind":kind})
  trim_remains()
 
 
@@ -41,7 +41,7 @@ var intel=preload("res://intelligence.gd").new()
 var strikes=preload("res://strikes.gd").new()
 var cpu_strikes=preload("res://strikes.gd").new(1)
 var smoke=[]
-var events={"ART":0,"MTR":0,"FRAG":0,"AT":0,"SMOKE":0,"SNP":0}
+var events={"RAIL":0,"ART":0,"MTR":0,"FRAG":0,"AT":0,"SMOKE":0,"SNP":0}
 var visibility_due=0.0
 const CROSSINGS=[-200,-88,0,88,200]
 var facilities=[]
@@ -1555,7 +1555,7 @@ func step(dt):
  medical_step(dt)
  for u in army.duplicate():
   if u.hp>0:continue
-  if u.tank or u.has("naval"):casualty(u.p,u.side,u.dir.angle(),u.k)
+  if u.tank or u.has("naval"):casualty(u.p,u.side,u.dir.angle(),u.k,false,u.rail)
   if diagnostics:diagnostics.event(self,"loss",{"side":u.side,"unit":u.k,"id":u.id})
   army.erase(u)
   disband(u)
@@ -1680,6 +1680,9 @@ var muzzle_provider=Callable()
 const BORES={"MTR":Vector2(.14,1.32),"ART":Vector2(1.88,4.86),"RKT":Vector2(2.18,1.8),"Battery":Vector2(2,4.8),"Pod":Vector2(2.22,1.12)}
 # Estimate travel time at the predicted range. Only the aim point is
 # adjusted for target motion. Unguided rounds never retain a target.
+func naval_rail_time(distance):
+ return maxf(.06,distance/360.0)
+
 func lead_point(u,v,k,delay=0.0):
  if not v.get("moving",false):return v.p
  var velocity=v.dir*v.sail_speed if v.has("naval") else v.get("travel_velocity",v.dir*v.stats.speed)
@@ -1687,6 +1690,7 @@ func lead_point(u,v,k,delay=0.0):
  for j in 3:
   var distance=u.p.distance_to(goal)
   var flight=distance/45.0
+  if k=="RAIL":flight=naval_rail_time(distance)
   if k=="ART":flight=sqrt(maxf(3,distance*.22)/3.0)
   if k=="MTR":flight=sqrt(maxf(4,distance*.48)/3.0)
   goal=v.p+velocity*(flight+delay)
@@ -1695,7 +1699,7 @@ func lead_point(u,v,k,delay=0.0):
 func launch(u,p,k,power,tube=0,lock=null):
  var mine=k=="FRAG" and u.get("i",-1)==0
  var dist=u.p.distance_to(p)
- var muzzle={"AT":2.45 if u.has("i") else 1.02,"ART":2.78 if u.get("k","")=="RKT" else 4.15 if u.has("i") else 1.88,"MTR":1.0,"FRAG":0 if mine else 1.0,"SMOKE":1.0}[k]
+ var muzzle={"RAIL":2.26,"AT":2.45 if u.has("i") else 1.02,"ART":2.78 if u.get("k","")=="RKT" else 4.15 if u.has("i") else 1.88,"MTR":1.0,"FRAG":0 if mine else 1.0,"SMOKE":1.0}[k]
  var origin=Vector3(u.p.x,surface(u.p)+muzzle,u.p.y)
  var impact=Vector3(p.x,surface(p)+(.65 if k=="AT" else .06),p.y)
  if u.get("air",false):
@@ -1715,7 +1719,7 @@ func launch(u,p,k,power,tube=0,lock=null):
  if k=="ART":lift=max(3.0,dist*.22)
  if k=="MTR":lift=max(4.0,dist*.48)
  if k=="AT":lift=min(.34,dist*dist*.00035)
- if mine:lift=0.0
+ if mine or k=="RAIL":lift=0.0
  var kind={3:"Pod",4:"Battery"}.get(u.get("i",-1),u.get("k",""))
  if BORES.has(kind) and k in ["MTR","ART","AT"]:
   var dims=BORES[kind]
@@ -1737,10 +1741,11 @@ func launch(u,p,k,power,tube=0,lock=null):
   origin=muzzle_provider.call(u,kind)
  var duration=sqrt(8.0*lift/24.0)
  if k=="AT":duration=max(.09,origin.distance_to(impact)/45.0)
+ if k=="RAIL":duration=naval_rail_time(origin.distance_to(impact))
  if mine:duration=.05
  var r={"platform":u.get("k",""),"source":u.get("record"),"rocket":k=="AT" or u.get("k","")=="RKT","start":u.p,"p":p,"k":k,"side":u.side,"power":power,"time":clock,
   "origin":origin,"impact":impact,"flight":duration,"lift":lift,
-  "radius":{"ART":3.8 if u.get("k","")=="RKT" else 5.5,"AT":2.6,"MTR":4.2,"FRAG":3.5,"SMOKE":0}[k]}
+  "radius":{"RAIL":3.5,"ART":3.8 if u.get("k","")=="RKT" else 5.5,"AT":2.6,"MTR":4.2,"FRAG":3.5,"SMOKE":0}[k]}
  if lock!=null:
   r.lock=lock
   r.aerial=lock.air
@@ -1766,7 +1771,7 @@ func launch(u,p,k,power,tube=0,lock=null):
    break
  r.end=clock+(2.8 if k=="FRAG" and not mine else r.flight)
  rounds.append(r)
- if tube==0 and k in ["MTR","ART","AT"] and (not u.side or u.get("seen",false)):
+ if tube==0 and k in ["MTR","ART","AT","RAIL"] and (not u.side or u.get("seen",false)):
   discharge.emit(u.p,"SAM" if u.get("i",-1)==10 else "RKT" if kind=="RKT" else k)
  events[k]+=1
 

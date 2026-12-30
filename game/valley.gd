@@ -319,7 +319,7 @@ func details():
   if fog and event.side and not sim.visible_at(event.p):continue
   undiscovered.erase(event)
   if event.kind in sim.Navy.TYPES:
-   var hull=sim.ash.model(kit,{"k":event.kind,"side":event.side},true)
+   var hull=sim.ash.model(kit,{"k":event.kind,"side":event.side,"rail":event.get("rail",false)},true)
    add_child(hull)
    hull.position=world(event.p)
    hull.set_meta("ship",true)
@@ -844,6 +844,9 @@ func sync():
  var live={}
  for u in sim.army:
   live[u.id]=u
+  if u.k=="CRS" and u.rail and actors.has(u.id) and not actors[u.id].has_meta("rail"):
+   actors[u.id].queue_free()
+   actors.erase(u.id)
   if not actors.has(u.id):
    actors[u.id]=sim.ash.model(kit,u) if u.has("naval") else kit.unit(u)
    add_child(actors[u.id])

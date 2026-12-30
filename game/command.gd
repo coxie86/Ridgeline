@@ -358,6 +358,7 @@ func _draw():
  elif vehicle:
   if single.has("naval"):
    var tip="Radar escort    /    Automatic anti-air" if single.k=="DDG" else "Shift + right click on map for a salvo"
+   if single.k=="CRS" and single.rail:tip="Railguns   /   Shift + right click for a salvo"
    if single.k=="GUN":tip="Dual-purpose cannon   /   Ships and shore   •   240 m"
    if single.k=="CRS":button(63,718,723,184,"Bombard ground",game.action==63)
    if single.k=="LST":tip="%d/4 spaces  •  %d aboard  •  %d boarding  •  Right click land to unload"%[b.Navy.used(single),single.manifest.size(),single.waiting.size()]
@@ -453,6 +454,7 @@ func unit_stats(u,b):
  var reach="%d–%d"%[stats.get("minimum",0),stats.range]
  var reload=stats.reload*(.85 if u.tank and b.supply.unlocked[u.side].has(3) else 1.0)
  var weapon="Damage %.1f    Range %s    Reload %.2fs"%[stats.damage,reach,reload]
+ if u.k=="CRS":weapon="%s  •  3 × %d damage  •  %d m  •  %ds"%["Railguns" if u.rail else "Guns",stats.damage,stats.range,stats.reload]
  if u.k=="RIF":weapon="%s   Dmg %.1f   %d m   Hit %d–%d%%"%["Pulse" if u.pulse else "Rifle",stats.damage,stats.range,roundi(100*b.direct_accuracy(u,b.position_bonus(u),0)),roundi(100*b.direct_accuracy(u,b.position_bonus(u),stats.range))]
  if u.minigun:weapon="Damage %.2f    Range %s    20 rounds/s"%[stats.damage,reach]
  if u.k=="TH":weapon="0/1 squad  •  Right-click infantry to load" if u.cargo==null else "1/1  %s  •  %d/2 miniguns  •  60 m"%[u.cargo.k,b.Air.crew(u)]
@@ -519,7 +521,7 @@ func draw_mini(b):
  draw_rect(MINI,Color("93aaae"),false,1)
  draw_circle(mini_xy(Vector2(game.focus.x,game.focus.z)),2,WHITE)
 
-const RESEARCH_IDS=[85,86,87,88,89,37,38,93,94,39,-28]
+const RESEARCH_IDS=[85,86,87,88,89,37,38,93,94,39,-28,-37]
 func panel(e):
  draw_rect(Rect2(980,76,368,622),BG)
  var site=game.facility
@@ -545,8 +547,8 @@ func panel(e):
    button(-35,997,339,334,title,job!=null)
    text(Vector2(1000,398),"MP / MAT / EN     "+e.label(e.HQ_COST[level-1]),14,GREY)
    button(-36,997,411,334,"Auto HQ upgrades   "+("ON" if e.auto_hq[0] else "OFF"),e.auto_hq[0])
-  text(Vector2(1000,473),"T2   Tanks, specialists and helicopters",14,WHITE)
-  text(Vector2(1000,495),"T3   Drone teams, jets and advanced tech",14,WHITE)
+  text(Vector2(1000,473),"T2   Tanks, specialists, jets and cruisers",14,WHITE)
+  text(Vector2(1000,495),"T3   Drone teams and advanced weapons",14,WHITE)
   text(Vector2(1000,517),"Research railguns and pulse rifles at Armory.",14,GOLD)
  elif tab==5:
   button(-26,997,498,82,"View")
@@ -558,7 +560,7 @@ func panel(e):
    var y=192+i*76
    button(-27 if code=="GUN" else -21-i,997,y,334,"%s    %ds     %d / %d"%[game.sim.Navy.TITLES[i],spec.seconds,e.committed(0,code),e.unit_limit(code)])
    text(Vector2(1001,y+50),"Requires HQ Tier %d"%e.unit_stage(code) if e.unit_stage(code)>e.hq_tier[0] else e.label(e.unit_cost(code))+"   •   %d pop"%spec.pop,14,GOLD)
-   text(Vector2(1001,y+68),["4 spaces   /   Squad 1   •   Vehicle 2","650 m radar   /   %d m anti-air missiles"%e.cfg.units.DDG.range,"440 m guns   /   Three-shell salvo","240 m cannon   /   Ships and shore"][i],14,GREY)
+   text(Vector2(1001,y+68),["4 spaces   /   Squad 1   •   Vehicle 2","650 m radar   /   %d m anti-air missiles"%e.cfg.units.DDG.range,"440 m railguns   /   Three-shot salvo" if e.unlocked[0].has(e.NAVAL_RAIL) else "440 m guns   /   Three-shell salvo","240 m cannon   /   Ships and shore"][i],14,GREY)
  elif tab==0:
   button(11,995,201,162,"Auto build "+("ON" if e.auto_build[0] else "OFF"),e.auto_build[0])
   button(12,1165,201,166,"Auto recruit "+("ON" if e.auto_train[0] else "OFF"),e.auto_train[0])
@@ -587,14 +589,14 @@ func panel(e):
   button(84,1175,194,155,"Auto research "+("ON" if e.auto_research[0] else "OFF"),e.auto_research[0])
   text(Vector2(998,249),"HQ TIER %d   /   ALL UNITS"%e.hq_tier[0],13,GOLD)
   var detail="Research once per match   •   MP / MAT / EN"
-  for i in e.TECH.size():
+  for i in e.tech_count():
    var owned=e.unlocked[0].has(i)
    var status="Equipped" if owned else e.label(e.split(e.PRICE[i],"tech"))
    if e.TECH_STAGE[i]>e.hq_tier[0]:status="HQ Tier %d"%e.TECH_STAGE[i]
    var id=RESEARCH_IDS[i]
-   button(id,995,256+i*36,336,e.TECH[i]+"    /    "+status,owned)
+   button(id,995,251+i*35,336,("Tank railguns" if i==e.RAIL else e.TECH[i])+"    /    "+status,owned)
    if buttons[id].has_point(game.mouse):detail=e.BENEFIT[i]
-  text(Vector2(997,669),detail,14,WHITE)
+  text(Vector2(997,690),detail,14,WHITE)
   return
  else:
   var aviation=tab==4
@@ -720,6 +722,15 @@ func tactical(b):
   var col=TEAM[r.side]
   if not game.fog or b.visible_at(p) or (r.get("aerial",false) and r.side==0):
    var xy=game.cam.unproject_position(pos)
+   if r.k=="RAIL":
+    var last=xy
+    for j in range(1,10):
+     var trail=b.flight_position(r,elapsed-j*.012)
+     if game.fog and r.side and not b.visible_at(Vector2(trail.x,trail.z)):break
+     var end=game.cam.unproject_position(trail)
+     draw_line(last,end,Color(.13,.62,1.0,(10-j)*.06),6,true)
+     draw_line(last,end,Color(.72,.96,1.0,(10-j)*.11),2,true)
+     last=end
    if r.k in ["AT","ART","MTR"]:
     var rad=game.cam_scale()
     var rocket=r.rocket
@@ -734,7 +745,7 @@ func tactical(b):
     var tail=game.cam.unproject_position(b.flight_position(r,elapsed-.035))
     draw_line(tail,xy,Color("ffac44") if rocket else GOLD,3,true)
     draw_circle(xy,max(4,rad*.28),Color("ff8b3655"))
-   draw_circle(xy,3.5,GOLD)
+   draw_circle(xy,3.5,Color("56ceff") if r.k=="RAIL" else GOLD)
    draw_circle(xy,1.8,Color.WHITE)
   if r.k not in ["AT","SMOKE"] and (not game.fog or r.side==0 or b.visible_at(r.p)):
    if r.has("salvo") and r.salvo!=0:continue

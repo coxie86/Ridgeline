@@ -14,8 +14,8 @@ func run():
  e.yards[0][5].progress=1
  e.yards[0][4].progress=1
  assert(e.auto_research[0] and e.research(0,e.PULSE).contains("HQ Tier 3"))
- assert(e.recruit(0,"JET").contains("HQ Tier 3"))
- e.hq_tier=[3,3]
+ assert(e.recruit(0,"JET").contains("HQ Tier 2"))
+ e.hq_tier=[2,2]
  g.inspect_site(5)
  g.command(53)
  assert(e.queues[0].back().k=="JET")

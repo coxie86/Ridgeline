@@ -18,7 +18,7 @@ func run():
  var b=g.sim
  b.posts.clear() # Test loading and population accounting without coastal fire.
  var e=b.supply
- e.hq_tier[0]=3
+ e.hq_tier[0]=2
  e.auto_train=[false,false]
  e.auto_build=[false,false]
  e.auto_research=[false,false]
