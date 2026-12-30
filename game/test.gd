@@ -50,6 +50,7 @@ func run():
  eco.auto_train[0]=false
  eco.build(0,0)
  eco.build(0,1)
+ eco.hq_tier[0]=2
  eco.recruit(0,"LT",2)
  check(eco.queues[0].is_empty(),"reject unaffordable tank")
  eco.recruit(0,"RIF",2)

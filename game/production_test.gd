@@ -4,7 +4,7 @@ func _init():
  var b=load("res://battle.gd").new(false,2,true)
  var e=b.supply
  e.auto_research=[false,false]
- e.elapsed=360
+ e.hq_tier=[3,3]
  e.auto_train=[false,false]
  e.auto_build=[false,false]
  var engineer=b.army[3]

@@ -72,7 +72,7 @@ func run():
  g.sync()
  b.fire(tank,enemy,true)
  assert(g.motion.flashes.back().gun=="MG" and b.pulse_hits.is_empty() and b.secondary_range(tank)==68)
- e.elapsed=360
+ e.hq_tier=[3,3]
  e.stock[0]=Vector3.ONE*5000
  for i in [0,4]:e.yards[0][i].progress=1
  assert(e.research(0,e.RAIL).ends_with("equipped"))

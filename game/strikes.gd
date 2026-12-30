@@ -26,10 +26,11 @@ func problem(b,i,p=null,fog=true):
  if i<0 or i>=SPECS.size():return "Choose a strike"
  var delay=wait_time(b,i)
  if delay:return "Ready in %ds"%delay
+ var tier=[3,3,2][i]
+ if b.supply.hq_tier[team]<tier:return "Requires HQ Tier %d"%tier
  var shortage=b.supply.shortage(team,SPECS[i].cost)
  if shortage!="":return shortage
- var tier=[3,2,1][i]
- if b.supply.wait_for(tier):return b.supply.STAGES[tier]+" %ds"%b.supply.wait_for(tier)
+
  if p!=null:
   if not p.is_finite() or not b.in_bounds(p):return "Outside battlefield"
   if fog and not b.visible_at(p,team):return "Need sight of the target"

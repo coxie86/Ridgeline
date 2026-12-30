@@ -20,8 +20,8 @@ func run():
  assert(b.toggle_cloak(u).contains("Research"))
  e.yards[0][4].progress=1
  e.stock[0]=Vector3.ONE*3000
- assert(e.research(0,e.CLOAK).contains("Late"))
- e.elapsed=210
+ assert(e.research(0,e.CLOAK).contains("HQ Tier 3"))
+ e.hq_tier=[3,3]
  g.command(83)
  await process_frame
  await process_frame

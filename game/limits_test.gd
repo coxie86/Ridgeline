@@ -3,7 +3,7 @@ extends SceneTree
 func _init():
  var b=load("res://battle.gd").new(false,2,true)
  var e=b.supply
- e.elapsed=360
+ e.hq_tier=[3,3]
  e.auto_build=[false,false]
  e.auto_train=[false,false]
  e.auto_research=[false,false]
@@ -12,6 +12,7 @@ func _init():
   for site in e.yards[s]:
    site.paid=true
    site.progress=1
+ b.spawn(0,1,"MTR",2)
  assert(e.committed(0,"MTR")==1 and e.unit_limit("MTR")==3)
  var mortar=b.army.filter(func(u):return u.side==0 and u.k=="MTR")[0]
  var lift=b.spawn(0,1,"TH",4)

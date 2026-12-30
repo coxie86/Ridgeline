@@ -331,15 +331,15 @@ func _draw():
    elif not b.ocean and not b.passable(ground):kind="Blocked"
    cue="%s   /   Elevation %+.1f"%[kind,b.ash.height(ground)]
  if single!=null and single.k=="DRN":
-  var wait=b.supply.wait_for(3)
-  var title="Mine %ds"%wait if wait else "Mine %d/%d"%[b.mine_count(0),b.MINE_LIMIT]
+  var wait=b.supply.hq_tier[0]<3
+  var title="Mine • T3" if wait else "Mine %d/%d"%[b.mine_count(0),b.MINE_LIMIT]
   button(b.MINE_ACTION,1080,723,116,title,game.action==b.MINE_ACTION)
   if b.in_tower(single):button(96,1200,723,130,"Go inside" if b.on_roof(single) else "Go to roof")
-  else:text(Vector2(1204,746),"Endgame" if wait else "%d m trigger"%b.MINE_RADIUS,14,GOLD)
+  else:text(Vector2(1204,746),"HQ Tier 3" if wait else "%d m trigger"%b.MINE_RADIUS,14,GOLD)
  elif single!=null and b.in_tower(single):
   button(96,1080,723,250,"Return inside" if b.on_roof(single) else "Move to rooftop")
  elif single!=null and single.k=="SNP":
-  text(Vector2(1080,745),"Cloaked • 60% speed" if single.cloaked else "Firing locks cloak for 10s" if b.supply.unlocked[0].has(b.supply.CLOAK) else "Late tech • Sniper cloak",14,GOLD)
+  text(Vector2(1080,745),"Cloaked • 60% speed" if single.cloaked else "Firing locks cloak for 10s" if b.supply.unlocked[0].has(b.supply.CLOAK) else "Tier 3 • Sniper cloak",14,GOLD)
  elif single!=null and single.k=="HVI":
   text(Vector2(726,739),"Gauss rifles" if single.gauss else "Heavy rifles",15,TEAM[0])
   text(Vector2(726,758),"Armour %d%%    Max morale %d"%[roundi(100*(1-single.stats.armor)),single.max_morale],13,GREY)
@@ -536,6 +536,18 @@ func panel(e):
   button(-31,997,200,334,"Train engineers   %ds    %d / %d"%[e.cfg.units.ENG.seconds,e.committed(0,"ENG"),e.unit_limit("ENG")])
   text(Vector2(1001,254),e.label(e.unit_cost("ENG"))+"   •   %d pop"%e.cfg.units.ENG.pop,14,GOLD)
   text(Vector2(1001,284),"HQ trains engineers without a barracks.",14,GREY)
+  var level=e.hq_tier[0]
+  text(Vector2(1000,325),"HEADQUARTERS    /    TIER %d OF 3"%level,16,GOLD)
+  if level<3:
+   var job=e.hq_work[0]
+   var title="Upgrade to Tier %d    •    %ds"%[level+1,e.HQ_SECONDS[level-1]]
+   if job!=null:title="Tier %d • %d%%   %s"%[level+1,int(job.progress*100),"Waiting for funds" if job.stalled else "Upgrading"]
+   button(-35,997,339,334,title,job!=null)
+   text(Vector2(1000,398),"MP / MAT / EN     "+e.label(e.HQ_COST[level-1]),14,GREY)
+   button(-36,997,411,334,"Auto HQ upgrades   "+("ON" if e.auto_hq[0] else "OFF"),e.auto_hq[0])
+  text(Vector2(1000,473),"T2   Tanks, specialists and helicopters",14,WHITE)
+  text(Vector2(1000,495),"T3   Drone teams, jets and advanced tech",14,WHITE)
+  text(Vector2(1000,517),"Research railguns and pulse rifles at Armory.",14,GOLD)
  elif tab==5:
   button(-26,997,498,82,"View")
   button(-33,1083,498,92,"Auto "+("ON" if e.auto_fleet[0] and e.auto_train[0] else "OFF"),e.auto_fleet[0] and e.auto_train[0])
@@ -545,12 +557,12 @@ func panel(e):
    var spec=e.cfg.units[code]
    var y=192+i*76
    button(-27 if code=="GUN" else -21-i,997,y,334,"%s    %ds     %d / %d"%[game.sim.Navy.TITLES[i],spec.seconds,e.committed(0,code),e.unit_limit(code)])
-   text(Vector2(1001,y+50),e.label(e.unit_cost(code))+"   •   %d pop"%spec.pop,14,GOLD)
+   text(Vector2(1001,y+50),"Requires HQ Tier %d"%e.unit_stage(code) if e.unit_stage(code)>e.hq_tier[0] else e.label(e.unit_cost(code))+"   •   %d pop"%spec.pop,14,GOLD)
    text(Vector2(1001,y+68),["4 spaces   /   Squad 1   •   Vehicle 2","650 m radar   /   %d m anti-air missiles"%e.cfg.units.DDG.range,"440 m guns   /   Three-shell salvo","240 m cannon   /   Ships and shore"][i],14,GREY)
  elif tab==0:
   button(11,995,201,162,"Auto build "+("ON" if e.auto_build[0] else "OFF"),e.auto_build[0])
   button(12,1165,201,166,"Auto recruit "+("ON" if e.auto_train[0] else "OFF"),e.auto_train[0])
-  text(Vector2(999,263),"Airfields must be within 50 m of HQ.",14,GREY)
+  button(-34,995,235,336,"Headquarters   /   Tier %d   •   Upgrades"%e.hq_tier[0])
   for i in [0,1,3,4,5]:
    var yard=e.yards[0][i]
    var status=e.label(e.split(e.price(i)))
@@ -573,12 +585,12 @@ func panel(e):
   var ready=e.ready_site(0,4)
   text(Vector2(996,217),"Armory online" if ready else "Needs power + armory",14,WHITE if ready else GOLD)
   button(84,1175,194,155,"Auto research "+("ON" if e.auto_research[0] else "OFF"),e.auto_research[0])
-  text(Vector2(998,249),"TIER  "+e.STAGES[e.stage()].to_upper()+"   /   ALL UNITS",13,GOLD)
+  text(Vector2(998,249),"HQ TIER %d   /   ALL UNITS"%e.hq_tier[0],13,GOLD)
   var detail="Research once per match   •   MP / MAT / EN"
   for i in e.TECH.size():
    var owned=e.unlocked[0].has(i)
    var status="Equipped" if owned else e.label(e.split(e.PRICE[i],"tech"))
-   if e.wait_for(e.TECH_STAGE[i]):status=e.STAGES[e.TECH_STAGE[i]]+" %ds"%e.wait_for(e.TECH_STAGE[i])
+   if e.TECH_STAGE[i]>e.hq_tier[0]:status="HQ Tier %d"%e.TECH_STAGE[i]
    var id=RESEARCH_IDS[i]
    button(id,995,256+i*36,336,e.TECH[i]+"    /    "+status,owned)
    if buttons[id].has_point(game.mouse):detail=e.BENEFIT[i]
@@ -617,7 +629,7 @@ func panel(e):
     if ThemeDB.fallback_font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x>157:
      label="%s  %d/%d  %s"%[k,used,limit,"Full" if full else "%ds"%spec.seconds]
    var tier=e.unit_stage(k)
-   if e.wait_for(tier):label="%s • %ds"%[title,e.wait_for(tier)]
+   if tier>e.hq_tier[0]:label="%s • HQ T%d"%[title,tier]
    var spacing=49 if not vehicles and not aviation else 60
    button(-24 if k=="DRN" else 53 if k=="JET" else 20+i,995+(row%2)*171,294+floor(row/2.0)*spacing,165,label,full)
    text(Vector2(1000+(row%2)*171,342+floor(row/2.0)*spacing),e.label(e.unit_cost(k))+"   •   %d pop"%spec.pop,13,GREY)

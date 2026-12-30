@@ -18,7 +18,7 @@ func run():
  var action=b.MINE_ACTION
  g.command(action)
  assert(g.action!=action and b.ability(u,action,p).contains("unlock"))
- b.supply.elapsed=360
+ b.supply.hq_tier=[3,3]
  assert(b.ability(u,action,Vector2(0,13)).contains("ground"))
  g.command(action)
  assert(g.action==action)

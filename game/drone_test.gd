@@ -17,8 +17,8 @@ func run():
  e.auto_build=[false,false]
  e.auto_research=[false,false]
  e.stock[0]=Vector3.ONE*5000
- assert(e.recruit(0,"DRN").contains("Late"))
- e.elapsed=210
+ assert(e.recruit(0,"DRN").contains("HQ Tier 3"))
+ e.hq_tier=[3,3]
  g.command(-24)
  assert(e.queues[0].front().k=="DRN")
  e.update(b,19)

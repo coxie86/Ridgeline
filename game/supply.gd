@@ -17,13 +17,44 @@ const SHIELD_HP=60.0
 var unlocked=[{},{}]
 var auto_research=[true,true]
 var elapsed=0.0
-const STAGES=["Early","Mid","Late","Endgame"]
-const STARTS=[0,90,210,360]
-const TECH_STAGE=[0,0,0,1,1,2,3,3,3,3,2]
-func wait_for(stage):
- return maxi(0,ceili(STARTS[stage]-elapsed))
-func stage():
- return 3 if elapsed>=360 else 2 if elapsed>=210 else 1 if elapsed>=90 else 0
+# HQ levels are one-based. Operational radar upgrades are independent.
+const TECH_STAGE=[1,1,1,2,2,2,3,3,3,3,3]
+const HQ_COST=[Vector3(40,140,100),Vector3(80,260,270)]
+const HQ_SECONDS=[45,75]
+var hq_tier=[1,1]
+var hq_work=[null,null]
+var auto_hq=[true,true]
+
+func unit_stage(k):
+ if k in ["DRN","JET","CRS"]:return 3
+ if k in ["LT","HT","IFV","SNP","MTR","HVI","ART","RKT","AH","TH","DDG"]:return 2
+ return 1
+
+func upgrade_hq(s):
+ var level=hq_tier[s]
+ if level>=3:return "HQ at maximum tier"
+ if hq_work[s]!=null:return "HQ already upgrading"
+ hq_work[s]={"progress":0.0,"stalled":false}
+ return "Upgrading HQ to Tier %d"%(level+1)
+
+# Buy only the fraction of work completed, even if one resource runs dry.
+func advance_hq(s,dt):
+ var job=hq_work[s]
+ if job==null:return
+ var i=hq_tier[s]-1
+ var cost=HQ_COST[i]
+ var amount=minf(1.0-job.progress,float(dt)/HQ_SECONDS[i])
+ if s==0 and instant_build:amount=1.0-job.progress
+ var paid=amount
+ if not (s==0 and infinite):
+  for j in 3:paid=minf(paid,maxf(0,stock[s][j])/cost[j])
+ spend(s,cost*paid)
+ stock[s]=stock[s].max(Vector3.ZERO)
+ job.stalled=paid+0.000001<amount
+ job.progress+=paid
+ if job.progress>=.999999:
+  hq_tier[s]+=1
+  hq_work[s]=null
 
 var vehicle_turn=[0,0]
 var stock=[Vector3(260,430,160),Vector3(260,430,160)]
@@ -225,8 +256,7 @@ func vehicle(k):
 func research(s,i):
  if unlocked[s].has(i):return "Already equipped"
  if not ready_site(s,4):return "Complete the armory and power plant first"
- var left=wait_for(TECH_STAGE[i])
- if left:return STAGES[TECH_STAGE[i]]+" research in %ds"%left
+ if TECH_STAGE[i]>hq_tier[s]:return "Requires HQ Tier %d"%TECH_STAGE[i]
  var cost=split(PRICE[i],"tech")
  if not afford(s,cost):return shortage(s,cost)
  spend(s,cost)
@@ -341,10 +371,6 @@ func lane_for(s,k):
  return weights.find(weights.min())
 
 # Scale by the match ceiling. Casualties elsewhere do not revoke existing slots.
-func unit_stage(k):
- if k=="HT":return 3
- if k in ["JET","ART","RKT","DRN"]:return 2
- return 0
 func unit_limit(k):
  var rate=cfg.units[k].get("limit_per_1000",0)
  return maxi(1,floori(rate*cfg.population/1000.0)) if rate>0 else 0
@@ -375,7 +401,7 @@ func recruit(s,k,lane=-1,automatic=false,site=-1):
   var cap=unit_limit(k)
   return "%s limit %d/%d including queued units"%[k,cap,cap]
  var tier=unit_stage(k)
- if wait_for(tier):return STAGES[tier]+" tier in %ds"%wait_for(tier)
+ if tier>hq_tier[s]:return "Requires HQ Tier %d"%tier
  var spec=cfg.units[k]
  var cost=unit_cost(k)
  if pop(s)+spec.pop>cfg.population:return "Population limit"
@@ -424,7 +450,7 @@ func assignments(s):
  return result
 
 func saving(s):
- return auto_train[s] and vehicle_turn[s]==0 and yards[s][3].paid and not queues[s].any(func(q):return vehicle(q.k)) and not army.any(func(u):return u.side==s and u.tank)
+ return (hq_tier[s]>=2 or hq_work[s]!=null) and auto_train[s] and vehicle_turn[s]==0 and yards[s][3].paid and not queues[s].any(func(q):return vehicle(q.k)) and not army.any(func(u):return u.side==s and u.tank)
 
 # Weight squads rather than soldiers. Include queued and embarked units.
 # Only automatic barracks orders participate in the replacement interval.
@@ -442,7 +468,7 @@ func infantry_choice(s,count):
  var best=""
  var score=INF
  for k in MIX:
-  if wait_for(unit_stage(k)):continue
+  if unit_stage(k)>hq_tier[s]:continue
   if k=="RIF" and not rifle_due(s,count):continue
   if cfg.units[k].pop>remaining or at_limit(s,k) or not afford(s,unit_cost(k)+split(100)):continue
   var weight=(count[k]+.5)/float(MIX[k])
@@ -486,7 +512,16 @@ func expand(s,battle):
    break
 
 func plan(s,battle=null):
+ if auto_hq[s] and hq_work[s]==null:
+  if hq_tier[s]==1 and online(s)>0 and army.any(func(u):return u.side==s and u.k=="ENG" and u.hp>0):
+   upgrade_hq(s)
+  elif hq_tier[s]==2 and online(s,3)>0 and ready_site(s,4):
+   upgrade_hq(s)
  if auto_build[s]:
+  # An empty start needs a builder before optional sites can be constructed.
+  var builder_reserve=Vector3.ZERO
+  if auto_train[s] and not army.any(func(u):return u.side==s and u.k=="ENG" and u.hp>0):
+   builder_reserve=unit_cost("ENG")
   for i in [0,1,3,RADAR,4,AIRFIELD]:
    if i==RADAR:
     if battle==null or (radar[s]!=null and radar[s].paid) or saving(s) or not online(s) or not afford(s,split(RADAR_PRICE)+unit_cost("ENG")):continue
@@ -497,13 +532,13 @@ func plan(s,battle=null):
    if yards[s][i].paid:continue
    if i==AIRFIELD and (saving(s) or (auto_research[s] and unlocked[s].is_empty())):break
    if i==4 and saving(s) and not afford(s,split(price(i))+unit_cost("LT")):break
-   if i<2 or (online(s)>0 and afford(s,split(price(i)))):
+   if i<2 or (online(s)>0 and afford(s,split(price(i))+builder_reserve)):
     if battle==null or battle.auto_pad(s,yards[s][i]):build(s,i)
    break
  assign(s)
  if auto_research[s] and ready_site(s,4) and not saving(s):
   for i in TECH.size():
-   if unlocked[s].has(i):continue
+   if unlocked[s].has(i) or TECH_STAGE[i]>hq_tier[s]:continue
    if afford(s,split(PRICE[i],"tech")+split(100)):research(s,i)
    break
  if not auto_train[s]:
@@ -522,17 +557,20 @@ func plan(s,battle=null):
   if q.site in [HQ,AIRFIELD] or q.k in FLEET:continue
   if vehicle(q.k):armour+=1
   else:pending+=1
- if auto_fleet[s] and online(s,6) and not queues[s].any(func(q):return q.k in FLEET):
+ # Leave the next armory affordable after the first tank. Without this
+ # a depot can spend every incoming shipment on another vehicle.
+ var reserve_armory=auto_build[s] and auto_hq[s] and hq_tier[s]==2 and vehicle_turn[s]>0 and not yards[s][4].paid
+ if not reserve_armory and auto_fleet[s] and online(s,6) and not queues[s].any(func(q):return q.k in FLEET):
   for ship in ["GUN","DDG","CRS"]:
-   if count[ship]>0:continue
+   if count[ship]>0 or unit_stage(ship)>hq_tier[s]:continue
    if afford(s,unit_cost(ship)+unit_cost("ENG")):recruit(s,ship,1,true)
    break
- while armour<online(s,3) and count.ENG>0 and count.RIF+count.HVI>=2:
+ while hq_tier[s]>=2 and not reserve_armory and armour<online(s,3) and count.ENG>0 and count.RIF+count.HVI>=2:
   var types=["LT","IFV","ART","HT","RKT"]
   # Skip saturated types even when several depots order in the same tick.
   var k=types[vehicle_turn[s]%types.size()]
   var skipped=0
-  while (at_limit(s,k) or wait_for(unit_stage(k))) and skipped<types.size():
+  while (at_limit(s,k) or unit_stage(k)>hq_tier[s]) and skipped<types.size():
    skipped+=1
    vehicle_turn[s]+=1
    k=types[vehicle_turn[s]%types.size()]
@@ -542,6 +580,7 @@ func plan(s,battle=null):
    var task=battle.response.requests[s]
    if recruit(s,counter,battle.closest_lane(task.p.y),true).contains("queued"):
     battle.response.record_training(battle,s)
+    vehicle_turn[s]+=1
     armour+=1
     continue
   if afford(s,unit_cost(k)+split(100)) and pop(s)+cfg.units[k].pop<=cfg.population:
@@ -549,8 +588,8 @@ func plan(s,battle=null):
    vehicle_turn[s]+=1
    armour+=1
   else:break
- if ready_site(s,AIRFIELD) and count.ENG>0 and count.RIF+count.HVI>=2 and not queues[s].any(func(q):return q.site==AIRFIELD):
-  var air_type="JET" if elapsed>=210 and count.AH>count.JET else "AH"
+ if hq_tier[s]>=2 and ready_site(s,AIRFIELD) and count.ENG>0 and count.RIF+count.HVI>=2 and not queues[s].any(func(q):return q.site==AIRFIELD):
+  var air_type="JET" if hq_tier[s]>=3 and count.AH>count.JET else "AH"
   var counter=battle.response.counter(battle,s,{"air":"JET"}) if battle!=null else ""
   if counter!="" and recruit(s,counter,battle.closest_lane(battle.response.requests[s].p.y),true,AIRFIELD).contains("queued"):
    battle.response.record_training(battle,s)
@@ -621,6 +660,7 @@ func update(battle,dt):
  review-=dt
  for s in 2:
   stock[s]+=income(s)*dt
+  advance_hq(s,dt)
   fund_plans(s)
   if s==0 and instant_build:
    for yard in yards[s]:

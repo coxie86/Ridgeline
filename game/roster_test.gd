@@ -7,7 +7,7 @@ func _init():
   for k in expected:
    var b=battle.new(false,0,true)
    var e=b.supply
-   e.elapsed=360
+   e.hq_tier=[3,3]
    assert(e.TYPES.size()==expected.size() and k in e.TYPES)
    b.cfg.population=1000*scale
    var n=expected[k]*scale
@@ -34,7 +34,7 @@ func _init():
  for pair in [[0,"HT"],[2,"AT"],[3,"ENG"],[3,"MED"],[3,"MG"]]:
   var b=battle.new(false,0,true)
   var e=b.supply
-  e.elapsed=360
+  e.hq_tier=[3,3]
   var k=pair[1]
   e.yards[0][3].progress=1
   e.stock[0]=Vector3.ONE*100000

@@ -14,7 +14,7 @@ func run():
  var b=g.sim
  g.audio.silent=true
  var e=b.supply
- e.elapsed=360
+ e.hq_tier=[3,3]
  var ops=b.strikes
  g.fog=true
  var center=Vector2(-75,0)

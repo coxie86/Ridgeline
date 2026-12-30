@@ -164,7 +164,7 @@ func counter(b,s,choices):
  var k=choices.get(task.reason,choices.get(task.k,""))
  if k=="":return ""
  var e=b.supply
- if e.wait_for(e.unit_stage(k)) or e.at_limit(s,k) or e.queues[s].any(func(q):return q.k==k):return ""
+ if e.unit_stage(k)>e.hq_tier[s] or e.at_limit(s,k) or e.queues[s].any(func(q):return q.k==k):return ""
  if e.pop(s)+b.cfg.units[k].pop>b.cfg.population or not e.afford(s,e.unit_cost(k)+e.split(100)):return ""
  return k
 
@@ -211,7 +211,7 @@ func plan_support(b,s,reinforce,strike):
      task={"index":i,"k":need(row),"p":site.p,"reason":"pressure"}
   if not task.is_empty() and (not b.ocean or task.p.x*b.bases[s].p.x>0):
    var choice={"AT":2,"MED":3,"MTR":0,"MG":0}.get(task.k,1)
-   if choice==0 and b.supply.wait_for(3):choice=1
+   if choice==0 and b.supply.hq_tier[s]<3:choice=1
    if b.reserve_error(choice,s)=="" and b.supply.afford(s,b.reserve_price(choice,s).cost+reserve):
     var group=b.call_reserves(choice,b.closest_lane(task.p.y),s)
     if group is Array:
@@ -221,7 +221,7 @@ func plan_support(b,s,reinforce,strike):
      if b.diagnostics:b.diagnostics.event(b,"cpu_reserves" if s else "auto_reserves",{"side":s,"package":choice,"site":task.index})
  if not strike:return
  var ops=b.cpu_strikes if s else b.strikes
- if b.clock<ops.shared_ready or b.supply.wait_for(1):return
+ if b.clock<ops.shared_ready or b.supply.hq_tier[s]<2:return
  # Bucket fresh contacts once. Never use hidden positions or old sightings
  # for targeting. Reject a footprint that would hit our own ground troops.
  var groups={}

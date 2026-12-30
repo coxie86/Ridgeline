@@ -14,7 +14,7 @@ func run():
  var b=g.sim
  g.audio.silent=true
  var e=b.supply
- e.elapsed=360
+ e.hq_tier=[3,3]
  var rifle=b.spawn(0,1,"RIF",0)
  var enemy=b.spawn(1,1,"RIF",0)
  var mg=b.spawn(0,1,"MG",0)

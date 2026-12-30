@@ -11,6 +11,7 @@ func run():
  g.audio.silent=true
  var b=g.sim
  var e=b.supply
+ e.hq_tier[0]=2
  e.stock[0]=Vector3.ONE*5000
  e.auto_train=[false,false]
  e.auto_build=[false,false]

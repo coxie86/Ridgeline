@@ -3,6 +3,7 @@ func _init():
  for losses in [false,true]:
   var b=load("res://battle.gd").new(false,0)
   var e=b.supply
+  e.hq_tier[0]=2
   e.auto_build=[false,false]
   e.auto_research=[false,false]
   e.stock[0]=Vector3.ONE*50000

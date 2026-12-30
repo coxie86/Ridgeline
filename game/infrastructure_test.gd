@@ -64,6 +64,7 @@ func run():
   assert(not e.yards[s][2].paid)
  print("PASS automated radar on both sides")
  e.elapsed=120
+ e.hq_tier[0]=2
  for k in ["RIF","RIF","LT","LT"]:
   assert(e.recruit(0,k).contains("queued"))
  e.queues[0][0].stalled=true

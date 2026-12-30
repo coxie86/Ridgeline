@@ -126,7 +126,7 @@ func _init(crater=false,size=2,quick=false,hq_only=false,urban=false,sea=false):
    for k in ["RIF","RIF","MG","ENG"]:
     spawn(s,i,k,slot)
     slot+=1
-   var extra=spawn(s,i,["SNP","MTR","AT"][i],2)
+   var extra=spawn(s,i,["RIF","MG","AT"][i],2)
    extra.p=home_position(s,i)
    if ash and i==1:
     var addition=spawn(s,i,"MED",3)
@@ -286,7 +286,7 @@ func reserve_error(index,side=0):
   var limit=supply.unit_limit(k)
   if limit and supply.committed(side,k)+units.count(k)>limit:
    return "%s limit • need %d slots"%[k,units.count(k)]
- if "HT" in units and supply.wait_for(3):return "Endgame in %ds"%supply.wait_for(3)
+ if "HT" in units and supply.hq_tier[side]<3:return "Shielded reserves require HQ Tier 3"
  return supply.shortage(side,price.cost)
 
 func call_reserves(index,lane,side=0):
@@ -2458,8 +2458,7 @@ func mine_count(side):
  return count
 
 func mine_error(side,p):
- var wait=supply.wait_for(3)
- if wait:return "Mine drones unlock in %ds"%wait
+ if supply.hq_tier[side]<3:return "Mine drones unlock at HQ Tier 3"
  if mine_count(side)>=MINE_LIMIT:return "Mine drone limit reached"
  if not passable(p) or (not ash and abs(p.x)<4.4 and abs(p.y-crossing(p.y))>2.4):
   return "Choose open ground"
@@ -2556,7 +2555,7 @@ func auto_launch(u,objective):
  elif u.p.distance_to(objective)<=DRONE_RANGE and not visible_at(objective,u.side):
   if not drones.any(func(r):return r.side==u.side and r.scout and r.goal.distance_to(objective)<UAV_RADIUS):
    launch_drone(u,objective,true)
- elif u.side==1 and supply.stage()==3 and u.p.distance_to(objective)<=MINE_RANGE:
+ elif u.side==1 and supply.hq_tier[u.side]==3 and u.p.distance_to(objective)<=MINE_RANGE:
   if mine_error(u.side,objective)=="" and not drones.any(func(r):return r.side==u.side and r.has("mine") and r.goal.distance_to(objective)<MINE_RADIUS):
    deploy_mine(u,objective)
 

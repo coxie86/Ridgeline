@@ -66,7 +66,7 @@ func run():
  b.ability(engineer,66,tank.p)
  b.think(engineer,.05)
  assert(tank.hp>50)
- var mortar=b.army.filter(func(a):return a.side==0 and a.k=="MTR")[0]
+ var mortar=b.spawn(0,1,"MTR",2)
  b.ability(mortar,63,mortar.p+Vector2(20,0))
  assert(mortar.mark!=null)
  print("PASS smoke, frag, cooldowns, repair and bombard")
@@ -94,7 +94,7 @@ func run():
  assert(e.yards[0][3].paid)
  e.yards[0][0].progress=1
  e.yards[0][3].progress=1
- e.elapsed=360
+ e.hq_tier=[3,3]
  g.command(24)
  assert(e.queues[0].size()==2 and e.queues[0][1].k=="HT")
  g.command(50)

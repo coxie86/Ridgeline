@@ -12,6 +12,7 @@ func run():
  g.fog=false
  var b=g.sim
  var e=b.supply
+ e.hq_tier[0]=2
  e.auto_train=[false,false]
  e.auto_build=[false,false]
  e.stock[0]=Vector3.ONE*10000

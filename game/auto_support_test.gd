@@ -39,7 +39,7 @@ func run():
   assert(ai.floor_index==1)
  print("PASS both panels, default settings and independent clicks")
  b.clock=100
- e.elapsed=100
+ e.hq_tier=[2,2]
  b.posts.clear() # Isolate support decisions from starter defenses.
  var home=b.bases[0].p
  var tank=b.spawn(1,1,"HT",0)

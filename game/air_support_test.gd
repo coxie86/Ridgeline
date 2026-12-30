@@ -34,7 +34,7 @@ func _init():
   u.p=Vector2(j*2,0)
   targets.append(u)
  b.clock=400
- e.elapsed=400
+ e.hq_tier=[3,3]
  b.response.support(b)
  assert(b.cpu_strikes.active==null)
  b.spot()
@@ -54,7 +54,7 @@ func _init():
  for stage in [100,240]:
   b=Battle.new(false,0)
   b.clock=stage
-  b.supply.elapsed=stage
+  b.supply.hq_tier=[2,2] if stage==100 else [3,3]
   b.supply.stock[1]=Vector3.ONE*4000
   var spotter=b.spawn(1,1,"SNP",0)
   spotter.p=Vector2(60,0)
@@ -69,7 +69,7 @@ func _init():
  var tank=b.spawn(0,1,"HT",4)
  tank.p=base+Vector2(-5,0)
  b.clock=100
- e.elapsed=100
+ e.hq_tier=[2,2]
  b.spot()
  b.intel.observe(b)
  b.response.review(b,1)

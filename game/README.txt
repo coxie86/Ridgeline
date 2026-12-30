@@ -1,4 +1,13 @@
-RIDGELINE 3D     /     0.68.10     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.68.11     /     ASHFALL CRATER
+
+* Select HQ or open Strategy → Production → Base → Headquarters. Each side advances independently through three HQ tiers. Time alone no longer unlocks technology.
+* Tier 1 includes rifles, engineers, medics, MG and AT squads, naval transports, gunboats and basic Armory research.
+* Tier 2 adds light and heavy tanks, IFVs, heavy infantry, snipers, mortars, artillery, rocket trucks, helicopters, destroyers and barrages. The Armory offers miniguns, loader assist and composite armour.
+* Tier 3 adds drone operators with automatic launches and mine drones, jets, cruisers, bombing runs, orbital strikes and shielded tank reserves. Research railguns, pulse rifles, Gauss rifles, shields and sniper cloak separately in the Armory. Research applies to existing and future eligible units.
+* Tier 2 costs 40 manpower, 140 materiel and 100 energy over 45 seconds. Tier 3 costs 80, 260 and 270 over 75 seconds. Payment follows progress. Shortages pause work and the HQ can still train engineers.
+* Auto HQ upgrades default to on. Tier 2 starts with a powered barracks and an engineer. Tier 3 starts with a powered depot and Armory. Manual upgrades can begin earlier. Switching automation off prevents future orders and leaves active work running. Armory automation and radar upgrades remain separate.
+
+Graphics
 
 * Standard graphics now use shared procedural normal, roughness and ambient occlusion maps on models and selected terrain, a weather and time-dependent HDR panorama, softer sun shadows and pooled impact particles. Meridian adds a reduced-resolution planar ocean reflection.
 * For screen-space ambient occlusion, light scattering through foliage and volumetric lighting, save Standard in Options, reopen Options and choose Restart in Forward+. This requires Vulkan-capable hardware on Linux or a compatible modern graphics driver on Windows. Normal launches return to Compatibility.
@@ -76,7 +85,7 @@ Aircraft and ships are exempt. There are no supply costs, ammunition cutoffs or 
 
 Drone team (DRN)
 
-Recruit a two-person support team from the barracks at 3:30. Each team takes 18 seconds to train, uses 12 population and counts toward a limit of two per 1,000 population. The carrier wears a rack of drone cases. The operator carries a radio and controller.
+Recruit a two-person support team from the barracks at HQ Tier 3. Each team takes 18 seconds to train, uses 12 population and counts toward a limit of two per 1,000 population. The carrier wears a rack of drone cases. The operator carries a radio and controller.
 
 Select the team and choose Strike or UAV, then click the ground. All drones share a 45-second cooldown from launch. Range is 155 m. The team moves into range if needed.
 
@@ -184,12 +193,7 @@ Snipers have a distinct report, firing animation and a one-second trail. Under f
 
 Choose 500, 1,000, 1,500 or 2,000 population per side. The default is 1,000. Larger battles can slow down, especially when hundreds of rifle squads gather in one place. Specialist limits scale with the cap. Rifles can use every remaining slot.
 
-Both teams start with automatic research enabled. Change it in Strategy > Production > Armory. The match clock unlocks four tiers. Buildings and resource costs still apply.
-
-* Early — infantry, light armour, helicopters and core upgrades.
-* Mid at 90 seconds — loader assist, composite armour and artillery barrages.
-* Late at 210 seconds — jets, mobile artillery, rocket trucks, miniguns and bombing runs.
-* Endgame at 360 seconds — heavy tanks, the upgraded tank reserve, energy weapons, shields and orbital strikes.
+Both teams start with automatic research enabled. Change it in Strategy > Production > Armory. HQ tier and facility requirements apply.
 
 Train jets from the airfield. Select a jet, choose Bomb or Napalm and click a ground position. Jets carry four interceptors, three ground payloads and two automatic flares. Napalm burns for eight seconds. Damaged or depleted jets return to the runway to repair and rearm. Attack helicopters can intercept aircraft with their six missiles.
 
@@ -753,8 +757,8 @@ resources (underlying stocks), draw calls and Godot static memory where
 available. Team 0 is the player. Phase totals cover selected sections only.
 Markers and match exit also flush samples. Logging adds some overhead.
 
-Endgame • Mine drones
-At 6 minutes of match time, select one drone team, click Mine and click
+HQ Tier 3 • Mine drones
+At HQ Tier 3, select one drone team, click Mine and click
 open ground. The team approaches within 3 m if needed. This switches the
 team to manual drone control. Use Auto to resume automatic launches.
 The mine flies out visibly and cloaks on arrival. The owner sees an
@@ -768,8 +772,8 @@ Three per team including deployment and pursuit. Untriggered mines stay dormant
 indefinitely. The operator shares a 45-second cooldown with Strike and
 UAV. CPU drone teams may mine quiet objectives under the same limits.
 
-Late game • Sniper cloak
-Research Sniper cloak once in the Armory from 3:30 onward. Select an
+HQ Tier 3 • Sniper cloak
+Research Sniper cloak once in the Armory at HQ Tier 3. Select an
 individual sniper squad and toggle Cloak beside Hold fire. Movement runs
 at 60% speed while cloaked. Use Hold fire to remain concealed. Every shot
 breaks cloak and restarts a 10-second cooldown. Choose Cloak again after

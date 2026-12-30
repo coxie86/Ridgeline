@@ -994,6 +994,15 @@ func command(i):
    sync()
    message("Reinforcements selected   /   "+["North","Centre","South"][selected[0].lane])
   return
+ if i==-34:
+  inspect_site(econ.HQ)
+  return
+ if i==-35:
+  message(econ.upgrade_hq(0))
+  return
+ if i==-36:
+  econ.auto_hq[0]=not econ.auto_hq[0]
+  return
  if i==-31:
   message(econ.recruit(0,"ENG",lane,false,econ.HQ))
   return
@@ -1041,8 +1050,8 @@ func command(i):
    team.auto_drone=not team.auto_drone
    return
   if i==sim.MINE_ACTION:
-   if econ.wait_for(3):
-    message("Mine drones unlock in %ds"%econ.wait_for(3))
+   if econ.hq_tier[0]<3:
+    message("Mine drones unlock at HQ Tier 3")
     return
    if sim.mine_count(0)>=sim.MINE_LIMIT:
     message("Mine drone limit reached")

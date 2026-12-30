@@ -61,6 +61,8 @@ func run():
   assert(e.queues[s][0].k=="AT" and e.queues[s][0].lane==0)
   assert(ai.training(b,s)==null)
   b.clock=26
+  assert(ai.counter(b,s,{"armour":"LT"})=="")
+  e.hq_tier[s]=2
   assert(ai.counter(b,s,{"armour":"LT"})=="LT")
   e.yards[s][3].paid=true
   e.yards[s][3].progress=1

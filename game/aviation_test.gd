@@ -30,6 +30,7 @@ func run():
  assert(b.place(Vector2(-100,0),16).contains("HQ"))
  assert(b.place(Vector2(-205,-40),16).begins_with("Placed"))
  e.yards[0][5].progress=1
+ e.hq_tier[0]=2
  g.inspect_site(5)
  assert(g.production_tab==4)
  g.command(33)
