@@ -2057,6 +2057,7 @@ func damage_site(a,amount):
  if a.progress<1:amount=minf(52,amount*lerpf(.32,1.0,a.progress))
  a.hp=maxf(0,a.hp-amount)
  if a.hp<=0 and a.has("index"):
+  if a.kind==supply.RADAR:supply.scans[a.side]=null
   a.paid=false
   a.progress=0.0
   a.worker=-1

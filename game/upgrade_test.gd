@@ -38,6 +38,7 @@ func run():
  var dest=tank.target
  g.command(93)
  g.command(93)
+ e.advance_research(0,e.TECH_SECONDS[e.SHIELD])
  assert(e.stock[0]==initial-e.split(e.PRICE[e.SHIELD],"tech"))
  assert(tank.target==dest and tank.shield and other.shield and not foe.shield)
  assert(tank.charge==60 and not b.spawn(0,1,"AH",4).shield)
@@ -57,6 +58,7 @@ func run():
  assert(tank.charge==60)
  print("PASS projectile interception, overflow, delayed recharge")
  g.command(94)
+ e.advance_research(0,e.TECH_SECONDS[e.RAIL])
  assert(tank.rail and tank.shield and tank.stats.damage==68 and other.stats.damage==68)
  assert(not foe.rail and foe.stats.damage==39)
  var future=b.spawn(0,1,"HT",4)

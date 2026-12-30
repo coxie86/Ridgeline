@@ -28,6 +28,7 @@ func run():
  var id=g.hud.RESEARCH_IDS[e.CLOAK]
  assert(g.hud.buttons.has(id))
  g.command(id)
+ e.advance_research(0,100)
  assert(e.unlocked[0].has(e.CLOAK))
  g.command(58)
  g.selected=[u]

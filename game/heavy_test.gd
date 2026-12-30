@@ -39,6 +39,7 @@ func run():
  var baseline=heavy.duplicate(true)
  g.sync()
  g.command(38)
+ e.advance_research(0,e.TECH_SECONDS[e.GAUSS])
  g.sync()
  assert(heavy.gauss and stock.gauss and not rifle.gauss and not enemy.gauss)
  assert(stock.stats.range==68 and b.spawn(0,1,"HVI",0).gauss)

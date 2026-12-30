@@ -75,7 +75,8 @@ func run():
  e.hq_tier=[3,3]
  e.stock[0]=Vector3.ONE*5000
  for i in [0,4]:e.yards[0][i].progress=1
- assert(e.research(0,e.RAIL).ends_with("equipped"))
+ assert(e.research(0,e.RAIL).ends_with("queued"))
+ e.advance_research(0,100)
  g.sync()
  b.fire(tank,enemy,true)
  assert(g.motion.flashes.back().gun=="PULSE" and b.pulse_hits.size()==2 and b.secondary_range(tank)==80)

@@ -28,6 +28,7 @@ func run():
  var funds=e.stock[0]
  g.command(83)
  g.command(37)
+ e.advance_research(0,e.TECH_SECONDS[e.MINIGUN])
  g.sync()
  assert(mg.minigun and standard.minigun and b.cfg.units.MG.reload==.21)
  assert(e.stock[0]==funds-e.split(e.PRICE[e.MINIGUN],"tech"))

@@ -18,11 +18,16 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.68.16
+## Field guide for v0.68.17
+
+* Armory projects now take 25–95 seconds each. Pay when ordering and queue multiple projects. Only the first advances. Radar T2 takes 45 seconds and T3 takes 90 seconds on a separate timer. Losing power pauses both. Destroying Radar cancels its upgrade.
+* HQ T2 now costs 65 manpower, 220 materiel and 150 energy over 90 seconds. T3 costs 130, 440 and 360 over 150 seconds. Training gets paid before HQ work. The Tech row tracks all three facilities.
+* Automatic HQ progression prioritises recruitment and territory. T2 normally needs 90 seconds in T1, six combat units and one uncontested point. T3 needs 150 seconds in T2, ten combat units and two uncontested points. After 240 or 360 seconds in the respective tier, three combat units suffice without territory. Facility and resource checks still apply. Manual HQ orders bypass these strategic checks.
+* CPU reinforcements favour understrength lanes with uncaptured objectives on land maps. Urgent counter-unit requests retain priority.
 
 * Follow training and technology in the upper-left battlefield HUD. Hover over an icon for the name and status. Progress bars track parallel work and red warnings indicate stalled orders or offline facilities.
 * Icons slide left when orders finish. Each row shows up to 12 icons and an overflow count. Open Strategy → Production for the full recruitment queue.
-* The Tech row shows HQ progress, planned automatic research and brief completion checks for instant Armory and Radar upgrades. Research timing and costs are unchanged.
+* The Tech row distinguishes active research, queued projects, planned automatic research and recent completions.
 
 * At HQ Tier 2, open Base in Production or engineer construction to place a Foundry. Each team can build one for 45 manpower, 204 materiel and 51 energy.
 * A powered Foundry converts up to 2 energy per second into 1 materiel after training and construction payments. Conversion protects a reserve of 320 energy. Production and Stats show net income.
@@ -47,8 +52,8 @@ HQ progression
 * Tier 1 includes rifles, engineers, medics, MG and AT squads, naval transports, gunboats and basic Armory research.
 * Tier 2 adds light and heavy tanks, IFVs, heavy infantry, snipers, mortars, artillery, rocket trucks, helicopters, jets, destroyers, cruisers and barrages. The Armory offers miniguns, loader assist and composite armour.
 * Tier 3 adds drone operators with automatic launches and mine drones, bombing runs, orbital strikes and shielded tank reserves. Research railguns, pulse rifles, Gauss rifles, shields and sniper cloak separately in the Armory. Research applies to existing and future eligible units.
-* Tier 2 costs 40 manpower, 140 materiel and 100 energy over 45 seconds. Tier 3 costs 80, 260 and 270 over 75 seconds. Payment follows progress. Shortages pause work and the HQ can still train engineers.
-* Auto HQ upgrades default to on. Tier 2 starts with a powered barracks and an engineer. Tier 3 starts with a powered depot and Armory. Manual upgrades can begin earlier. Switching automation off prevents future orders and leaves active work running. Armory automation and radar upgrades remain separate.
+* Tier 2 costs 65 manpower, 220 materiel and 150 energy over 90 seconds. Tier 3 costs 130, 440 and 360 over 150 seconds. Payment follows progress. Shortages pause work and the HQ can still train engineers.
+* Auto HQ upgrades default to on. In addition to the strategic checks above, automatic Tier 2 requires a powered barracks and engineer. Automatic Tier 3 requires a powered depot and Armory. Manual upgrades can begin earlier. Switching automation off prevents future orders and leaves active work running. Armory automation and radar upgrades remain separate.
 
 Graphics
 
@@ -104,7 +109,7 @@ Previous update (v0.68.4)
 
 Launcher 1.1 checks for this update on startup.
 
-[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.16/Ridgeline-3D-0.68.16-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.16/Ridgeline-3D-0.68.16-Linux.zip)
+[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.17/Ridgeline-3D-0.68.17-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.17/Ridgeline-3D-0.68.17-Linux.zip)
 
 ### v0.68.2
 

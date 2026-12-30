@@ -44,8 +44,14 @@ func run():
  assert(g.radar_level==1)
  e.stock[0]=Vector3.ONE*5000
  g.command(-30)
+ assert(e.scans[0]!=null and e.radar_tier(0)==1)
+ e.advance_research(0,45)
+ g.sync_radar()
  assert(g.radar_level==2 and g.fog and not g.explore and g.explored.get_pixel(0,0).a==0)
  g.command(-30)
+ assert(e.radar_tier(0)==2)
+ e.advance_research(0,90)
+ g.sync_radar()
  assert(g.radar_level==3 and not g.fog and not b.command_fog)
  var sniper=b.spawn(1,1,"SNP",0)
  sniper.cloaked=true

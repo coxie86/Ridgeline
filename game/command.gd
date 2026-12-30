@@ -604,7 +604,10 @@ func panel(e):
    var radar_status=e.label(e.split(e.RADAR_PRICE)) if not site_pending else ("Awaiting funds" if e.radar[0].has("invoice") else "Building %d%%"%int(e.radar[0].progress*100))
    button(-29,995,445,336,"Radar   /   "+radar_status,game.placing==17)
   elif tier<3:
-   button(-30,995,445,336,("Radar T2 • Chart map   " if tier==1 else "Radar T3 • Lift fog   ")+e.label(e.radar_cost(tier+1)))
+   var scan=e.scans[0]
+   var status="%ds   "%e.RADAR_SECONDS[tier-1]+e.label(e.radar_cost(tier+1))
+   if scan!=null:status="%ds left"%ceili(scan.left) if e.ready_site(0,e.radar[0].index) else "Offline"
+   button(-30,995,445,336,("T2 Chart map   " if tier==1 else "T3 Lift fog   ")+status)
   else:text(Vector2(999,470),"Radar T3   /   Full map visibility",16,GOLD)
   button(-38,995,480,336,"Drone Factory   /   "+e.factory_status(0),game.placing==19)
   button(-39,995,515,336,"Foundry   /   "+e.factory_status(0,e.FOUNDRY),game.placing==20)
@@ -617,9 +620,12 @@ func panel(e):
   for i in e.tech_count():
    var owned=e.unlocked[0].has(i)
    var status="Equipped" if owned else e.label(e.split(e.PRICE[i],"tech"))
+   var place=e.lab_position(0,i)
+   if not owned:status="%ds  "%e.TECH_SECONDS[i]+status
+   if place>=0:status="Queued #%d"%(place+1) if place else "%ds left"%ceili(e.labs[0][0].left) if ready else "Offline"
    if e.TECH_STAGE[i]>e.hq_tier[0]:status="HQ Tier %d"%e.TECH_STAGE[i]
    var id=RESEARCH_IDS[i]
-   button(id,995,251+i*35,336,("Tank railguns" if i==e.RAIL else e.TECH[i])+"    /    "+status,owned)
+   button(id,995,251+i*35,336,("Tank railguns" if i==e.RAIL else e.TECH[i])+"  /  "+status,owned or place>=0)
    if buttons[id].has_point(game.mouse):detail=e.BENEFIT[i]
   text(Vector2(997,690),detail,14,WHITE)
   return

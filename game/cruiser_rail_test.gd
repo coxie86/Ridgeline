@@ -37,6 +37,7 @@ func run():
  assert(g.hud.buttons.has(id))
  var before=e.stock[0]
  g.command(id)
+ e.advance_research(0,100)
  g.sync()
  assert(g.actors[ship.id].has_meta("rail"))
  assert(ship.rail and ship.stats.damage==76 and ship.stats.range==460)

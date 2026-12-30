@@ -70,6 +70,17 @@ func rows(e):
  if job!=null:
   var code="HQ%d"%(e.hq_tier[0]+1)
   tech.append([code,HQ,"HQ Tier %d"%(e.hq_tier[0]+1),"Needs supplies" if job.stalled else "%d%%"%int(job.progress*100),job.progress,job.stalled,code])
+ var scan=e.scans[0]
+ if scan!=null:
+  var offline=not e.ready_site(0,e.radar[0].index)
+  var code="R%d"%scan.tier
+  tech.append([code,RADAR,"Radar Tier %d"%scan.tier,"Offline" if offline else "%ds"%ceili(scan.left),1.0-scan.left/e.RADAR_SECONDS[scan.tier-2],offline,code])
+ for j in e.labs[0].size():
+  var work=e.labs[0][j]
+  var i=work.tech
+  var offline=not e.ready_site(0,4)
+  var state="Offline" if offline else "Queued" if j else "%ds"%ceili(work.left)
+  tech.append([TECH[i][0],TECH[i][1],e.TECH[i],state,1.0-work.left/e.TECH_SECONDS[i],offline,TECH[i][0]])
  for event in e.recent_upgrades:
   if e.elapsed-event.time>=3:continue
   var i=event.tech
@@ -79,7 +90,7 @@ func rows(e):
   else:tech.append([TECH[i][0],TECH[i][1],e.TECH[i],"Complete",1,false,TECH[i][0]])
  if e.auto_research[0] and e.ready_site(0,4):
   for i in e.tech_count():
-   if e.unlocked[0].has(i) or e.TECH_STAGE[i]>e.hq_tier[0]:continue
+   if e.lab_position(0,i)>=0 or e.unlocked[0].has(i) or e.TECH_STAGE[i]>e.hq_tier[0]:continue
    tech.append([TECH[i][0],TECH[i][1],e.TECH[i],"Planned",0,false,TECH[i][0]])
  return [troops,tech]
 

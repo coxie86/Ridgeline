@@ -25,6 +25,7 @@ func run():
  g.command(83)
  g.command(39)
  g.command(39)
+ e.advance_research(0,e.TECH_SECONDS[e.PULSE])
  g.sync()
  assert(e.stock[0]==Vector3.ONE*2000-e.split(e.PRICE[e.PULSE],"tech"))
  assert(rifle.pulse and b.spawn(0,1,"RIF",1).pulse and not enemy.pulse)

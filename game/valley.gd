@@ -768,7 +768,11 @@ func sync_strike_jet(ops,actor):
  actor.rotation.y=-mission.dir.angle()
  return actor
 
+var announced_tier=1
 func sync():
+ if announced_tier!=sim.supply.hq_tier[0]:
+  announced_tier=sim.supply.hq_tier[0]
+  message("HQ Tier 2 unlocked • Armour and specialists" if announced_tier==2 else "HQ Tier 3 unlocked • Drones and advanced weapons")
  sync_radar()
  sync_drones()
  motion.tick(self)

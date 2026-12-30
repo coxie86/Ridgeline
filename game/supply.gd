@@ -26,8 +26,13 @@ func record_upgrade(side,i):
  if recent_upgrades.size()>12:recent_upgrades.pop_back()
 # HQ levels are one-based. Operational radar upgrades are independent.
 const TECH_STAGE=[1,1,1,2,2,2,3,3,3,3,3,3]
-const HQ_COST=[Vector3(40,140,100),Vector3(80,260,270)]
-const HQ_SECONDS=[45,75]
+const HQ_COST=[Vector3(65,220,150),Vector3(130,440,360)]
+const HQ_SECONDS=[90,150]
+const TECH_SECONDS=[30,35,25,45,50,55,70,80,90,65,60,95]
+const RADAR_SECONDS=[45,90]
+var labs=[[],[]]
+var scans=[null,null]
+var tier_since=[0.0,0.0]
 var hq_tier=[1,1]
 var hq_work=[null,null]
 var auto_hq=[true,true]
@@ -61,6 +66,7 @@ func advance_hq(s,dt):
  job.progress+=paid
  if job.progress>=.999999:
   hq_tier[s]+=1
+  tier_since[s]=elapsed
   hq_work[s]=null
 
 var vehicle_turn=[0,0]
@@ -270,12 +276,35 @@ func upgrade_radar(side):
  var tier=radar_tier(side)
  if not tier:return "Complete the radar first"
  if tier>=3:return "Radar at maximum tier"
+ if scans[side]!=null:return "Radar already upgrading"
  var cost=radar_cost(tier+1)
  if not afford(side,cost):return shortage(side,cost)
  spend(side,cost)
- radar[side].tier+=1
- record_upgrade(side,-radar[side].tier)
- return "Map charted" if tier==1 else "Radar online • fog lifted"
+ scans[side]={"tier":tier+1,"left":float(RADAR_SECONDS[tier-1])}
+ return "Upgrading radar to Tier %d"%(tier+1)
+
+func lab_position(s,i):
+ for j in labs[s].size():
+  if labs[s][j].tech==i:return j
+ return -1
+
+func advance_research(s,dt):
+ var scan=scans[s]
+ if scan!=null and radar_tier(s)>0 and ready_site(s,radar[s].index):
+  scan.left-=dt
+  if scan.left<=.000001:
+   radar[s].tier=scan.tier
+   record_upgrade(s,-scan.tier)
+   scans[s]=null
+ if not ready_site(s,4):return
+ while not labs[s].is_empty() and dt>0:
+  var job=labs[s][0]
+  var step=minf(dt,job.left)
+  dt-=step
+  job.left-=step
+  if job.left>.000001:break
+  labs[s].pop_front()
+  finish_research(s,job.tech)
 
 func title(yard):
  if yard.kind==FOUNDRY:return "Foundry"
@@ -332,16 +361,21 @@ func research(s,i):
  if unlocked[s].has(i):return "Already equipped"
  if not ready_site(s,4):return "Complete the armory and power plant first"
  if TECH_STAGE[i]>hq_tier[s]:return "Requires HQ Tier %d"%TECH_STAGE[i]
+ if lab_position(s,i)>=0:return "Already queued"
  var cost=split(PRICE[i],"tech")
  if not afford(s,cost):return shortage(s,cost)
  spend(s,cost)
+ labs[s].append({"tech":i,"left":float(TECH_SECONDS[i])})
+ return TECH[i]+" queued"
+
+func finish_research(s,i):
  unlocked[s][i]=true
  record_upgrade(s,i)
  for u in army:
   if u.side!=s:continue
   apply_tech(u,i)
   for v in passengers(u):apply_tech(v,i)
- return TECH[i]+" equipped"
+
 
 func apply_tech(u,i):
  match i:
@@ -536,7 +570,7 @@ func assignments(s):
  return result
 
 func saving(s):
- return (hq_tier[s]>=2 or hq_work[s]!=null) and auto_train[s] and vehicle_turn[s]==0 and yards[s][3].paid and not queues[s].any(func(q):return vehicle(q.k)) and not army.any(func(u):return u.side==s and u.tank)
+ return hq_tier[s]>=2 and auto_train[s] and vehicle_turn[s]==0 and yards[s][3].paid and not queues[s].any(func(q):return vehicle(q.k)) and not army.any(func(u):return u.side==s and u.tank)
 
 # Weight squads rather than soldiers. Include queued and embarked units.
 # Only automatic barracks orders participate in the replacement interval.
@@ -597,8 +631,31 @@ func expand(s,battle):
    pressure[s].erase(kind)
    break
 
+# Only fielded forces count. A contested map must not permanently lock a team out.
+func field_strength(s):
+ var n=0
+ for u in army:
+  if u.side==s and u.hp>0 and u.k not in ["ENG","MED"] and u.k not in FLEET:n+=1
+ return n
+
+func expansion_ready(s,force):
+ var tier=hq_tier[s]
+ if tier>=3:return false
+ var age=elapsed-tier_since[s]
+ if age<(90 if tier==1 else 150):return false
+ var recovery=age>=(240 if tier==1 else 360)
+ if force<(3 if recovery else 6 if tier==1 else 10):return false
+ var held=0
+ for p in sectors:
+  if p.owner==s and not p.busy:held+=1
+ if not recovery and held<tier:return false
+ if auto_train[s] and queues[s].any(func(q):return q.stalled):return false
+ return afford(s,unit_cost("RIF")+HQ_COST[tier-1]*.25)
+
 func plan(s,battle=null):
- if auto_hq[s] and hq_work[s]==null:
+ var force=field_strength(s)
+ var opening=auto_train[s] and (elapsed<60 or (force<6 and elapsed<180))
+ if auto_hq[s] and hq_work[s]==null and expansion_ready(s,force):
   if hq_tier[s]==1 and online(s)>0 and army.any(func(u):return u.side==s and u.k=="ENG" and u.hp>0):
    upgrade_hq(s)
   elif hq_tier[s]==2 and online(s,3)>0 and ready_site(s,4):
@@ -609,6 +666,7 @@ func plan(s,battle=null):
   if auto_train[s] and not army.any(func(u):return u.side==s and u.k=="ENG" and u.hp>0):
    builder_reserve=unit_cost("ENG")
   for i in [0,1,3,RADAR,4,FACTORY,FOUNDRY,AIRFIELD]:
+   if opening and i not in [0,1] and hq_tier[s]==1:break
    if i in [FACTORY,FOUNDRY]:
     if i==FOUNDRY and (saving(s) or stock[s].z<RESERVE+price(i)*.17+80):continue
     if battle==null or factory_error(s,i)!="" or not online(s,0) or not afford(s,split(price(i))+unit_cost("ENG")):continue
@@ -629,10 +687,10 @@ func plan(s,battle=null):
     if battle==null or battle.auto_pad(s,yards[s][i]):build(s,i)
    break
  assign(s)
- if auto_research[s] and ready_site(s,4) and not saving(s):
+ if auto_research[s] and labs[s].is_empty() and ready_site(s,4) and not opening and not saving(s):
   for i in tech_count():
    if unlocked[s].has(i) or TECH_STAGE[i]>hq_tier[s]:continue
-   if afford(s,split(PRICE[i],"tech")+split(100)):research(s,i)
+   if afford(s,split(PRICE[i],"tech")+unit_cost("RIF")):research(s,i)
    break
  if not auto_train[s]:
   expand(s,battle)
@@ -695,10 +753,10 @@ func plan(s,battle=null):
    battle.response.record_training(battle,s)
   elif afford(s,unit_cost(air_type)+split(100)):recruit(s,air_type,-1,true,AIRFIELD)
  while pending<online(s):
-  if count.ENG>0 and count.RIF+count.HVI>=2:
+  if not opening and count.ENG>0 and count.RIF+count.HVI>=2:
    if saving(s) and pop(s)+cfg.units.LT.pop<=cfg.population:break
-   if auto_build[s] and not yards[s][4].paid and yards[s][3].paid:break
-   if auto_research[s] and ready_site(s,4) and unlocked[s].is_empty():break
+   if hq_tier[s]>=2 and auto_build[s] and not yards[s][4].paid and yards[s][3].paid:break
+
   var task=null
   if battle!=null and count.ENG>=2 and count.RIF+count.HVI>=2:
    task=battle.response.training(battle,s)
@@ -706,6 +764,14 @@ func plan(s,battle=null):
   var k=task.k if task!=null else infantry_choice(s,count)
   if k=="":break
   var lane=battle.closest_lane(task.p.y) if task!=null else -1
+  if lane<0 and s==1 and battle!=null and not battle.ocean and k in ["RIF","HVI","AT","MG"] and sectors.size()>=3:
+   var loads=[0,0,0]
+   for u in army:
+    if u.side==s:loads[u.lane]+=1
+   for order in queues[s]:loads[order.lane]+=1
+   for j in 3:
+    if sectors[j].owner!=s:loads[j]-=3 if sectors[j].owner<0 else 1
+   lane=loads.find(loads.min())
   if not recruit(s,k,lane,true).contains("queued"):break
   if task!=null:battle.response.record_training(battle,s)
   if k=="RIF":last_rifle[s]=turn[s]
@@ -760,7 +826,7 @@ func update(battle,dt):
  review-=dt
  for s in 2:
   stock[s]+=income(s)*dt
-  advance_hq(s,dt)
+  advance_research(s,dt)
   fund_plans(s)
   if s==0 and instant_build:
    for yard in yards[s]:
@@ -771,6 +837,7 @@ func update(battle,dt):
   if review<=0 and queue.size()>1:fill_idle_sites(s)
   var active=assignments(s)
   pay_training(s,active,dt)
+  advance_hq(s,dt)
   smelt(s,dt)
   for i in range(queue.size()-1,-1,-1):
    if active[i]<0:continue

@@ -22,6 +22,7 @@ func run():
   e.yards[0][i].progress=1
  g.strategy=10
  g.command(85)
+ e.advance_research(0,30)
  assert(e.unlocked[0].has(0))
  assert(e.recruit(0,"AH").contains("airfield"))
  assert(e.recruit(0,"TH").contains("airfield"))

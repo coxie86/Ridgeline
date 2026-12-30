@@ -29,6 +29,8 @@ func run():
  assert(rows[0][1][3]=="Queued" and rows[1][0][0]=="HQ2")
  assert(rows[0][0][6]!=rows[0][2][6])
  e.research(0,0)
+ assert(strip.rows(e)[1][1][3]=="30s")
+ e.advance_research(0,30)
  assert(strip.rows(e)[1][1][3]=="Complete")
  g.hud.queue_redraw()
  await process_frame
