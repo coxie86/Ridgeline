@@ -757,12 +757,28 @@ func sync_radar():
 
 func sync_strike_jet(ops,actor):
  var mission=ops.active
- if mission==null or mission.kind!=ops.AIR:
+ if mission==null or mission.kind not in [ops.AIR,ops.GUNSHIP]:
   if actor!=null:actor.queue_free()
   return null
  if actor==null:
-  actor=kit.strike_aircraft()
+  actor=kit.orbit_gunship(ops.team) if mission.kind==ops.GUNSHIP else kit.strike_aircraft()
   add_child(actor)
+ if mission.kind==ops.GUNSHIP:
+  actor.position=Vector3(mission.pos.x,mission.height,mission.pos.y)
+  actor.rotation=Vector3(mission.bank,-mission.dir.angle(),0)
+  if sim.in_bounds(mission.pos,16):
+   motion.contact(self,mission.pos,mission.dir,25,5)
+   motion.contact(self,mission.pos,mission.dir,6,31)
+  for j in 2:
+   var burst=mission.bursts[j]
+   if burst==null or burst.has("drawn"):continue
+   burst.drawn=true
+   if fog and burst.hidden:continue
+   var goal=world(burst.p,1.3 if j else .9)
+   var start=motion.aim_gun(actor.get_node("Cannon" if j else "Rapid"),goal,true)
+   audio.at(self,burst.gun,burst.p)
+   draw_round(start,goal,false,burst.gun,mission.pos,burst.p,null)
+  return actor
  var p=ops.jet_position(mission,sim.clock)
  actor.position=Vector3(p.x,mission.height,p.y)
  actor.rotation.y=-mission.dir.angle()
@@ -981,7 +997,7 @@ func command(i):
  if i in [4,60,61,62,63,64,65,66,67,69,166] and not selected.is_empty() and selected.all(func(v):return v.forced_return):
   message("Retreating to HQ")
   return
- if strategy==52 and i in [45,46,47]:
+ if strategy==52 and i in [45,46,47,48]:
   var issue=sim.strikes.problem(sim,i-45)
   if issue!="":
    message(issue)

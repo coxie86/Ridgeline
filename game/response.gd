@@ -256,9 +256,14 @@ func plan_support(b,s,reinforce,strike):
   var choices=[ops.AIR,ops.BARRAGE]
   if spread<9 and hard:choices.push_front(ops.LASER)
   if spread>9 and group.size()>=4:choices.reverse()
+  # Precision support can cover a contested point beside friendly troops.
+  var mobile=group.filter(func(u):return not u.has("i") and not u.has("naval") and not u.has("aboard"))
+  if mobile.size()>=2:
+   if mobile.size()>=4 and mobile.any(func(u):return u.tank) and mobile.any(func(u):return not u.tank):choices.push_front(ops.GUNSHIP)
+   else:choices.append(ops.GUNSHIP)
   for i in choices:
    if not b.supply.afford(s,ops.SPECS[i].cost+reserve) or ops.problem(b,i,centre)!="":continue
-   var radius=[10,37,27][i]
+   var radius=[10,37,27,0][i]
    if friendly.any(func(p):return p.distance_to(centre)<radius):continue
    plan={"kind":i,"p":centre,"dir":axis}
    best=score

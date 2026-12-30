@@ -18,7 +18,11 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.68.18
+## Field guide for v0.68.19
+
+* At HQ Tier 3 open Strategy → Strikes → Gunship orbit and click the centre of the patrol. A large four-engine aircraft enters from a random point on your side, circles for 24 seconds and flies out. The strategy map tracks the aircraft and its arrival and departure.
+* A rapid gun engages infantry and lightly protected trucks while a separate heavy cannon engages armour within 46 m of the designated point. The crew can acquire targets inside the zone even if ground spotters move away. Friendly units, cloaked snipers, passengers, ships, buildings and aircraft are excluded.
+* Each strike costs 90 manpower, 550 materiel and 320 energy. Cooldown is 210 seconds. Both teams can call it automatically against mixed formations. Like the bombing run, this is a support effect and cannot be shot down.
 
 * Recruit the Flak Truck (FLK) at a powered Vehicle Depot from HQ Tier 1. It costs 38 manpower, 186 materiel and 96 energy, takes 28 seconds, uses 24 population and is limited to four per 1,000 population.
 * Its rotating autocannon engages aircraft within 155 m. It cannot fight ground units. Both teams can automatically recruit it in response to reported air threats.
@@ -55,7 +59,7 @@ HQ progression
 * Select HQ or open Strategy → Production → Base → Headquarters. Each side advances independently through three HQ tiers. Time alone no longer unlocks technology.
 * Tier 1 includes rifles, engineers, medics, MG and AT squads, Flak Trucks, naval transports, gunboats and basic Armory research.
 * Tier 2 adds light and heavy tanks, IFVs, heavy infantry, snipers, mortars, artillery, rocket trucks, helicopters, jets, destroyers, cruisers and barrages. The Armory offers miniguns, loader assist and composite armour.
-* Tier 3 adds drone operators with automatic launches and mine drones, bombing runs, orbital strikes and shielded tank reserves. Research railguns, pulse rifles, Gauss rifles, shields and sniper cloak separately in the Armory. Research applies to existing and future eligible units.
+* Tier 3 adds drone operators with automatic launches and mine drones, gunship orbits, bombing runs, orbital strikes and shielded tank reserves. Research railguns, pulse rifles, Gauss rifles, shields and sniper cloak separately in the Armory. Research applies to existing and future eligible units.
 * Tier 2 costs 65 manpower, 220 materiel and 150 energy over 90 seconds. Tier 3 costs 130, 440 and 360 over 150 seconds. Payment follows progress. Shortages pause work and the HQ can still train engineers.
 * Auto HQ upgrades default to on. In addition to the strategic checks above, automatic Tier 2 requires a powered barracks and engineer. Automatic Tier 3 requires a powered depot and Armory. Manual upgrades can begin earlier. Switching automation off prevents future orders and leaves active work running. Armory automation and radar upgrades remain separate.
 
@@ -74,7 +78,7 @@ Support automation
 Flight and CPU support
 
 * Helicopters and jets maintain a steady cruise elevation across depressions. Helicopters look ahead for ridges and buildings. Aircraft still descend for landing, resupply and rooftop insertions.
-* The CPU can call artillery barrages, bombing runs and orbital lasers against visible groups. Red countdowns on the battlefield and strategy map warn of incoming enemy strikes.
+* The CPU can call artillery barrages, gunship orbits, bombing runs and orbital lasers against visible groups. Red countdowns on the battlefield and strategy map warn of incoming enemy strikes.
 * The CPU can call reinforcements for threatened positions, including anti-armour teams, rifle platoons, field support and heavy armour. It protects the resources committed to current production orders.
 * Each side pays for its own support and has separate cooldowns. The same tier requirements, population and unit limits apply to both teams.
 
@@ -113,7 +117,7 @@ Previous update (v0.68.4)
 
 Launcher 1.1 checks for this update on startup.
 
-[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.18/Ridgeline-3D-0.68.18-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.18/Ridgeline-3D-0.68.18-Linux.zip)
+[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.19/Ridgeline-3D-0.68.19-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.19/Ridgeline-3D-0.68.19-Linux.zip)
 
 ### v0.68.2
 
@@ -381,10 +385,11 @@ The tactical zoom limit is now 180, down from 660. Bodies and wrecks retire afte
 
 [Targeting](screenshots/Strikes-0.38.png) · [Aircraft](screenshots/Airstrike-0.38.png) · [Laser](screenshots/Laser-0.38.png)
 
-Press B and choose Strikes. Pick a strike and click its centre on the strategy map. For the aircraft run, click a second time to choose the direction of flight. Right-click or press Esc before confirmation to cancel without spending resources. With fog enabled the centre must be in friendly sight at confirmation.
+Press B and choose Strikes. Pick a strike and click its centre on the strategy map. For Strafe and bomb, click a second time to choose the direction of flight. Right-click or press Esc before confirmation to cancel without spending resources. With fog enabled the centre must be in friendly sight at confirmation.
 
-Prices are in manpower / materiel / energy. All strikes share a 60-second lockout in addition to their individual cooldowns. Timers use match time.
+Prices are in manpower / materiel / energy. All strikes share a minimum 60-second lockout (extended until gunship departure on long routes) in addition to their individual cooldowns. Timers use match time.
 
+* Gunship orbit — 90 / 550 / 320. One click. Dual guns cover a 46 m radius for 24 seconds. Recharges in 210 seconds.
 * Orbital laser — 0 / 440 / 920. Sweeps a 10 m radius for four seconds after a four-second warning. Recharges in 240 seconds.
 * Strafe and bomb — 60 / 360 / 200. An aircraft sweeps a 60 m corridor with cannon fire and 22 bombs after 3 seconds. Recharges in 180 seconds.
 * Artillery barrage — 40 / 450 / 100. 24 staggered heavy impacts begin after 3.5 seconds. Recharges in 150 seconds.

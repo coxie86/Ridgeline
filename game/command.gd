@@ -1388,14 +1388,14 @@ func strike_panel(b):
  text(Vector2(998,165),"All strikes locked for %ds"%wait_left if wait_left>0 else "Shared cooldown   /   60s",15,GOLD)
  for i in ops.SPECS.size():
   var spec=ops.SPECS[i]
-  var y=188+i*128
+  var y=174+i*96
   var error=ops.problem(b,i)
   var status=error if error!="" else "Targeting" if game.strike_choice==i else "Ready"
   button(45+i,997,y,334,spec.title+"   /   "+status,game.strike_choice==i)
-  text(Vector2(1000,y+57),spec.detail,14,WHITE)
-  text(Vector2(1000,y+80),b.supply.label(spec.cost)+"    •    %ds cooldown"%spec.cool,14,GREY)
-  bar(Vector2(998,y+96),331,1.0-float(ops.wait_time(b,i))/spec.cool,TEAM[0],3)
- text(Vector2(998,571),"Pick a visible target. Click twice for air runs." if game.fog else "Pick a target. Click twice for air runs.",14,GREY)
+  text(Vector2(1000,y+53),spec.detail,14,WHITE)
+  text(Vector2(1000,y+73),b.supply.label(spec.cost)+"    •    %ds cooldown"%spec.cool,14,GREY)
+  bar(Vector2(998,y+82),331,1.0-float(ops.wait_time(b,i))/spec.cool,TEAM[0],3)
+ text(Vector2(998,571),"Pick a visible target. Two clicks for bombing." if game.fog else "Pick a target. Two clicks for bombing.",14,GREY)
  support_controls(b)
 
 func strike_outline(ops,i,p,axis,tint):
@@ -1419,6 +1419,11 @@ func strike_map(b):
   if m==null:continue
   var colour=TEAM[1] if support.team else GOLD
   strike_outline(ops,m.kind,m.p,m.dir,colour)
+  if m.kind==ops.GUNSHIP:
+   if b.in_bounds(m.pos):draw_circle(map_xy(m.pos),5,colour)
+   var phase="Inbound %.1fs"%(m.first-b.clock) if b.clock<m.first else "On station %.1fs"%(m.exit-b.clock) if b.clock<m.exit else "Departing"
+   text(map_xy(m.p)+Vector2(0,-22),("Enemy " if support.team else "")+"Gunship • "+phase,14,colour,true)
+   continue
   var left=m.first-b.clock
   text(map_xy(m.p)+Vector2(0,-22),("Enemy " if support.team else "")+ops.SPECS[m.kind].title+("  %.1fs"%left if left>0 else "  •  Active"),14,colour,true)
   if m.kind==ops.AIR:draw_circle(map_xy(ops.jet_position(m,b.clock)),4,WHITE)
@@ -1449,6 +1454,12 @@ func draw_strike(b,ops):
     var mid=m.p+m.dir.orthogonal()*sign_y*11
     draw_line(game.screen(mid-m.dir*ops.REACH),game.screen(mid+m.dir*ops.REACH),tint,2)
   text(center+Vector2(0,-28),("Enemy " if ops.team else "")+ops.SPECS[m.kind].title+"   %.1fs"%(-elapsed),15,tint,true)
+ if m.kind==ops.GUNSHIP:
+  if elapsed>=0 and now<m.exit:
+   var tint=TEAM[1] if ops.team else GOLD
+   ring(m.p,ops.SPECS[m.kind].radius,Color(tint,.55))
+   text(center+Vector2(0,-28),"Gunship   %.1fs"%(m.exit-now),14,tint,true)
+  return
  if m.kind==ops.LASER:
   var top=game.screen(m.p,1800)
   var strength=clampf(1.0-maxf(0,elapsed-4)/1.1,0,1)

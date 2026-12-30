@@ -1200,3 +1200,40 @@ func hunter_drone(side):
  box(.39,0,0,.06,.092,.12,"ac75e6")
  fit_barrel(gun,Vector3.ZERO,Vector3(.42,0,0),.04)
  return body
+
+func orbit_gunship(side):
+ var craft=Node3D.new()
+ craft.name="OrbitGunship"
+ var stripe="499ce1" if not side else "e36345"
+ var skin="65747b"
+ part(Vector3.ZERO,Vector3(23,3.4,3.6),skin,3)
+ part(Vector3(7.6,.91,0),Vector3(5.1,1.65,2.96),"213848",3)
+ box(-5,.12,0,8,2.18,2.55,skin)
+ box(-9.5,2.1,0,2.6,5.7,.4,skin)
+ box(-9.5,4.3,0,2.7,.58,.45,stripe)
+ for d in [-1,1]:
+  box(.8,1.23,d*7.4,4.15,.46,14.7,skin,-d*.1)
+  box(.15,1.24,d*14,4.08,.5,.78,stripe,-d*.1)
+  box(-9,2,d*3.22,2.4,.3,6.7,"4c5961",-d*.23)
+  for z in [4.5,10]:
+   var x=1.4-z*.1
+   shaft(Vector3(x-1.5,.25,z*d),Vector3(x+2,.25,z*d),1.67,"414d53")
+   shaft(Vector3(x+2,.25,z*d),Vector3(x+2.15,.25,z*d),1.48,INK)
+   shaft(Vector3(x+2.15,.25,z*d),Vector3(x+2.42,.25,z*d),.56,"9da6a9")
+  for j in 6:box(5-j*1.55,.45,d*1.65,.59,.45,.23,INK)
+  box(-4.9,0,d*1.47,.65,1.9,.22,stripe)
+ flush(craft)
+ for heavy in [false,true]:
+  var gun=Node3D.new()
+  craft.add_child(gun)
+  gun.name="Cannon" if heavy else "Rapid"
+  gun.position=Vector3(-3.2 if heavy else 3.7,-1.14,1.2)
+  gun.rotation.y=-PI*.5
+  part(Vector3.ZERO,Vector3(1.65,1.5,1.65),INK,3)
+  flush(gun)
+  var tip=Vector3(4.2 if heavy else 2.95,0,0)
+  shaft(Vector3.ZERO,tip,.39 if heavy else .23,"343b41")
+  shaft(Vector3.ZERO,tip*.54,.72 if heavy else .5,"899599")
+  shaft(tip-Vector3.RIGHT*.45,tip,.52 if heavy else .35,INK)
+  fit_barrel(gun,Vector3.ZERO,tip,.17)
+ return craft
