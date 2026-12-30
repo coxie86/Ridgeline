@@ -183,6 +183,11 @@ func pose(game,u,a):
   a.position.y=game.sim.surface(u.p)+u.altitude
   a.basis=game.sim.Air.frame(u)
   if u.k=="JET":return
+  if u.k=="HKD":
+   for d in [-1,1]:a.get_node("Fan"+str(d)).rotation.y=game.age*74*d
+   track_gun(game,u,a,"RoofMG",u.bearing,"gun")
+   if a.visible:contact(game,u.p,u.dir,2.7,4.2)
+   return
   if u.k=="TH":
    var crew=game.sim.Air.crew(u)
    for i in 2:
@@ -206,7 +211,7 @@ func pose(game,u,a):
   if a.visible:contact(game,u.p,u.dir,5.4,2.7)
   return
  if u.tank:
-  if fresh or u.k in ["LT","HT"]:a.rotation.y=-heading
+  if fresh or u.k in ["LT","HT","UGV"]:a.rotation.y=-heading
   elif travel.length_squared()>.00001 or u.k=="RKT":
    var yaw=travel.angle() if travel.length_squared()>.00001 else heading
    a.rotation.y=rotate_toward(a.rotation.y,-yaw,dt*2.65)
@@ -425,7 +430,7 @@ func track_gun(game,u,actor,node,bearing,key):
  var direction=Vector2.from_angle(bearing)
  var local_axis=actor.global_basis.inverse()*Vector3(direction.x,0,direction.y)
  mount.rotation.y=-Vector2(local_axis.x,local_axis.z).angle()
- if last-u.get(key+"_time",-10.0)<.35:
+ if last-u.get(key+"_time",-10.0)<.35 and u.get(key+"_target")!=null:
   var p=u[key+"_target"]
   aim_gun(mount,game.target_height(p),false)
  else:

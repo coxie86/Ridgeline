@@ -303,6 +303,11 @@ func carrier(root,suit,col):
  fit_barrel(turret,Vector3(.4,2.12,0),IFV_MUZZLE,.08)
 
 func unit(u):
+ if u.k in ["UGV","HKD"]:
+  painting_armour=true
+  var drone_model=ground_drone(u.side) if u.k=="UGV" else hunter_drone(u.side)
+  painting_armour=false
+  return drone_model
  if u.k=="JET":return strike_aircraft()
  var root=Node3D.new()
  var col="4184a5" if not u.side else "bd5541"
@@ -1080,3 +1085,94 @@ func drone():
    box(0,0,0,.57,.018,.055,"939892")
    flush(rotor)
  return craft
+
+# Local X is the nose. Build the eye as a thin diamond and a recessed pupil.
+func machine_eye(center,across,normal):
+ var up=Vector3.UP*.082
+ for d in [-1,1]:
+  for j in [-1,1]:beam(center+across*.157*d,center+up*j,.027,"eee8c9")
+ shaft(center,center+normal*.026,.086,"eee8c9")
+ shaft(center+normal*.026,center+normal*.035,.042,"183454")
+
+func ground_drone(side):
+ var body=Node3D.new()
+ var olive="666d46"
+ box(0,.48,0,2.55,.47,1.43,olive)
+ box(0,.77,0,2.62,.15,1.86,"77794f")
+ box(1.289,.59,0,.04,.083,1.38,"f5a52a")
+ for d in [-1,1]:
+  var z=d*.81
+  box(0,.34,z,2.41,.55,.41,"181e20")
+  for x in [-.87,-.29,.29,.87]:
+   shaft(Vector3(x,.335,z),Vector3(x,.335,d*1.022),.535,"2d3333")
+   shaft(Vector3(x,.335,d*1.02),Vector3(x,.335,d*1.04),.395,olive)
+   shaft(Vector3(x,.335,d*1.04),Vector3(x,.335,d*1.06),.16,"353d39")
+  for j in 18:
+   for y in [.047,.634]:box(-1.19+.14*j,y,z,.127,.088,.49,"252827")
+  for x in [-1.23,1.23]:box(x,.34,z,.09,.56,.49,"282c29")
+  box(.6,.785,d*.97,.62,.255,.11,"404933")
+  machine_eye(Vector3(.6,.785,d*1.034),Vector3.RIGHT,Vector3.BACK*d)
+  box(-.87,.856,d*.54,.53,.035,.43,TEAM[side])
+ for j in 6:box(-1.1+j*.089,.86,0,.051,.036,.55,INK)
+ part(Vector3(0,.94,0),Vector3(.83,.19,.83),"242c32",2)
+ flush(body)
+ var mount=Node3D.new()
+ mount.name="Turret"
+ mount.position.y=1.21
+ body.add_child(mount)
+ box(0,0,0,1.19,.36,1.09,olive)
+ box(-.05,.2,0,.98,.08,.96,"80815c")
+ box(.08,.33,-.28,.37,.23,.32,"293039")
+ box(.276,.33,-.28,.042,.17,.25,"143765")
+ box(.3,.365,-.29,.014,.035,.18,"689ab7")
+ flush(mount)
+ box(.63,0,0,.31,.24,.26,"404b44")
+ shaft(Vector3(.72,0,0),Vector3(1.92,0,0),.128,"30363b")
+ shaft(Vector3(1.76,0,0),Vector3(1.95,0,0),.176,"1c232b")
+ fit_barrel(mount,Vector3(.58,0,0),Vector3(1.95,0,0),.095)
+ return body
+
+func hunter_drone(side):
+ var body=Node3D.new()
+ var slate="596678"
+ var dark="252b36"
+ # Graduated plates taper the centre body towards the leading edge.
+ for j in 7:
+  box(-.83+j*.32,.015*j,0,.33,.53-.043*j,1.02-.081*j,slate if j<5 else dark)
+ box(.99,-.09,0,.55,.24,.51,"102439")
+ box(1.276,-.09,0,.025,.12,.34,"214368")
+ machine_eye(Vector3(1.264,.115,0),Vector3.BACK,Vector3.RIGHT)
+ box(-.48,.285,0,.32,.04,.56,TEAM[side])
+ for d in [-1,1]:
+  box(.07,.05,d*.56,.78,.23,.61,dark,-d*.42)
+  box(-.15,-.31,d*.51,1.26,.34,.36,dark)
+  slope(Vector3(.5,-.31,d*.51),Vector3(.28,.27,.35),-.42,slate)
+  box(-1.18,.1,d*.51,1.04,.11,.25,slate,d*.42)
+  var center=Vector3(-.12,.08,d*1.55)
+  for j in 24:
+   var a=j*TAU/24
+   var pos=center+Vector3(cos(a),0,sin(a))*.82
+   box(pos.x,pos.y,pos.z,.158,.28,.225,slate,-a)
+   if j in [1,23]:box(pos.x,.23,pos.z,.16,.032,.098,"f5a52a",-a)
+  part(center,Vector3(.28,.28,.28),dark,2)
+  for j in 3:
+   var a=j*TAU/3
+   beam(center-Vector3.UP*.085,center+Vector3(cos(a)*.77,-.085,sin(a)*.77),.05,slate)
+ flush(body)
+ for d in [-1,1]:
+  var fan=Node3D.new()
+  fan.name="Fan"+str(d)
+  fan.position=Vector3(-.12,.115,d*1.55)
+  body.add_child(fan)
+  for j in 8:
+   var a=j*TAU/8
+   box(cos(a)*.425,0,sin(a)*.425,.59,.035,.136,"11171e",-a+.1)
+  flush(fan)
+ var gun=Node3D.new()
+ gun.name="RoofMG"
+ gun.position=Vector3(.53,-.325,0)
+ body.add_child(gun)
+ box(.15,0,0,.46,.18,.2,dark)
+ box(.39,0,0,.06,.092,.12,"ac75e6")
+ fit_barrel(gun,Vector3.ZERO,Vector3(.42,0,0),.04)
+ return body

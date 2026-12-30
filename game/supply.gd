@@ -27,7 +27,7 @@ var hq_work=[null,null]
 var auto_hq=[true,true]
 
 func unit_stage(k):
- if k=="DRN":return 3
+ if k=="DRN" or k in autonomous:return 3
  if k in ["LT","HT","IFV","SNP","MTR","HVI","ART","RKT","AH","TH","DDG","JET","CRS"]:return 2
  return 1
 
@@ -75,6 +75,8 @@ var turn=[0,0]
 
 func _init(config,forces):
  cfg=config
+ for code in cfg.units:
+  if cfg.units[code].get("factory","")=="drone":autonomous.append(code)
  army=forces
  for s in 2:
   var d=s*2-1
@@ -91,7 +93,7 @@ static func model_scale(kind):
 static func footprint(p,kind):
  var factor=model_scale(kind)
  if kind==5:return Rect2(p-Vector2(17,12)*factor,Vector2(34,18)*factor)
- var half=Vector2(6,5) if kind==-1 else [Vector2(5,4),Vector2(5,4.5),Vector2(5,4.5),Vector2(6,4.5),Vector2(4.5,4),Vector2.ZERO,Vector2(17,5),Vector2(4,4)][kind]
+ var half=Vector2(6,5) if kind==-1 else [Vector2(5,4),Vector2(5,4.5),Vector2(5,4.5),Vector2(6,4.5),Vector2(4.5,4),Vector2.ZERO,Vector2(17,5),Vector2(4,4),Vector2(5,4.5)][kind]
  half*=factor
  return Rect2(p-half,half*2)
 
@@ -177,6 +179,37 @@ func online(s,kind=1):
   if yard.kind==kind and ready_site(s,yard.index):n+=1
  return n
 
+const FACTORY=8
+const FACTORY_PRICE=500
+var factories=[null,null]
+var autonomous=[]
+
+func factory_error(s):
+ if hq_tier[s]<unit_stage("DRN"):return "Requires HQ Tier 3"
+ if factories[s]!=null and factories[s].paid:return "Drone Factory already ordered"
+ if not yards[s][0].paid:return "Order Power plant first"
+ return ""
+
+func order_factory(s,p):
+ var problem=factory_error(s)
+ if problem!="":return problem
+ var site=factories[s]
+ if site==null:
+  site={"kind":FACTORY,"index":yards[s].size(),"side":s,"paid":false}
+  factories[s]=site
+  yards[s].append(site)
+ site.merge({"p":p,"progress":0.0,"worker":-1},true)
+ build(s,site.index)
+ return "Placed Drone Factory"
+
+func factory_status(s):
+ if hq_tier[s]<unit_stage("DRN"):return "HQ Tier 3"
+ var site=factories[s]
+ if site==null or not site.paid:return label(split(FACTORY_PRICE))
+ if site.has("invoice"):return "Awaiting funds"
+ if site.progress<1:return "Building %d%%"%int(site.progress*100)
+ return "Online" if ready_site(s,site.index) else "Needs power"
+
 const RADAR=7
 const RADAR_PRICE=350
 var radar=[null,null]
@@ -212,6 +245,7 @@ func upgrade_radar(side):
  return "Map charted" if tier==1 else "Radar online • fog lifted"
 
 func title(yard):
+ if yard.kind==FACTORY:return "Drone Factory"
  if yard.kind==RADAR:return "Radar T%d"%yard.tier
 
  var label="Dock" if yard.kind==6 else POSTS[yard.kind]
@@ -241,6 +275,7 @@ func add_site(s,kind,p):
  return "Placed "+title(next)
 
 func price(i):
+ if i==FACTORY:return FACTORY_PRICE
  if i==6:return 400
  if i==RADAR:return RADAR_PRICE
  return [cfg.plant_cost,cfg.barracks_cost,cfg.barracks_cost,cfg.depot_cost,cfg.armory_cost,cfg.airfield_cost][i]
@@ -344,7 +379,7 @@ func build(s,i):
  purchase(b,cost)
  b.merge({"id":-100000-2*i-s,"i":11,"k":"Construction","tank":false,"seen":false,"hp":180.0},true)
  b.paid=true
- return title(b)+" ordered" if b.kind in [6,RADAR] else POSTS[b.kind]+" ordered"
+ return title(b)+" ordered" if b.kind in [6,RADAR,FACTORY] else POSTS[b.kind]+" ordered"
 
 func available(u,s):
  return u.side==s and u.k=="ENG" and not u.retreat and u.target==null and u.hp>=24 and u.morale>=12
@@ -401,7 +436,10 @@ func at_limit(s,k):
  return limit>0 and committed(s,k)>=limit
 
 func recruit(s,k,lane=-1,automatic=false,site=-1):
- var kind=6 if k in FLEET else AIRFIELD if k in ["AH","TH","JET"] else 3 if vehicle(k) else 1
+ if k in autonomous:
+  if hq_tier[s]<unit_stage(k):return "Requires HQ Tier 3"
+  if online(s,FACTORY)==0:return "Complete the Drone Factory and power first"
+ var kind=FACTORY if k in autonomous else 6 if k in FLEET else AIRFIELD if k in ["AH","TH","JET"] else 3 if vehicle(k) else 1
  if kind==6 and online(s,6)==0:return "Dock required"
  if kind==AIRFIELD and not ready_site(s,AIRFIELD):return "Complete the airfield and power first"
  if site==HQ and k!="ENG":return "Engineers only"
@@ -532,7 +570,13 @@ func plan(s,battle=null):
   var builder_reserve=Vector3.ZERO
   if auto_train[s] and not army.any(func(u):return u.side==s and u.k=="ENG" and u.hp>0):
    builder_reserve=unit_cost("ENG")
-  for i in [0,1,3,RADAR,4,AIRFIELD]:
+  for i in [0,1,3,RADAR,4,FACTORY,AIRFIELD]:
+   if i==FACTORY:
+    if battle==null or factory_error(s)!="" or not online(s,0) or not afford(s,split(FACTORY_PRICE)+unit_cost("ENG")):continue
+    var location={"kind":FACTORY,"p":battle.bases[s].p+Vector2((1-2*s)*32,4)}
+    if not battle.auto_pad(s,location):continue
+    order_factory(s,location.p)
+    break
    if i==RADAR:
     if battle==null or (radar[s]!=null and radar[s].paid) or saving(s) or not online(s) or not afford(s,split(RADAR_PRICE)+unit_cost("ENG")):continue
     var pad={"kind":RADAR,"p":battle.bases[s].p+Vector2((1-2*s)*30,-20)}
@@ -555,7 +599,7 @@ func plan(s,battle=null):
   expand(s,battle)
   return
  var count={}
- for code in TYPES+FLEET:count[code]=0
+ for code in TYPES+FLEET+autonomous:count[code]=0
  for u in army:
   if u.side==s and u.hp>0:
    count[u.k]+=1
@@ -564,9 +608,16 @@ func plan(s,battle=null):
  var armour=0
  for q in queues[s]:
   count[q.k]+=1
-  if q.site in [HQ,AIRFIELD] or q.k in FLEET:continue
+  if q.site in [HQ,AIRFIELD] or q.k in FLEET or q.k in autonomous:continue
   if vehicle(q.k):armour+=1
   else:pending+=1
+ if online(s,FACTORY) and not queues[s].any(func(q):return q.k in autonomous):
+  var choice=""
+  for code in autonomous:
+   if at_limit(s,code) or not afford(s,unit_cost(code)+unit_cost("ENG")):continue
+   if pop(s)+cfg.units[code].pop>cfg.population:continue
+   if choice=="" or count[code]<count[choice]:choice=code
+  if choice!="":recruit(s,choice,-1,true,factories[s].index)
  # Leave the next armory affordable after the first tank. Without this
  # a depot can spend every incoming shipment on another vehicle.
  var reserve_armory=auto_build[s] and auto_hq[s] and hq_tier[s]==2 and vehicle_turn[s]>0 and not yards[s][4].paid
@@ -686,10 +737,15 @@ func update(battle,dt):
    var q=queue[i]
    if q.left>.000001:continue
    queue.remove_at(i)
-   var slot=0 if q.k in FLEET else {"RIF":produced[s]%2,"MG":2,"ENG":3,"LT":4,"HT":4,"SNP":1,"MTR":2,"AT":3,"ART":2,"HVI":0,"RKT":2,"MED":3,"IFV":4,"AH":4,"TH":4,"JET":4,"DRN":2}[q.k]
+   var slot=0 if q.k in FLEET or q.k in autonomous else {"RIF":produced[s]%2,"MG":2,"ENG":3,"LT":4,"HT":4,"SNP":1,"MTR":2,"AT":3,"ART":2,"HVI":0,"RKT":2,"MED":3,"IFV":4,"AH":4,"TH":4,"JET":4,"DRN":2}[q.k]
    var u=battle.spawn(s,q.lane,q.k,slot,q.site) if q.k in FLEET else battle.spawn(s,q.lane,q.k,slot)
    if q.k in FLEET:u.patrol=q.auto
    elif q.site==HQ:u.p=battle.exit_position(u,battle.bases[s].p+Vector2((1-2*s)*12,0))
+   elif q.k in autonomous:
+    var origin=yards[s][q.site].p
+    u.home=origin
+    u.p=origin if u.air else battle.exit_position(u,origin+Vector2((1-2*s)*10,0))
+    u.goal=u.p
    elif u.air:
     u.p=yards[s][AIRFIELD].p+Vector2(0,-10)
     if u.k=="JET":

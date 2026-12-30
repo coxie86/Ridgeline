@@ -2,6 +2,16 @@
   "victory_points": 500,
   "hq_health": 1200,
   "units": {
+    "UGV": {
+      "factory": "drone", "title": "Ground gun drone",
+      "troops": 0, "speed": 9, "range": 76, "damage": 3.2, "reload": 0.28,
+      "armor": 1.4, "cost": 240, "seconds": 18, "pop": 14, "limit_per_1000": 8
+    },
+    "HKD": {
+      "factory": "drone", "title": "Flying hunter-killer",
+      "troops": 0, "speed": 29, "range": 86, "damage": 9, "reload": 0.85,
+      "armor": 1.6, "cost": 360, "seconds": 26, "pop": 20, "limit_per_1000": 4
+    },
     "RIF": {
       "troops": 10,
       "speed": 3.8,

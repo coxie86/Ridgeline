@@ -401,6 +401,9 @@ static func advance(b,u,dt):
  u.mg-=dt
  u.moving=false
  u.gun_target=null
+ if u.k=="HKD":
+  hunter(b,u,dt)
+  return
  if u.hp<=35 or (u.k=="AH" and u.missiles==0):u.retreat=true
  if u.k=="JET":
   fly_jet(b,u,dt)
@@ -474,3 +477,50 @@ static func guide(b,r):
   r.erase("lock")
  r.impact=point
  r.p=Vector2(point.x,point.z)
+
+# Hunter-killers share helicopter flight smoothing, but use the factory
+# repair pad and carry neither passengers nor airfield ordnance.
+static func hunter(b,u,dt):
+ if u.hp<=35:
+  u.retreat=true
+  u.hold=false
+ if u.retreat:
+  var factory=b.supply.factories[u.side]
+  var home=factory.p if factory!=null and b.supply.ready_site(u.side,factory.index) else b.bases[u.side].p
+  travel(b,u,home,dt)
+  u.task="Returning for repair"
+  if u.p.distance_to(home)<2:
+   u.task="Repairing"
+   u.hp=minf(100,u.hp+dt*7)
+   if u.hp>=100:
+    u.retreat=false
+    u.forced_return=false
+    u.target=null
+    u.pursuit=0
+  return
+ var lock=b.contact(u)
+ if lock==null:u.pursuit=0
+ var goal=lock.p if lock!=null else u.target
+ if goal==null:goal=b.points[u.lane].p
+ var victim=null
+ var best=INF
+ for v in b.army+b.targets_sites:
+  if v.side==u.side or v.hp<=0 or v.get("air",false) or (not v.seen and v!=lock):continue
+  if v.has("i") and not b.targetable(v):continue
+  var dist=u.p.distance_to(v.p)
+  if dist>u.stats.range:continue
+  var rank=dist+(45 if v.tank else 0)-(180 if v==lock else 0)
+  if rank<best:
+   best=rank
+   victim=v
+ if u.hold or (victim!=null and (lock==null or lock==victim)):goal=u.p
+ var face=Vector2.ZERO
+ u.task="Patrol"
+ if victim!=null:
+  face=u.p.direction_to(victim.p)
+  u.gun_target=victim.p
+  u.gun_time=b.clock
+  u.bearing=face.angle()
+  u.task="Engaging"
+  if u.cd<=0:b.fire(u,victim)
+ travel(b,u,goal,dt,face)

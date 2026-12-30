@@ -1,4 +1,9 @@
-RIDGELINE 3D     /     0.68.13     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.68.14     /     ASHFALL CRATER
+
+* At HQ Tier 3, build a powered Drone Factory from the Base menu. Each team can build one for 75 manpower, 340 materiel and 85 energy. Select it to queue autonomous drones. Both sides support automatic construction and recruitment.
+* Ground gun drone (UGV) • 18 s, 14 population, 8 per 1,000 population. Four wheels per track, a rotating turret and a 76 m rapid-fire gun.
+* Flying hunter-killer (HKD) • 26 s, 20 population, 4 per 1,000 population. Twin ducted fans and an 86 m pulse weapon against ground targets. At 35% health it returns to the factory for repairs, or to HQ if the factory is offline.
+* Two-person drone teams remain exclusive to the Barracks.
 
 * Conventional cruiser range falls from 440 to 420 m and damage per shell from 56 to 53.
 * Railgun cruiser range rises from 440 to 460 m and damage per shot from 72 to 76.

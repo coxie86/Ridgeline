@@ -237,7 +237,7 @@ func spawn(s,i,k,slot,dock_index=6):
  if k=="SNP":u.merge({"cloaked":false,"cloak_ready":0.0})
  if k=="DRN":u.merge({"drone_ready":0.0,"auto_drone":true,"scan_at":0.0})
  u.minigun=false
- u.air=k in ["AH","TH","JET"]
+ u.air=k in ["AH","TH","JET","HKD"]
  if k=="JET":
   var capacity=Air.fuel_capacity(self,stats.speed)
   u.merge({"bombs":3,"missiles":4,"capacity":capacity,"fuel":capacity,"low_fuel":false})
@@ -246,6 +246,7 @@ func spawn(s,i,k,slot,dock_index=6):
   u.merge({"velocity":Vector2.ZERO,"pitch":0.0,"bank":0.0,"lift_time":1.0,"flare_height":Air.HEIGHT})
   u.merge({"altitude":Air.JET_HEIGHT if k=="JET" else Air.HEIGHT,"missiles":Air.MISSILES if k=="AH" else 4 if k=="JET" else 0,"service_at":-1.0,"turnaround":0.0,"departing":false,"gun_target":null,"flares":Air.CAPACITY,"flare_ready":0.0,"flare_time":-10.0,"flare_pos":p,"cargo":null})
   u.sight=260 if k=="JET" else 140
+  if k=="HKD":u.flares=0
  if k in Navy.TYPES:Navy.berth(self,u,dock_index)
  for tech in supply.unlocked[s]:supply.apply_tech(u,tech)
  army.append(u)
@@ -472,7 +473,7 @@ func move(u,g,dt):
   if u.tank:
    if ash.rubble.has(u.p.round()):pace*=.85
   elif ash.shelter.has(u.p.round()):pace*=.73
-  if u.k in ["LT","HT"]:return tracks(u,next-u.p,u.stats.speed*pace*(1-u.sup*.005),dt)
+  if u.k in ["LT","HT","UGV"]:return tracks(u,next-u.p,u.stats.speed*pace*(1-u.sup*.005),dt)
   u.dir=u.p.direction_to(next)
   var step_to=u.p.move_toward(next,dt*u.stats.speed*pace*(1-u.sup*.005))
   if not passable(step_to,u.tank):
@@ -488,7 +489,7 @@ func move(u,g,dt):
  if u.p.x*g.x<0 and not bank and abs(u.p.y-bridge)>1.9:
   delta=Vector2(sign(u.p.x)*4.6,bridge)-u.p
  var speed=u.stats.speed*(1.0 if u.retreat or u.task=="Evade" else 1.0-u.sup*.006)*(0.29 if wet else (1.14 if abs(u.p.y-bridge)<1.9 else 1.0))
- if u.k in ["LT","HT"]:return tracks(u,delta,speed,dt)
+ if u.k in ["LT","HT","UGV"]:return tracks(u,delta,speed,dt)
  u.dir=delta.normalized()
  u.p+=u.dir*min(delta.length(),speed*dt)
  u.moving=true
@@ -687,7 +688,7 @@ func first_shooter(u,gun):
 # Evaluate the attacking platform, independent of temporary range and reload delays.
 func check_counter(v,platform):
  if v.tank or v.hp<=0 or v.retreat:return
- if platform in ["JET","AH","TH"]:
+ if platform in ["JET","AH","TH","HKD"]:
   if v.k!="AT":retreat_to_hq(v)
  elif platform in ["LT","HT","IFV","DDG","GUN","CRS","LST"]:
   if v.k in ["AT","MTR"] or v.gauss:return
@@ -702,6 +703,8 @@ func fire(u,t,secondary=false):
  if smg and (t.get("tank",false) or u.p.distance_to(t.p)>SECONDARY[u.k]):return
  if u.k=="MG" and not secondary and not u.has("i") and not in_range(u,t.p):return
  var gun="SMG" if smg else "MG" if secondary else "SMG" if u.k=="DRN" else u.k
+ if u.k=="UGV":gun="MG"
+ if u.k=="HKD":gun="PULSE"
  if secondary and u.k=="HT" and u.rail:gun="PULSE"
  if not secondary and u.get("rail",false):gun="RAIL"
  if not secondary and u.get("pulse",false):gun="PULSE"
@@ -1122,7 +1125,7 @@ func think_unit(u,dt):
   elif not blocked(u.p,h.p) and (u.k!="MG" or u.mark==null or u.dir.dot(u.p.direction_to(h.p))>=cos(.65)):enemy=h
  # The secondary mount traverses independently.
  var aligned=true
- if u.k in ["LT","HT","IFV","ART"]:
+ if u.k in ["LT","HT","IFV","ART","UGV"]:
   var desired=u.dir.angle()
   if enemy!=null:
    desired=u.p.angle_to_point(enemy.p)
@@ -1187,7 +1190,7 @@ func think_unit(u,dt):
    g=p.p+Vector2(-d*7,5)
    for a in posts:
     if a.i==2 and a.side==s and a.progress>=1 and a.hp>0 and a.p.distance_to(g)<20:g=a.p
-  if u.tank and not held:
+  if u.tank and not held and u.k!="UGV":
    var lead=30-base_x
    for a in army:
     if a.side==s and a.lane==u.lane and a.k=="RIF" and not a.retreat:lead=max(lead,a.p.x*d)
@@ -2374,7 +2377,7 @@ func ability(u,action,p,drone_id=0):
 # A custom building can occupy a future automation slot. Find another
 # serviced location before spending anything, keeping the original if free.
 func auto_pad(side,yard):
- var code=16 if yard.kind==5 else 10+yard.kind
+ var code=19 if yard.kind==supply.FACTORY else 16 if yard.kind==5 else 10+yard.kind
  for j in 161:
   var p=yard.p+Vector2.from_angle(j*2.4)*sqrt(j)*3.6
   if site_error(p,code,side)!="":continue
@@ -2387,6 +2390,9 @@ func dock_point(p):
  return Vector2(signf(p.x)*(ash.coast(p.y)+3),p.y)
 
 func site_error(p,code,side=0):
+ if code==19:
+  var reason=supply.factory_error(side)
+  if reason!="":return reason
  if code==18:
   if not ocean or absf(absf(p.x)-ash.coast(p.y))>12:return "Place a dock on the shoreline"
   p=dock_point(p)
@@ -2403,7 +2409,7 @@ func site_error(p,code,side=0):
    var edge=p+Vector2.from_angle(i*PI/4)*6*supply.model_scale(5)
    if not passable(edge) or absf(surface(edge)-surface(p))>.75:return "Choose open, level terrain"
  var radius=7.0 if code==16 else 3.0 if code>=10 or code==7 else 1.6
- var index=6 if code==18 else supply.AIRFIELD if code==16 else code-10
+ var index=supply.FACTORY if code==19 else 6 if code==18 else supply.AIRFIELD if code==16 else code-10
  var building=code>=10 and code!=15
  var area=supply.footprint(p,index) if building else Rect2(p-Vector2.ONE*radius,Vector2.ONE*radius*2)
  if building:
@@ -2416,10 +2422,11 @@ func site_error(p,code,side=0):
   if a.p.distance_to(p)<radius+(a.half_width if a.has("depot") else 4.2 if a.has("cap") or bases.has(a) else 1.5):return "Choose open ground"
  for s in 2:
   for yard in supply.yards[s]:
-   if building and code!=17 and s==side and yard.index==index and code not in [10,11,13,18]:continue
+   if building and code not in [17,19] and s==side and yard.index==index and code not in [10,11,13,18]:continue
    if yard.paid and area.grow(supply.LANE if building else 1).intersects(supply.footprint(yard.p,yard.kind)):
     return "Leave a 6 m lane between buildings" if building else "Too close to another building"
  if building:
+  if code==19:return ""
   if code==17:
    if supply.radar[side]!=null and supply.radar[side].paid:return "Radar already ordered"
    return "" if supply.yards[side][0].paid else "Order Power plant first"
@@ -2431,10 +2438,11 @@ func site_error(p,code,side=0):
 func place(p,code):
  var error=site_error(p,code)
  if error!="":return error
+ if code==19:return supply.order_factory(0,p)
  if code==17:return supply.order_radar(0,p)
  if code==15:return construct(p,0,10)
  if code<10:return construct(p,0,code)
- var index=6 if code==18 else supply.AIRFIELD if code==16 else code-10
+ var index=supply.FACTORY if code==19 else 6 if code==18 else supply.AIRFIELD if code==16 else code-10
  if code==18:p=dock_point(p)
  if index in [0,1,3,6]:return supply.add_site(0,index,p)
  var yard=supply.yards[0][index]

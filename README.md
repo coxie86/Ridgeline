@@ -18,7 +18,12 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.68.13
+## Field guide for v0.68.14
+
+* At HQ Tier 3, build a powered Drone Factory from the Base menu. Each team can build one for 75 manpower, 340 materiel and 85 energy. Select it to queue autonomous drones. Both sides support automatic construction and recruitment.
+* Ground gun drone (UGV) • 18 s, 14 population, 8 per 1,000 population. Four wheels per track, a rotating turret and a 76 m rapid-fire gun.
+* Flying hunter-killer (HKD) • 26 s, 20 population, 4 per 1,000 population. Twin ducted fans and an 86 m pulse weapon against ground targets. At 35% health it returns to the factory for repairs, or to HQ if the factory is offline.
+* Two-person drone teams remain exclusive to the Barracks.
 
 * Conventional cruiser range falls from 440 to 420 m and damage per shell from 56 to 53.
 * Railgun cruiser range rises from 440 to 460 m and damage per shot from 72 to 76.
@@ -91,7 +96,7 @@ Previous update (v0.68.4)
 
 Launcher 1.1 checks for this update on startup.
 
-[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.13/Ridgeline-3D-0.68.13-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.13/Ridgeline-3D-0.68.13-Linux.zip)
+[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.14/Ridgeline-3D-0.68.14-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.14/Ridgeline-3D-0.68.14-Linux.zip)
 
 ### v0.68.2
 

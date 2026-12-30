@@ -363,6 +363,8 @@ func _draw():
    if single.k=="CRS":button(63,718,723,184,"Bombard ground",game.action==63)
    if single.k=="LST":tip="%d/4 spaces  •  %d aboard  •  %d boarding  •  Right click land to unload"%[b.Navy.used(single),single.manifest.size(),single.waiting.size()]
    text(Vector2(919 if single.k=="CRS" else 723,746),tip,15,GOLD)
+  elif single.k=="HKD":
+   text(Vector2(724,746),"Hunter-killer   /   Pulse bursts   •   "+single.task,15,GOLD)
   elif single.air:
    if single.k=="JET":
     button(160,710,723,110,"Bomb")
@@ -450,6 +452,7 @@ func _draw():
 func unit_stats(u,b):
  var stats=u.stats
  var people="Jet" if u.k=="JET" else "Gunship" if u.k=="AH" else "Transport" if u.k=="TH" else "Railgun" if u.rail else "Vehicle" if u.tank else "%d / %d troops"%[ceili(u.hp*stats.troops/100),stats.troops]
+ if u.k in ["HKD","UGV"]:people=u.stats.title
  if u.has("naval"):people=b.Navy.TITLES[b.Navy.TYPES.find(u.k)]
  var reach="%d–%d"%[stats.get("minimum",0),stats.range]
  var reload=stats.reload*(.85 if u.tank and b.supply.unlocked[u.side].has(3) else 1.0)
@@ -459,6 +462,7 @@ func unit_stats(u,b):
  if u.minigun:weapon="Damage %.2f    Range %s    20 rounds/s"%[stats.damage,reach]
  if u.k=="TH":weapon="0/1 squad  •  Right-click infantry to load" if u.cargo==null else "1/1  %s  •  %d/2 miniguns  •  60 m"%[u.cargo.k,b.Air.crew(u)]
  if u.k=="HT":weapon="%s %d m  /  %s %d m"%["Railgun" if u.rail else "AP cannon",stats.range,"Heavy pulse" if u.rail else "MG",b.secondary_range(u)]
+ if u.k=="HKD":weapon="Pulse burst   •   9 damage   •   86 m   •   Ground targets"
  if u.k=="JET":weapon="Fuel %d%%  •  %d missiles / %d bombs"%[ceili(100*u.fuel/u.capacity),u.missiles,u.bombs]
  if u.k=="AH":weapon="MG 84 m   /   Missiles 140 m   /   Damage 32"
  if u.k=="MED":weapon="Stabilise %ds    •    Treat on site 3s"%(2 if b.supply.unlocked[u.side].has(2) else 3)
@@ -534,7 +538,22 @@ func panel(e):
   var w=58 if sea else 70
   button(-20 if i==5 else 95 if i==4 else 80+i,991+i*w,151,w-2,(["Base","Inf","Veh","Tech","Air","Dock"] if sea else ["Base","Infantry","Vehicles","Armory","Air"])[i],game.production_tab==i)
  var tab=0 if game.production_tab==6 and site!=e.HQ else game.production_tab
- if tab==6:
+ if tab==7 and site>=0 and site!=e.HQ:
+  text(Vector2(998,221),e.factory_status(0),16,GOLD)
+  button(12,1165,194,165,"Auto recruit "+("ON" if e.auto_train[0] else "OFF"),e.auto_train[0])
+  button(13,997,240,334,"Send to   /   "+["Auto","North","Centre","South"][game.lane+1])
+  text(Vector2(1000,445),"Ground gun drone   /   Tracked, 76 m gun",14,GREY)
+  text(Vector2(1000,471),"Hunter-killer   /   Airborne, 86 m pulse gun",14,GREY)
+  text(Vector2(1000,501),"Drone teams train at the Barracks.",14,GOLD)
+  for j in e.autonomous.size():
+   var code=e.autonomous[j]
+   var spec=e.cfg.units[code]
+   var y=289+60*j
+   var cap=e.unit_limit(code)
+   var slots="   %d/%d"%[e.committed(0,code),cap] if cap else ""
+   button(-400-j,997,y,334,"%s   •   %ds"%[spec.title,spec.seconds]+slots)
+   text(Vector2(1000,y+51),e.label(e.unit_cost(code))+"   •   %d pop"%spec.pop,14,GOLD)
+ elif tab==6:
   button(-31,997,200,334,"Train engineers   %ds    %d / %d"%[e.cfg.units.ENG.seconds,e.committed(0,"ENG"),e.unit_limit("ENG")])
   text(Vector2(1001,254),e.label(e.unit_cost("ENG"))+"   •   %d pop"%e.cfg.units.ENG.pop,14,GOLD)
   text(Vector2(1001,284),"HQ trains engineers without a barracks.",14,GREY)
@@ -578,11 +597,10 @@ func panel(e):
    var site_pending=e.radar[0]!=null and e.radar[0].paid
    var radar_status=e.label(e.split(e.RADAR_PRICE)) if not site_pending else ("Awaiting funds" if e.radar[0].has("invoice") else "Building %d%%"%int(e.radar[0].progress*100))
    button(-29,995,460,336,"Radar   /   "+radar_status,game.placing==17)
-   text(Vector2(999,516),"Tier 1 unlocks the minimap.",14,GREY)
   elif tier<3:
-   button(-30,995,460,336,"Radar T%d → T%d   /   "%[tier,tier+1]+e.label(e.radar_cost(tier+1)))
-   text(Vector2(999,516),"Chart all terrain • fog remains" if tier==1 else "Remove fog while radar is operational",14,GOLD)
-  else:text(Vector2(999,516),"Radar T3   /   Full map visibility",16,GOLD)
+   button(-30,995,460,336,("Radar T2 • Chart map   " if tier==1 else "Radar T3 • Lift fog   ")+e.label(e.radar_cost(tier+1)))
+  else:text(Vector2(999,485),"Radar T3   /   Full map visibility",16,GOLD)
+  button(-38,995,501,336,"Drone Factory   /   "+e.factory_status(0),game.placing==19)
  elif tab==3:
   var ready=e.ready_site(0,4)
   text(Vector2(996,217),"Armory online" if ready else "Needs power + armory",14,WHITE if ready else GOLD)
@@ -1451,7 +1469,7 @@ func draw_strike(b,ops):
    draw_circle(tip,4,BG)
    draw_circle(tip,2,GOLD)
 
-const BUILD_GROUPS=[[10,11,13,14,16,17],[7,5,2,6,8],[0,1,3,4,9,15]]
+const BUILD_GROUPS=[[10,11,13,14,16,17,19],[7,5,2,6,8],[0,1,3,4,9,15]]
 
 func build_panel(b):
  var group=game.build_group
@@ -1464,16 +1482,17 @@ func build_panel(b):
  text(Vector2(1188,201),"MP  /  MAT  /  EN",12,GREY)
  var row=0
  for i in BUILD_GROUPS[group]+([18] if group==0 and b.ocean else []):
-  var kind=6 if i==18 else 5 if i==16 else i-10
+  var kind=e.FACTORY if i==19 else 6 if i==18 else 5 if i==16 else i-10
   var work=10 if i==15 else i
-  var title="Dock" if i==18 else "Radar" if i==17 else e.POSTS[kind] if group==0 else b.WORKS[work]
+  var title="Drone Factory" if i==19 else "Dock" if i==18 else "Radar" if i==17 else e.POSTS[kind] if group==0 else b.WORKS[work]
   var cost=e.price(kind) if group==0 else b.COST[work]
   var price=e.label(e.split(cost))
   if i in [14,16] and e.yards[0][kind].paid:
    price="Built" if e.yards[0][kind].progress>=1 else "Ordered"
   if i==17 and e.radar[0]!=null and e.radar[0].paid:price="Built" if e.radar_tier(0) else "Ordered"
-  var id=-32 if i==18 else -29 if i==17 else 45 if i==16 else 35 if i==15 else i+70 if i<10 else i+30
-  var y=217+row*41
+  if i==19:price=e.factory_status(0)
+  var id=-38 if i==19 else -32 if i==18 else -29 if i==17 else 45 if i==16 else 35 if i==15 else i+70 if i<10 else i+30
+  var y=212+row*36
   var active=game.placing==i and game.strategy!=0
   button(id,997,y,334,"",active)
   var ink=BG if active else WHITE
@@ -1553,7 +1572,7 @@ func stats_panel(b):
 func preview_pad(point,tint,strategic_view):
  var economy=game.sim.supply
  if game.placing==18:point=game.sim.dock_point(point)
- var area=economy.footprint(point,6 if game.placing==18 else 5 if game.placing==16 else game.placing-10)
+ var area=economy.footprint(point,economy.FACTORY if game.placing==19 else 6 if game.placing==18 else 5 if game.placing==16 else game.placing-10)
  for border in [economy.LANE,0.0]:
   var rect=area.grow(border)
   var line=PackedVector2Array()

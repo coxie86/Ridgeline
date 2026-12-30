@@ -666,7 +666,26 @@ func base_site(root,kind,side):
  var shell=Node3D.new()
  root.add_child(shell)
  var trim=TEAM[side]
- if kind==7:
+ if kind==8:
+  box(0,.14,0,10,.28,9,"747872")
+  box(-.8,1.86,0,7.5,3.25,7.6,"737f83")
+  box(-.8,2.84,0,7.64,.72,7.72,"223640")
+  box(-.8,3.52,0,7.86,.28,7.92,trim)
+  for z in [-2,2]:
+   box(2.98,1.53,z,.2,2.55,3.1,INK)
+   for j in 6:box(3.1,1.1+j*.28,z,.14,.23,2.8,"a4ada9")
+   for d in [-1,1]:box(3.97,.31,z+d*1.35,1.86,.07,.18,"eaba68")
+   box(-3.44,3.96,z,1.5,.64,2.6,"454e56")
+   for j in 6:box(-3.44,4.32,z-1+j*.4,1.3,.09,.14,"829194")
+   box(.6,3.71,z,3.4,.1,3.4,"243139")
+   for d in [-1,1]:box(.6,3.79,z+d*1.45,3,.06,.12,trim)
+  flush(root)
+  for z in [-2,2]:
+   var craft=drone()
+   root.add_child(craft)
+   craft.position=Vector3(.6,4.06,z)
+   craft.scale=Vector3.ONE*1.85
+ elif kind==7:
   box(0,.18,0,7.8,.36,7.8,"646c65")
   box(0,1.65,0,6.6,2.7,5.8,"898e82")
   box(0,2.5,0,6.7,.45,5.9,"233946")

@@ -59,7 +59,7 @@ func inspect_site(index):
   if strategy:strategy=10
   return
  index=sim.supply.yards[0][index].kind
- production_tab=5 if index==6 else 4 if index==5 else 2 if index==3 else 3 if index==4 else 1 if index in [1,2] else 0
+ production_tab=7 if index==sim.supply.FACTORY else 5 if index==6 else 4 if index==5 else 2 if index==3 else 3 if index==4 else 1 if index in [1,2] else 0
  if strategy:strategy=10
 
 func site_at(pos,on_map):
@@ -366,7 +366,7 @@ func aim_bore(node,tip,pivot,goal,scale_factor=1.0):
 func aim_direct(u,gun,goal,index):
  var actor=actors[u.id]
  if u.tank:
-  var mount=actor.get_node("Door"+str(u.door) if u.k=="TH" else "RoofMG" if gun in ["MG","PULSE"] else "Turret")
+  var mount=actor.get_node("Door"+str(u.door) if u.k=="TH" else "RoofMG" if u.k!="UGV" and gun in ["MG","PULSE"] else "Turret")
   var barrel=mount.get_node("Barrel")
   barrel.get_node("Slide").position=-barrel.position
   barrel.set_meta("shot_time",sim.clock)
@@ -1106,6 +1106,26 @@ func command(i):
   return
  if i==36 and selected.size()==1:
   message(sim.Air.cargo_action(sim,selected[0]))
+  return
+ if i<=-400 and i>-400-econ.autonomous.size() and production_tab==7:
+  message(econ.recruit(0,econ.autonomous[-400-i],lane,false,facility))
+  return
+ if i==-38:
+  var factory=econ.factories[0]
+  if factory!=null and factory.paid:
+   inspect_site(factory.index)
+   return
+  var reason=econ.factory_error(0)
+  if reason!="":
+   message(reason)
+   return
+  if construction and not strategy:
+   caster=selected[0]
+   construction=false
+   action=90
+  elif not strategy:strategy=10
+  placing=19
+  message("Place Drone Factory on the map")
   return
  if i==-30:
   message(econ.upgrade_radar(0))
