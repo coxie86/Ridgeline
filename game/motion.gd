@@ -211,10 +211,8 @@ func pose(game,u,a):
   if a.visible:contact(game,u.p,u.dir,5.4,2.7)
   return
  if u.tank:
-  if fresh or u.k in ["LT","HT","UGV"]:a.rotation.y=-heading
-  elif travel.length_squared()>.00001 or u.k=="RKT":
-   var yaw=travel.angle() if travel.length_squared()>.00001 else heading
-   a.rotation.y=rotate_toward(a.rotation.y,-yaw,dt*2.65)
+  # Render the simulated hull, including turns made while stationary.
+  a.rotation.y=-heading
   var forward=Vector2.from_angle(-a.rotation.y)
   var slope=game.ground_level(u.p+forward)-game.ground_level(u.p-forward)
   a.rotation.z=atan(slope*.5)

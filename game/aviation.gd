@@ -28,8 +28,9 @@ static func fly_jet(b,u,dt):
  # Runway entry, takeoff and map-edge clipping can change the true ground track.
  var delta=u.p-previous
  if not delta.is_zero_approx():
-  u.dir=delta.normalized()
+  if delta.length_squared()>.000001:u.dir=delta.normalized()
   u.velocity=delta/maxf(dt,.001)
+ else:u.velocity=Vector2.ZERO
  u.moving=not delta.is_zero_approx()
 
 const CAPACITY=2
@@ -120,7 +121,10 @@ static func travel(b,u,dest,dt,face=Vector2.ZERO):
  if face==Vector2.ZERO and distance>.4 and (distance>12 or u.dir.dot(course)>-.7):
   face=course
  if face!=Vector2.ZERO:
-  u.dir=Vector2.from_angle(rotate_toward(u.dir.angle(),face.angle(),dt*1.7))
+  var yaw=1.75 if u.k=="HKD" else 1.6 if u.k=="AH" else 1.54
+  var rate=yaw*(1.0-.52*clampf(u.velocity.length()/u.stats.speed,0,1))
+  steer_heading(u,face,rate,dt)
+ else:u.yaw_rate=0.0
  var accel=(u.velocity-old)/dt
  var pitch=clampf(-.032*accel.dot(u.dir)-.008*u.velocity.dot(u.dir),-.29,.26)
  var bank=clampf(.04*u.dir.cross(accel)+.012*u.dir.cross(u.velocity),-.30,.30)
@@ -248,6 +252,31 @@ static func transport(b,u,lock,dt):
  door_fire(b,u,lock,dt)
  u.task="Flying" if u.moving else "Covering" if u.doors!=[null,null] else "Hover"
 
+# Ease into turns. An order directly astern must not flip the nose in a frame.
+static func steer_heading(u,face,rate,dt):
+ var error=angle_difference(u.dir.angle(),face.angle())
+ var wanted=clampf(error*6,-rate,rate)
+ u.yaw_rate=move_toward(u.get("yaw_rate",0.0),wanted,rate*dt*6)
+ var angle=clampf(u.yaw_rate*dt,minf(0,error),maxf(0,error))
+ u.dir=u.dir.rotated(angle).normalized()
+
+static func jet_leg(b,u,course,cruise,dt,arrive=-1.0):
+ var speed=u.velocity.length()
+ var turn=angle_difference(u.dir.angle(),course.angle())
+ var rate=lerpf(1.35,.78,clampf(speed/u.stats.speed,0,1))
+ steer_heading(u,course,rate,dt)
+ var wanted=cruise*lerpf(1,.53,smoothstep(.2,1.7,absf(turn)))
+ if arrive>=0:
+  wanted=minf(wanted,sqrt(28*maxf(0,arrive-.02))*maxf(0,cos(turn)))
+ var pace=move_toward(speed,wanted,dt*(18 if speed>wanted else 12))
+ u.bank=move_toward(u.bank,clampf(u.yaw_rate*.72,-.68,.68),dt*1.8)
+ var length=pace*dt
+ # Clip the length along the nose instead of snapping onto a boundary tangent.
+ for j in 2:
+  if absf(u.dir[j])>.00001:
+   length=minf(length,(b.extent[j]*signf(u.dir[j])-u.p[j])/u.dir[j])
+ u.p+=u.dir*maxf(0,length)
+
 # The strip is aligned with world X on both teams. Use a separate landing
 # queue so a helicopter parked on the pad cannot hold up a jet on final.
 static func runway(b,u,dt):
@@ -265,26 +294,31 @@ static func runway(b,u,dt):
   u.task="Await runway" if occupied else "Final approach"
   var approach=final+Vector2(0,15) if occupied else final
   var speed=u.stats.speed*(RETURN_SPEED if u.low_fuel else 1.0)
-  u.p=u.p.move_toward(approach.clamp(-b.extent,b.extent),speed*dt)
+  approach=approach.clamp(-b.extent,b.extent)
+  var gap=u.p.distance_to(approach)
   u.pitch=move_toward(u.pitch,0,dt)
-  u.bank=move_toward(u.bank,0,dt)
-  if occupied or u.p.distance_to(final)>.01:return
+  if gap>.04 or u.velocity.length()>1.3:
+   jet_leg(b,u,u.p.direction_to(approach),speed,dt,gap)
+   return
+  u.velocity=Vector2.ZERO
+  u.bank=move_toward(u.bank,0,dt*1.8)
+  steer_heading(u,inbound,1.2,dt)
+  if occupied or absf(angle_difference(u.dir.angle(),inbound.angle()))>.005:return
   u.service_at=b.clock
   u.turnaround=0
-  u.dir=axis
-  u.velocity=Vector2.ZERO
   u.entry_height=u.altitude
+  u.final_start=u.p
  u.bank=0.0
- u.dir=axis
  var previous=u.p
  if u.departing:
   u.task="Takeoff"
+  u.dir=axis
   u.turnaround+=dt
   var t=clampf(u.turnaround/2.6,0,1)
   u.p=centre+axis*42*t*t
   u.pitch=.23*sin(t*PI)
   u.altitude=lerpf(LANDED,JET_HEIGHT,smoothstep(.4,1,t))
-  if t>=1:
+  if t>=.999999:
    u.retreat=false
    u.departing=false
    u.service_at=-1
@@ -293,17 +327,18 @@ static func runway(b,u,dt):
   u.task="Landing"
   var t=(b.clock-u.service_at)/3.0
   u.dir=inbound
-  u.p=centre-inbound*36*(1-t)
+  u.p=u.final_start.lerp(centre,smoothstep(0,1,t))
   u.altitude=lerpf(u.entry_height,LANDED,smoothstep(0,.74,t))
   u.pitch=-.16*sin(t*PI)
  else:
   u.p=centre
+  steer_heading(u,axis,.9,dt)
   u.pitch=0
   u.altitude=LANDED
   u.task="Repair and reload"
   u.turnaround+=dt
   u.hp=minf(100,u.hp+dt*10)
-  if u.turnaround>=SERVICE_SECONDS and u.hp>=100:
+  if u.turnaround>=SERVICE_SECONDS and u.hp>=100 and u.dir.dot(axis)>.99999:
    u.fuel=u.capacity
    u.low_fuel=false
    u.missiles=4
@@ -354,14 +389,15 @@ static func jet(b,u,dt):
  else:u.task="Air patrol"
  # A moving orbit keeps the aircraft flying through the patrol point.
  var desired=u.p.direction_to(dest)
- if distance<28 and not attack:desired=desired.rotated(1.28)
- var heading=u.dir.angle()
- var turn=angle_difference(heading,desired.angle())
- u.dir=Vector2.from_angle(rotate_toward(heading,desired.angle(),dt*2.25))
- u.bank=move_toward(u.bank,clampf(turn,-.68,.68),dt*2.8)
- u.velocity=u.dir*u.stats.speed*(.47 if attack and distance<52 else 1.0)
- u.p=(u.p+u.velocity*dt).clamp(-b.extent,b.extent)
- u.moving=true
+ if not attack and distance<58:desired=desired.rotated(1.28)
+ # Begin banking before the map boundary, while there is room to turn.
+ var ahead=u.p+u.dir*maxf(25,u.velocity.length()*1.55)
+ if not b.in_bounds(ahead) and (not attack or distance>52):
+  desired=u.p.direction_to(Vector2.ZERO)
+ var cruise=u.stats.speed
+ if attack:cruise*=lerpf(.47,1,smoothstep(28,110,distance))
+ elif distance<85:cruise*=lerpf(.55,1,smoothstep(40,85,distance))
+ jet_leg(b,u,desired,cruise,dt)
  if u.bombs<=0 or u.missiles<=0:u.retreat=true
 
 # Guidance uses world elevation. Keep altitude above the local ground for

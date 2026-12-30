@@ -1,4 +1,9 @@
-RIDGELINE 3D     /     0.68.20     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.68.21     /     ASHFALL CRATER
+
+* All seven ground vehicle types now have individual acceleration, braking and turn limits. They slow for sharp changes of direction and turn more gradually at speed. Hulls follow the simulated heading, including while artillery is aiming.
+* Vehicles look ahead for stationary hulls and choose a passing side before contact. Hard obstacles and collisions can still force an immediate stop.
+* Helicopters and hunter-killers ease into turns. Jets bank, throttle into attack runs and turn toward the runway gradually. Landing and takeoff transitions preserve heading and momentum.
+* Top speeds, weapon aiming speeds and ship handling are unchanged.
 
 * Light and Heavy Tanks close to about 54 m against infantry so the roof MG can fire. Heavy Tanks with the railgun upgrade close to about 64 m for pulse fire. Tanks engaging armour use main cannon spacing.
 * Direct-fire ground vehicles, attack helicopters, hunter-killers, loaded transport helicopters on attack orders and gunboats pursuing a target aim for 80% of the relevant weapon range. Once settled, they resume pursuit beyond 93%. Weapon ranges and fire rates are unchanged.

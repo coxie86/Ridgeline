@@ -154,7 +154,7 @@ func update(g,dt):
     if v.volume_db< -55:v.stop()
    continue
   var u=nearest[key]
-  var speed=clampf(u.velocity.length()/u.stats.speed,0,1) if u.air else clampf(u.pace/u.stats.speed,0,1) if u.k in ["LT","HT"] else 1.0
+  var speed=clampf(u.velocity.length()/u.stats.speed,0,1) if u.air else clampf(u.pace/u.stats.speed,0,1) if u.tank and not u.has("naval") else 1.0
   var gain=(-22 if u.air else -25 if u.tank else -22)+linear_to_db(level[key])-(9 if u.air and u.altitude<=g.sim.Air.LANDED else 0)
   var pos=pan_at(g,u.p)
   if not v.playing:

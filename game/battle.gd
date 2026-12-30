@@ -246,6 +246,7 @@ func spawn(s,i,k,slot,dock_index=6):
   u.merge({"velocity":Vector2.ZERO,"pitch":0.0,"bank":0.0,"lift_time":1.0,"flare_height":Air.HEIGHT})
   u.merge({"altitude":Air.JET_HEIGHT if k=="JET" else Air.HEIGHT,"missiles":Air.MISSILES if k=="AH" else 4 if k=="JET" else 0,"service_at":-1.0,"turnaround":0.0,"departing":false,"gun_target":null,"flares":Air.CAPACITY,"flare_ready":0.0,"flare_time":-10.0,"flare_pos":p,"cargo":null})
   u.sight=260 if k=="JET" else 140
+  if k=="JET":u.velocity=u.dir*32.0 # Already airborne unless placed on the runway.
   if k=="HKD":u.flares=0
  if k in Navy.TYPES:Navy.berth(self,u,dock_index)
  for tech in supply.unlocked[s]:supply.apply_tech(u,tech)
@@ -351,6 +352,7 @@ func order(group,dest):
   response.clear(u)
   u.erase("screen_goal")
   u.erase("range_lock")
+  u.erase("bypass")
   release_build(u)
   u.erase("cross_goal")
   u.erase("raid_site")
@@ -393,23 +395,78 @@ func crossing(y):
 func closest_lane(y):
  return clampi(roundi(y/88.0)+1,0,2)
 
-func tracks(u,delta,limit,dt):
- if delta.is_zero_approx():return
+# Forward acceleration, service braking (m/s²) and low-speed yaw (rad/s).
+const DRIVE={
+ "HT":Vector3(.95,3.5,.52), "LT":Vector3(1.45,4,.76),
+ "UGV":Vector3(2.7,5.2,1.24), "ART":Vector3(1.25,3.7,.61),
+ "IFV":Vector3(2.3,5,.93), "RKT":Vector3(1.8,4.4,.82),
+ "FLK":Vector3(2.1,4.8,.91)
+}
+
+# Pick a passing side before reaching a stopped hull. Keep the waypoint
+# until abreast so a small steering correction cannot swap sides mid-turn.
+func vehicle_course(u,delta):
+ if u.has("bypass"):
+  var leg=u.bypass-u.p
+  if clock<u.bypass_until and leg.length()>1.5 and leg.dot(delta)>0:return leg
+  u.erase("bypass")
+ if clock<u.get("traffic_check",0.0) or delta.length_squared()<36:return delta
+ u.traffic_check=clock+.25
+ var ahead=delta.normalized()
+ var span=minf(delta.length(),15+u.pace*.65)
+ var blocker=null
+ for v in nearby(u.p,span+5):
+  if not v.tank or v.air or v.has("naval") or v.moving or v.id==u.id or v.hp<=0:continue
+  var offset=v.p-u.p
+  # A detour past the destination cannot open a parking space there.
+  if offset.distance_squared_to(delta)<4.7*4.7:continue
+  var along=offset.dot(ahead)
+  if along<=0 or along>=span or absf(offset.cross(ahead))>=4.9:continue
+  span=along
+  blocker=v
+ if blocker==null:return delta
+ var side=ahead.orthogonal()
+ if side.dot(blocker.p-u.p)>0:side=-side
+ for sign_side in [1,-1]:
+  var point=blocker.p+side*sign_side*7.0+ahead*1.5
+  if not passable(point,true) or (ash and not ash.clear_run(u.p,point,true)):continue
+  if nearby(point,6).any(func(v):return v.tank and not v.air and v.hp>0 and v.p.distance_squared_to(point)<25):continue
+  u.bypass=point
+  u.bypass_until=clock+6
+  return point-u.p
+ return delta
+
+func drive(u,delta,limit,dt):
+ var spec=DRIVE[u.k]
  if not u.retreat and u.task!="Evade" and clock<u.get("steer_until",0.0):
   delta=u.detour*maxf(1,delta.length())
- var heavy=u.k=="HT"
- var heading=rotate_toward(u.dir.angle(),delta.angle(),dt*(.56 if heavy else .85))
- u.dir=Vector2.from_angle(heading)
- var error=abs(angle_difference(heading,delta.angle()))
- var wanted=limit*clampf(1-error/.55,0,1)
- u.pace=move_toward(u.pace,wanted,dt*(3.5 if wanted<u.pace else .95 if heavy else 1.45))
- if error>.55:return
- var next=u.p+u.dir*min(delta.length(),u.pace*dt)
+ elif not u.retreat and u.task!="Evade" and not delta.is_zero_approx():
+  delta=vehicle_course(u,delta)
+ else:u.erase("bypass")
+ var distance=delta.length()
+ var heading=u.dir.angle()
+ var error=angle_difference(heading,delta.angle()) if distance>.05 else 0.0
+ var rate=spec.z*(1.0-.58*clampf(u.pace/u.stats.speed,0,1))
+ var turn=clampf(error*4,-rate,rate)
+ u.steering=move_toward(u.get("steering",0.0),turn,spec.z*dt*3.2)
+ var step=clampf(u.steering*dt,minf(error,0),maxf(error,0))
+ u.dir=Vector2.from_angle(heading+step)
+ # Slow before a corner and coast along the hull axis while braking.
+ var speed=limit*clampf(1.0-absf(error-step)/.65,0,1)
+ var margin=spec.y*dt
+ var stop=sqrt(margin*margin+2*spec.y*maxf(0,distance-.08))-margin
+ var wanted=minf(speed,stop)
+ var previous=u.pace
+ u.pace=move_toward(previous,wanted,dt*(spec.y if wanted<previous else spec.x))
+ var travel=(previous+u.pace)*.5*dt
+ u.moving=false
+ if travel<.00001:return
+ var next=u.p+u.dir*travel
  if not passable(next,true):
   u.path.clear()
   u.pace=0.0
   return
- u.moving=next!=u.p
+ u.moving=true
  u.p=next
  u.still=0.0
 
@@ -454,7 +511,11 @@ func move(u,g,dt):
  else:u.commit_until=0.0
  u.goal=g
  var delta=g-u.p
- if delta.length()<0.25:return
+ if delta.length()<0.25:
+  if u.tank:
+   u.steer_until=0.0
+   drive(u,Vector2.ZERO,0.0,dt)
+  return
  u.dig=-1.0
  if u.task=="Evade":
   u.deployed=false
@@ -474,7 +535,7 @@ func move(u,g,dt):
   if u.tank:
    if ash.rubble.has(u.p.round()):pace*=.85
   elif ash.shelter.has(u.p.round()):pace*=.73
-  if u.k in ["LT","HT","UGV"]:return tracks(u,next-u.p,u.stats.speed*pace*(1-u.sup*.005),dt)
+  if u.tank:return drive(u,next-u.p,u.stats.speed*pace*(1-u.sup*.005),dt)
   u.dir=u.p.direction_to(next)
   var step_to=u.p.move_toward(next,dt*u.stats.speed*pace*(1-u.sup*.005))
   if not passable(step_to,u.tank):
@@ -490,7 +551,7 @@ func move(u,g,dt):
  if u.p.x*g.x<0 and not bank and abs(u.p.y-bridge)>1.9:
   delta=Vector2(sign(u.p.x)*4.6,bridge)-u.p
  var speed=u.stats.speed*(1.0 if u.retreat or u.task=="Evade" else 1.0-u.sup*.006)*(0.29 if wet else (1.14 if abs(u.p.y-bridge)<1.9 else 1.0))
- if u.k in ["LT","HT","UGV"]:return tracks(u,delta,speed,dt)
+ if u.tank:return drive(u,delta,speed,dt)
  u.dir=delta.normalized()
  u.p+=u.dir*min(delta.length(),speed*dt)
  u.moving=true
@@ -1163,6 +1224,7 @@ func think_unit(u,dt):
    u.aim_frame=current.slerp(desired,minf(1,dt*6))
   if in_tower(u) or (u.hold and closest>=u.stats.minimum and u.incoming<=0):
    u.task="Hold"
+   if u.tank:move(u,u.p,dt)
    if crew_ready(u) and enemy!=null and u.cd<=0 and (u.k=="MTR" or u.still>1.8):fire(u,enemy)
    return
   if u.mark!=null:
@@ -1474,10 +1536,11 @@ func resolve_motion(u,start):
      free=false
      break
    if free:
-    if u.k in ["LT","HT"]:
+    if u.tank:
      if clock<u.get("steer_until",0.0):break
+     u.erase("bypass")
      u.detour=(direction+normal*.12).normalized()
-     u.steer_until=clock+(3.65 if u.k=="HT" else 2.5)
+     u.steer_until=clock+1.65/DRIVE[u.k].z+.65
     else:proposed=slide
     break
   if near_home and proposed==start and u.goal.distance_to(start)>radius:
@@ -1920,7 +1983,8 @@ func mortar(u,enemy,closest,dt):
   y=u.target.y
  if u.mark!=null and enemy!=null and closest>=u.stats.minimum and u.incoming<=0:
   u.task="Fire mission"
-  u.dir=u.p.direction_to(u.mark)
+  if u.tank:move(u,u.p,dt)
+  else:u.dir=u.p.direction_to(u.mark)
   if crew_ready(u) and (u.k=="MTR" or u.still>1.8) and u.cd<=0:fire(u,enemy)
   return
  if closest<u.stats.minimum or u.incoming>0:
@@ -1928,7 +1992,8 @@ func mortar(u,enemy,closest,dt):
   u.task="Displace"
  elif enemy!=null and u.p.x*d<=front-8:
   u.task="Reload" if u.cd>0 else "Bombard"
-  u.dir=u.p.direction_to(enemy.p)
+  if u.tank:move(u,u.p,dt)
+  else:u.dir=u.p.direction_to(enemy.p)
   if crew_ready(u) and (u.k=="MTR" or u.still>1.8) and u.cd<=0:fire(u,enemy)
   return
  else:u.task="Support"

@@ -864,6 +864,7 @@ func update(battle,dt):
     if u.k=="JET":
      u.p=yards[s][AIRFIELD].p+Vector2(0,-9)*model_scale(AIRFIELD)
      u.altitude=1.36
+     u.velocity=Vector2.ZERO
      u.departing=true
      u.retreat=true
      u.service_at=battle.clock
