@@ -666,7 +666,19 @@ func base_site(root,kind,side):
  var shell=Node3D.new()
  root.add_child(shell)
  var trim=TEAM[side]
- if kind==8:
+ if kind==9:
+  box(0,.14,0,10,.28,9,"6c6864")
+  box(-1,2,0,7,3.6,8,"804e36")
+  box(-1,3.8,0,7.3,.32,8.3,trim)
+  for z in [-2,2]:
+   box(2.6,1.6,z,.3,2.7,3,INK)
+   for j in 4:box(2.79,.65+j*.45,z,.1,.22,2.6,"ff942c")
+   box(3.7,.45,z,2,.32,2.8,"483c36")
+   box(-2,5,z,1.2,4,1.2,"37393b")
+   for y in [5.6,6.6]:box(-2,y,z,1.3,.31,1.3,"c47940")
+   for j in 6:box(.5,4.14,z-1+j*.4,2,.38,.22,"50555a")
+  flush(root)
+ elif kind==8:
   box(0,.14,0,10,.28,9,"747872")
   box(-.8,1.86,0,7.5,3.25,7.6,"737f83")
   box(-.8,2.84,0,7.64,.72,7.72,"223640")

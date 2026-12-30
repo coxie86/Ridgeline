@@ -1110,12 +1110,13 @@ func command(i):
  if i<=-400 and i>-400-econ.autonomous.size() and production_tab==7:
   message(econ.recruit(0,econ.autonomous[-400-i],lane,false,facility))
   return
- if i==-38:
-  var factory=econ.factories[0]
+ if i in [-38,-39]:
+  var kind=econ.FOUNDRY if i==-39 else econ.FACTORY
+  var factory=econ.foundries[0] if i==-39 else econ.factories[0]
   if factory!=null and factory.paid:
    inspect_site(factory.index)
    return
-  var reason=econ.factory_error(0)
+  var reason=econ.factory_error(0,kind)
   if reason!="":
    message(reason)
    return
@@ -1124,8 +1125,8 @@ func command(i):
    construction=false
    action=90
   elif not strategy:strategy=10
-  placing=19
-  message("Place Drone Factory on the map")
+  placing=kind+11
+  message("Place Foundry on the map" if i==-39 else "Place Drone Factory on the map")
   return
  if i==-30:
   message(econ.upgrade_radar(0))

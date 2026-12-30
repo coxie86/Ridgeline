@@ -2377,7 +2377,7 @@ func ability(u,action,p,drone_id=0):
 # A custom building can occupy a future automation slot. Find another
 # serviced location before spending anything, keeping the original if free.
 func auto_pad(side,yard):
- var code=19 if yard.kind==supply.FACTORY else 16 if yard.kind==5 else 10+yard.kind
+ var code=20 if yard.kind==supply.FOUNDRY else 19 if yard.kind==supply.FACTORY else 16 if yard.kind==5 else 10+yard.kind
  for j in 161:
   var p=yard.p+Vector2.from_angle(j*2.4)*sqrt(j)*3.6
   if site_error(p,code,side)!="":continue
@@ -2390,8 +2390,8 @@ func dock_point(p):
  return Vector2(signf(p.x)*(ash.coast(p.y)+3),p.y)
 
 func site_error(p,code,side=0):
- if code==19:
-  var reason=supply.factory_error(side)
+ if code in [19,20]:
+  var reason=supply.factory_error(side,code-11)
   if reason!="":return reason
  if code==18:
   if not ocean or absf(absf(p.x)-ash.coast(p.y))>12:return "Place a dock on the shoreline"
@@ -2409,7 +2409,7 @@ func site_error(p,code,side=0):
    var edge=p+Vector2.from_angle(i*PI/4)*6*supply.model_scale(5)
    if not passable(edge) or absf(surface(edge)-surface(p))>.75:return "Choose open, level terrain"
  var radius=7.0 if code==16 else 3.0 if code>=10 or code==7 else 1.6
- var index=supply.FACTORY if code==19 else 6 if code==18 else supply.AIRFIELD if code==16 else code-10
+ var index=code-11 if code in [19,20] else 6 if code==18 else supply.AIRFIELD if code==16 else code-10
  var building=code>=10 and code!=15
  var area=supply.footprint(p,index) if building else Rect2(p-Vector2.ONE*radius,Vector2.ONE*radius*2)
  if building:
@@ -2422,11 +2422,11 @@ func site_error(p,code,side=0):
   if a.p.distance_to(p)<radius+(a.half_width if a.has("depot") else 4.2 if a.has("cap") or bases.has(a) else 1.5):return "Choose open ground"
  for s in 2:
   for yard in supply.yards[s]:
-   if building and code not in [17,19] and s==side and yard.index==index and code not in [10,11,13,18]:continue
+   if building and code not in [17,19,20] and s==side and yard.index==index and code not in [10,11,13,18]:continue
    if yard.paid and area.grow(supply.LANE if building else 1).intersects(supply.footprint(yard.p,yard.kind)):
     return "Leave a 6 m lane between buildings" if building else "Too close to another building"
  if building:
-  if code==19:return ""
+  if code in [19,20]:return ""
   if code==17:
    if supply.radar[side]!=null and supply.radar[side].paid:return "Radar already ordered"
    return "" if supply.yards[side][0].paid else "Order Power plant first"
@@ -2438,11 +2438,11 @@ func site_error(p,code,side=0):
 func place(p,code):
  var error=site_error(p,code)
  if error!="":return error
- if code==19:return supply.order_factory(0,p)
+ if code in [19,20]:return supply.order_factory(0,p,code-11)
  if code==17:return supply.order_radar(0,p)
  if code==15:return construct(p,0,10)
  if code<10:return construct(p,0,code)
- var index=supply.FACTORY if code==19 else 6 if code==18 else supply.AIRFIELD if code==16 else code-10
+ var index=code-11 if code in [19,20] else 6 if code==18 else supply.AIRFIELD if code==16 else code-10
  if code==18:p=dock_point(p)
  if index in [0,1,3,6]:return supply.add_site(0,index,p)
  var yard=supply.yards[0][index]

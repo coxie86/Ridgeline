@@ -1,4 +1,8 @@
-RIDGELINE 3D     /     0.68.14     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.68.15     /     ASHFALL CRATER
+
+* At HQ Tier 2, open Base in Production or engineer construction to place a Foundry. Each team can build one for 45 manpower, 204 materiel and 51 energy.
+* A powered Foundry converts up to 2 energy per second into 1 materiel after training and construction payments. Conversion protects a reserve of 320 energy. Production and Stats show net income.
+* Automatic construction considers a Foundry when energy is plentiful.
 
 * At HQ Tier 3, build a powered Drone Factory from the Base menu. Each team can build one for 75 manpower, 340 materiel and 85 energy. Select it to queue autonomous drones. Both sides support automatic construction and recruitment.
 * Ground gun drone (UGV) • 18 s, 14 population, 8 per 1,000 population. Four wheels per track, a rotating turret and a 76 m rapid-fire gun.

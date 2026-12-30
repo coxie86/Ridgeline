@@ -93,7 +93,7 @@ static func model_scale(kind):
 static func footprint(p,kind):
  var factor=model_scale(kind)
  if kind==5:return Rect2(p-Vector2(17,12)*factor,Vector2(34,18)*factor)
- var half=Vector2(6,5) if kind==-1 else [Vector2(5,4),Vector2(5,4.5),Vector2(5,4.5),Vector2(6,4.5),Vector2(4.5,4),Vector2.ZERO,Vector2(17,5),Vector2(4,4),Vector2(5,4.5)][kind]
+ var half=Vector2(6,5) if kind==-1 else [Vector2(5,4),Vector2(5,4.5),Vector2(5,4.5),Vector2(6,4.5),Vector2(4.5,4),Vector2.ZERO,Vector2(17,5),Vector2(4,4),Vector2(5,4.5),Vector2(5,4.5)][kind]
  half*=factor
  return Rect2(p-half,half*2)
 
@@ -179,35 +179,61 @@ func online(s,kind=1):
   if yard.kind==kind and ready_site(s,yard.index):n+=1
  return n
 
+const FOUNDRY=9
+const RESERVE=320
+const SMELT_RATE=2.0
+var foundries=[null,null]
+
+var converted=[0.0,0.0]
+func net_income(s):
+ return income(s)+Vector3(0,converted[s]*.5,-converted[s])
+
+func smelt(s,dt):
+ converted[s]=0.0
+ if dt<=0:return
+ var site=foundries[s]
+ if site==null or not site.paid or not ready_site(s,site.index):return
+ var energy=minf(SMELT_RATE*dt,maxf(0,stock[s].z-RESERVE))
+ converted[s]=energy/dt
+ stock[s]+=Vector3(0,energy*.5,-energy)
+
 const FACTORY=8
 const FACTORY_PRICE=500
 var factories=[null,null]
 var autonomous=[]
 
-func factory_error(s):
+func factory_error(s,kind=FACTORY):
+ if kind==FOUNDRY:
+  if hq_tier[s]<2:return "Requires HQ Tier 2"
+  if foundries[s]!=null and foundries[s].paid:return "Foundry already ordered"
+  return "" if yards[s][0].paid else "Order Power plant first"
  if hq_tier[s]<unit_stage("DRN"):return "Requires HQ Tier 3"
  if factories[s]!=null and factories[s].paid:return "Drone Factory already ordered"
  if not yards[s][0].paid:return "Order Power plant first"
  return ""
 
-func order_factory(s,p):
- var problem=factory_error(s)
+func order_factory(s,p,kind=FACTORY):
+ var problem=factory_error(s,kind)
  if problem!="":return problem
- var site=factories[s]
+ var sites=foundries if kind==FOUNDRY else factories
+ var site=sites[s]
  if site==null:
-  site={"kind":FACTORY,"index":yards[s].size(),"side":s,"paid":false}
-  factories[s]=site
+  site={"kind":kind,"index":yards[s].size(),"side":s,"paid":false}
+  sites[s]=site
   yards[s].append(site)
  site.merge({"p":p,"progress":0.0,"worker":-1},true)
  build(s,site.index)
- return "Placed Drone Factory"
+ return "Placed "+title(site)
 
-func factory_status(s):
- if hq_tier[s]<unit_stage("DRN"):return "HQ Tier 3"
- var site=factories[s]
- if site==null or not site.paid:return label(split(FACTORY_PRICE))
+func factory_status(s,kind=FACTORY):
+ var tier=2 if kind==FOUNDRY else unit_stage("DRN")
+ if hq_tier[s]<tier:return "HQ Tier %d"%tier
+ var site=foundries[s] if kind==FOUNDRY else factories[s]
+ if site==null or not site.paid:return label(split(price(kind)))
  if site.has("invoice"):return "Awaiting funds"
  if site.progress<1:return "Building %d%%"%int(site.progress*100)
+ if kind==FOUNDRY and ready_site(s,site.index):
+  return "2 EN → 1 MAT/s" if stock[s].z>RESERVE else "Saving 320 EN"
  return "Online" if ready_site(s,site.index) else "Needs power"
 
 const RADAR=7
@@ -245,6 +271,7 @@ func upgrade_radar(side):
  return "Map charted" if tier==1 else "Radar online • fog lifted"
 
 func title(yard):
+ if yard.kind==FOUNDRY:return "Foundry"
  if yard.kind==FACTORY:return "Drone Factory"
  if yard.kind==RADAR:return "Radar T%d"%yard.tier
 
@@ -275,6 +302,7 @@ func add_site(s,kind,p):
  return "Placed "+title(next)
 
 func price(i):
+ if i==FOUNDRY:return 300
  if i==FACTORY:return FACTORY_PRICE
  if i==6:return 400
  if i==RADAR:return RADAR_PRICE
@@ -379,7 +407,7 @@ func build(s,i):
  purchase(b,cost)
  b.merge({"id":-100000-2*i-s,"i":11,"k":"Construction","tank":false,"seen":false,"hp":180.0},true)
  b.paid=true
- return title(b)+" ordered" if b.kind in [6,RADAR,FACTORY] else POSTS[b.kind]+" ordered"
+ return title(b)+" ordered" if b.kind in [6,RADAR,FACTORY,FOUNDRY] else POSTS[b.kind]+" ordered"
 
 func available(u,s):
  return u.side==s and u.k=="ENG" and not u.retreat and u.target==null and u.hp>=24 and u.morale>=12
@@ -570,12 +598,13 @@ func plan(s,battle=null):
   var builder_reserve=Vector3.ZERO
   if auto_train[s] and not army.any(func(u):return u.side==s and u.k=="ENG" and u.hp>0):
    builder_reserve=unit_cost("ENG")
-  for i in [0,1,3,RADAR,4,FACTORY,AIRFIELD]:
-   if i==FACTORY:
-    if battle==null or factory_error(s)!="" or not online(s,0) or not afford(s,split(FACTORY_PRICE)+unit_cost("ENG")):continue
-    var location={"kind":FACTORY,"p":battle.bases[s].p+Vector2((1-2*s)*32,4)}
+  for i in [0,1,3,RADAR,4,FACTORY,FOUNDRY,AIRFIELD]:
+   if i in [FACTORY,FOUNDRY]:
+    if i==FOUNDRY and (saving(s) or stock[s].z<RESERVE+price(i)*.17+80):continue
+    if battle==null or factory_error(s,i)!="" or not online(s,0) or not afford(s,split(price(i))+unit_cost("ENG")):continue
+    var location={"kind":i,"p":battle.bases[s].p+Vector2((1-2*s)*32,4)}
     if not battle.auto_pad(s,location):continue
-    order_factory(s,location.p)
+    order_factory(s,location.p,i)
     break
    if i==RADAR:
     if battle==null or (radar[s]!=null and radar[s].paid) or saving(s) or not online(s) or not afford(s,split(RADAR_PRICE)+unit_cost("ENG")):continue
@@ -732,6 +761,7 @@ func update(battle,dt):
   if review<=0 and queue.size()>1:fill_idle_sites(s)
   var active=assignments(s)
   pay_training(s,active,dt)
+  smelt(s,dt)
   for i in range(queue.size()-1,-1,-1):
    if active[i]<0:continue
    var q=queue[i]
