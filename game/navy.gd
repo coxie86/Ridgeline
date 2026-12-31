@@ -254,6 +254,9 @@ static func sail(u,dt):
  var gap=u.p.distance_to(goal)
  var steering=route!=null and gap>.28
  var error=angle_difference(u.dir.angle(),(goal-u.p).angle()) if steering else 0.0
+ if u.has("arrival_dir") and not steering and u.sail_speed<.1 and not u.retreat:
+  error=angle_difference(u.dir.angle(),u.arrival_dir.angle())
+  u.hold=true
  var limit=deg_to_rad(spec.z)*(1.0-.38*u.sail_speed/top)
  var desired=clampf(error*2.4,-limit,limit)
  u.yaw_rate=move_toward(u.yaw_rate,desired,deg_to_rad(spec.z)*1.65*dt)

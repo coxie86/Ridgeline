@@ -82,22 +82,23 @@ func run():
  at.cd=0
  g.sync()
  b.think(at,.1)
- assert(b.rounds.back().lock==gunship)
+ assert(not b.rounds.back().has("lock") and b.rounds.back().unguided)
  b.clock+=1
  b.resolve()
  assert(gunship.hp<100 and gunship.flares==1)
  b.clock+=6
+ gunship.hp=100
  b.fire(at,gunship)
  b.clock+=1
  b.resolve()
- assert(gunship.flares==0)
+ assert(gunship.flares==1)
  transport.seen=false
  squad.seen=false
  at.seen=false
  sam.seen=false
  gunship.p=b.bases[1].p
  b.think(gunship,.1)
- assert(gunship.flares==0)
+ assert(gunship.flares==1)
  e.yards[1][5].progress=1
  gunship.retreat=true
  for i in 185:
@@ -110,7 +111,7 @@ func run():
  tank.p.y+=5
  b.clock+=1
  b.resolve()
- assert(tank.hp<100)
+ assert(tank.hp==100)
  gunship.p=transport.p+Vector2(15,0)
  gunship.cd=0
  b.spot()
@@ -122,5 +123,5 @@ func run():
  g.sync()
  for i in 90:b.step(.05)
  g.sync()
- print("PASS aviation and SAM controls, cargo, flares, targeting and ground tracking")
+ print("PASS aviation and SAM controls, cargo, flares, targeting and unguided AT")
  quit()

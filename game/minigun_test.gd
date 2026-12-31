@@ -47,7 +47,10 @@ func run():
  for i in 20:
   b.clock+=.05
   b.think(mg,.05)
- assert(g.motion.flashes.size()==20 and enemy.hp<90 and enemy.sup<45)
+ var hits=ceili(20*b.direct_accuracy(mg,b.position_bonus(mg),mg.p.distance_to(enemy.p)))
+ assert(hits==13 and g.motion.flashes.size()==20)
+ assert(is_equal_approx(enemy.hp,100.0-hits*mg.stats.damage))
+ assert(is_equal_approx(enemy.sup,hits*2.25) and enemy.sup<45)
  print("PASS 20 rounds in one second, sustained DPS ratio ",ratio)
  enemy.seen=false
  for i in 5:b.think(mg,.05)

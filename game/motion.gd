@@ -47,7 +47,7 @@ func tick(game):
   r.lit=true
   if game.fog and r.side and not game.sim.visible_at(r.start):continue
   flash(r.origin,r.impact+Vector3.UP*(4*r.lift),r.k)
-  game.audio.play(r.k,game.focus.distance_to(r.origin))
+  game.audio.play("IFV" if r.k=="FLAK" else r.k,game.focus.distance_to(r.origin))
 
 func flash(start,end,gun,stamp=last):
  flashes.append({"p":start,"end":end,"dir":start.direction_to(end),"time":stamp,"gun":gun})
