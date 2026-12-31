@@ -69,6 +69,26 @@ func ring(p,r,col):
   var xy=game.screen(p+Vector2.from_angle(i*TAU/48)*r,.3)
   if i:draw_line(last,xy,col,2,true)
   last=xy
+func facing_preview():
+ if game.facing_press_group.is_empty():return
+ var anchor=map_xy(game.facing_press_dest) if game.facing_map else game.screen(game.facing_press_dest)
+ var delta=game.mouse-game.facing_press_pos
+ draw_arc(anchor,9,0,TAU,32,GOLD,2,true)
+ if delta.length()<10:return
+ var axis=delta.normalized()
+ var tip=anchor+axis*clampf(delta.length(),36,125)
+ var back=tip-axis*15
+ var side=axis.orthogonal()*8
+ draw_line(anchor,back,BG,6,true)
+ draw_line(anchor,back,GOLD,3,true)
+ draw_colored_polygon(PackedVector2Array([tip,back+side,back-side]),GOLD)
+ if game.facing_press_group.any(func(u):return u.k=="MG"):
+  var direction=map_point(game.mouse)-map_point(game.facing_press_pos) if game.facing_map else game.plane_point(game.mouse)-game.plane_point(game.facing_press_pos)
+  for angle in [-.65,.65]:
+   var edge=direction.normalized().rotated(angle)
+   var projected=edge if game.facing_map else game.screen(game.facing_press_dest+edge)-anchor
+   draw_dashed_line(anchor,anchor+projected.normalized()*86,Color(GOLD,.8),2,6)
+
 func _draw():
  if game==null:return
  var b=game.sim
@@ -77,6 +97,7 @@ func _draw():
  section()
  if game.strategy:
   strategic(b)
+  facing_preview()
   return
  environment_fx(b)
  if game.fog or game.explore:
@@ -244,6 +265,7 @@ func _draw():
    if hover or game.selected.size()==1 and selected:
     draw_rect(Rect2(p-Vector2(40,30),Vector2(80,19)),BG)
     text(p-Vector2(0,16),"Deployed" if u.dig>=4 else "Deploying" if u.dig>=0 else u.task,12,GOLD,true)
+ facing_preview()
  if game.dragging:
   var area=Rect2(game.origin,game.mouse-game.origin).abs()
   draw_rect(area,Color("82e4ff30"))
@@ -324,7 +346,7 @@ func _draw():
    elif u.k=="MED":
     button(64,718,723,150,"Treat wounded",game.action==64)
  else:text(Vector2(275,748),"Select a squad or vehicle to see its orders.",17,GREY)
- var cue="Left click or drag to select"
+ var cue="Right-drag to move and face" if not game.selected.is_empty() else "Left click or drag to select"
  if b.ash:
   var ground=game.ground(game.mouse)
   if b.in_bounds(ground):
@@ -368,7 +390,7 @@ func _draw():
    if single.k=="LST":tip="%d/4 spaces  •  %d aboard  •  %d boarding  •  Right click land to unload"%[b.Navy.used(single),single.manifest.size(),single.waiting.size()]
    text(Vector2(919 if single.k=="CRS" else 723,746),tip,15,GOLD)
   elif single.k=="HKD":
-   text(Vector2(724,746),"Hunter-killer   /   Pulse bursts   •   "+single.task,15,GOLD)
+   text(Vector2(724,746),"Hunter-killer   /   Missiles %d/4   •   "%single.missiles+single.task,15,GOLD)
   elif single.air:
    if single.k=="JET":
     button(160,710,723,110,"Bomb")
@@ -468,7 +490,7 @@ func unit_stats(u,b):
  if u.minigun:weapon="Damage %.2f    Range %s    20 rounds/s"%[stats.damage,reach]
  if u.k=="TH":weapon="0/1 squad  •  Right-click infantry to load" if u.cargo==null else "1/1  %s  •  %d/2 miniguns  •  60 m"%[u.cargo.k,b.Air.crew(u)]
  if u.k=="HT":weapon="%s %d m  /  %s %d m"%["Railgun" if u.rail else "AP cannon",stats.range,"Heavy pulse" if u.rail else "MG",b.secondary_range(u)]
- if u.k=="HKD":weapon="Pulse burst   •   9 damage   •   86 m   •   Ground targets"
+ if u.k=="HKD":weapon="Pulse 9   /   AT missile 36   •   86 m   •   4 per magazine"
  if u.k=="JET":weapon="Fuel %d%%  •  %d missiles / %d bombs"%[ceili(100*u.fuel/u.capacity),u.missiles,u.bombs]
  if u.k=="AH":weapon="MG 84 m   /   Missiles 140 m   /   Damage 32"
  if u.k=="MED":weapon="Stabilise %ds    •    Treat on site 3s"%(2 if b.supply.unlocked[u.side].has(2) else 3)
@@ -549,7 +571,7 @@ func panel(e):
   button(12,1165,194,165,"Auto recruit "+("ON" if e.auto_train[0] else "OFF"),e.auto_train[0])
   button(13,997,240,334,"Send to   /   "+["Auto","North","Centre","South"][game.lane+1])
   text(Vector2(1000,445),"Ground gun drone   /   Tracked, 76 m gun",14,GREY)
-  text(Vector2(1000,471),"Hunter-killer   /   Airborne, 86 m pulse gun",14,GREY)
+  text(Vector2(1000,471),"Hunter-killer   /   86 m pulse + AT missiles",14,GREY)
   text(Vector2(1000,501),"Drone teams train at the Barracks.",14,GOLD)
   for j in e.autonomous.size():
    var code=e.autonomous[j]
@@ -762,7 +784,7 @@ func tactical(b):
      draw_line(last,end,Color(.13,.62,1.0,(10-j)*.06),6,true)
      draw_line(last,end,Color(.72,.96,1.0,(10-j)*.11),2,true)
      last=end
-   if r.k in ["AT","ART","MTR"]:
+   if r.k in ["AT","ART","MTR","FLAK"]:
     var rad=game.cam_scale()
     var rocket=r.rocket
     for i in range(1,33):
@@ -778,7 +800,7 @@ func tactical(b):
     draw_circle(xy,max(4,rad*.28),Color("ff8b3655"))
    draw_circle(xy,3.5,Color("56ceff") if r.k=="RAIL" else GOLD)
    draw_circle(xy,1.8,Color.WHITE)
-  if r.k not in ["AT","SMOKE"] and (not game.fog or r.side==0 or b.visible_at(r.p)):
+  if r.k not in ["AT","SMOKE","FLAK"] and (not game.fog or r.side==0 or b.visible_at(r.p)):
    if r.has("salvo") and r.salvo!=0:continue
    var aim=r.get("aim",r.p)
    ring(aim,6.35 if r.has("salvo") else r.radius,col)

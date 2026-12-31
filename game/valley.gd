@@ -30,6 +30,29 @@ var menu_open=false
 var paused=true
 var rate=1
 var selected=[]
+var facing_press_pos=Vector2.ZERO
+var facing_press_dest=Vector2.ZERO
+var facing_press_group=[]
+var facing_map=false
+
+func begin_facing(p):
+ facing_map=strategy!=0
+ facing_press_pos=mouse
+ facing_press_dest=p
+ facing_press_group=selected.filter(func(u):return u.hp>0)
+
+func end_facing(pos):
+ var group=facing_press_group.filter(func(u):return u.hp>0 and sim.army.has(u) and not u.forced_return)
+ facing_press_group=[]
+ if group.is_empty() or facing_map!=(strategy!=0):return
+ if pos.distance_to(facing_press_pos)<10:
+  sim.order(group,facing_press_dest)
+  message("Attack move  /  %d squads"%group.size())
+  return
+ var heading=hud.map_point(pos)-hud.map_point(facing_press_pos) if facing_map else plane_point(pos)-plane_point(facing_press_pos)
+ sim.order_facing(group,facing_press_dest,heading)
+ message("Move and face  /  %d units"%group.size())
+
 var dragging=false
 var origin=Vector2.ZERO
 var mouse=Vector2.ZERO
@@ -907,6 +930,15 @@ func sync():
   if not live.has(id) or live[id].hp<=0 or live[id].dig<=0:
    breastworks[id].queue_free()
    breastworks.erase(id)
+ for c in sim.crashes:
+  live[c.id]=c
+  if not actors.has(c.id):
+   actors[c.id]=kit.unit(c)
+   add_child(actors[c.id])
+  var wreck=actors[c.id]
+  wreck.visible=not fog or not c.side or sim.visible_at(c.p)
+  wreck.position=world(c.p,c.altitude)
+  wreck.basis=sim.Air.frame(c)
  motion.contacts.visible_instance_count=motion.contact_count
  for id in actors.keys():
   if not live.has(id):
@@ -1110,6 +1142,7 @@ func command(i):
   queue_page=0
  if i in [10,15,50,51,52,59,58]:
   stop_camera()
+  facing_press_group=[]
   dragging=false
   placing=-1
   strike_choice=-1
@@ -1278,6 +1311,7 @@ func stop_camera():
 func _notification(what):
  if what==NOTIFICATION_WM_WINDOW_FOCUS_OUT or what==NOTIFICATION_APPLICATION_FOCUS_OUT:
   stop_camera()
+  facing_press_group=[]
   dragging=false
 
 func enemy_at(pos):
@@ -1425,8 +1459,7 @@ func map_order(button):
     message("Sailing" if sim.ash.water(p) else "Landing at the shoreline")
     return
   if ocean and selected.all(func(v):return v.has("naval")):
-   sim.order(selected,p)
-   message("Fleet under way")
+   begin_facing(p)
    return
   var site=site_at(mouse,true)
   if site>=0:
@@ -1438,8 +1471,7 @@ func map_order(button):
   if selected.all(func(v):return v.forced_return):
    message("Retreating to HQ")
    return
-  sim.order(selected,p)
-  message("Advance order issued to %d units"%selected.size())
+  begin_facing(p)
 
 func unit_screen(v):
  if city and v.has("wall") and sim.on_roof(v):
@@ -1585,6 +1617,18 @@ func _exit_tree():
  pointers.show("")
 
 func _input(e):
+ if not facing_press_group.is_empty():
+  if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_RIGHT and not e.pressed:
+   mouse=e.position
+   end_facing(mouse)
+   return
+  if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_ESCAPE:
+   facing_press_group=[]
+   message("Move cancelled")
+   return
+  var new_order=e is InputEventKey and e.pressed and e.keycode in [KEY_B,KEY_F,KEY_R,KEY_TAB,KEY_P,KEY_1,KEY_2,KEY_3,KEY_4]
+  if new_order or (e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT):
+   facing_press_group=[]
  if diagnostics and e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_F8:
   diagnostics.event(sim,"marker",{"selected":selected.map(func(u):return u.id)})
   message("Diagnostic marker saved")
@@ -1795,8 +1839,7 @@ func _input(e):
   if context[0]=="attack":
    message(sim.focus_fire(selected,p).message)
    return
-  sim.order(selected,p)
-  message("Attack move  /  %d squads"%selected.size())
+  begin_facing(p)
  elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP]:
   var point=plane_point(mouse)
   cam.size=clampf(cam.size*(.84 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.19),13,MAX_ZOOM)

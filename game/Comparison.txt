@@ -1,4 +1,21 @@
-RIDGELINE 3D 0.68.21   /   TERRITORY COMPARISON WITH HTML 0.40
+RIDGELINE 3D 0.68.22-dev2   /   TERRITORY COMPARISON WITH HTML 0.40
+
+Move and face · 0.68.22-dev2
+
+Select one or more units. Hold the right mouse button on open ground at the destination. Drag at least 10 pixels toward the direction you want them to face, then release. The circle marks the destination and the arrow shows the heading. This also works on the strategy map. Press Escape to cancel before release.
+
+Units move to their formation slots and hold there. MG teams show their firing arc and set up for overwatch after arrival. Mortars deploy without firing at the cursor. Jets fly through the waypoint. A short right-click gives the usual attack-move order and clears the facing instruction. Right-clicking enemies, buildings or transports still uses their normal actions.
+
+Combat balance playtest
+
+* Flak trucks fire one timed shell every 1.15 s. Airbursts damage hostile aircraft within 6.5 m. Fragments can destroy hostile rounds within 2.6 m. Aircraft and interception share the same reload. The truck predicts the crossing point and can miss. Interception requires an approaching round, time for the fuse to arm and a clear line of sight.
+* AT teams lead moving targets. Rockets travel to the predicted point and deal up to 60 base damage. Changing course can defeat the shot. Flares do not attract these rockets.
+* Hunter-killers carry four guided anti-armour missiles with a 3 s firing interval and a 12 s magazine refill. The pulse gun handles soft targets and covers the reload. Both weapons use an 86 m reach. Attack movement settles near 69 m and restarts beyond 80 m.
+* Ground drones cost 300 resources and use 10 population. Hunter-killers cost 450 and use 14.
+* Air-to-air and surface-to-air missiles travel at finite speed. A target that stays clear past 1.4 times the initial flight time plus 0.45 s escapes. Flares remain effective.
+* Destroyed aircraft lose control, fall with momentum and leave a wreck on impact. Crashes cause no extra splash damage.
+* Direct-fire accuracy drops earlier and retains 22% fewer hits at maximum range than before. Mobile indirect weapons have greater dispersion at long range.
+
 
 The Godot simulation uses its own distances, timing and balance. Coverage of
 all 11 recruitable roles does not imply identical decision-making.

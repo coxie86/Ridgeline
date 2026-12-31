@@ -1,5 +1,22 @@
 # Ridgeline 3D
 
+Move and face · 0.68.22-dev2
+
+Select one or more units. Hold the right mouse button on open ground at the destination. Drag at least 10 pixels toward the direction you want them to face, then release. The circle marks the destination and the arrow shows the heading. This also works on the strategy map. Press Escape to cancel before release.
+
+Units move to their formation slots and hold there. MG teams show their firing arc and set up for overwatch after arrival. Mortars deploy without firing at the cursor. Jets fly through the waypoint. A short right-click gives the usual attack-move order and clears the facing instruction. Right-clicking enemies, buildings or transports still uses their normal actions.
+
+Combat balance playtest
+
+* Flak trucks fire one timed shell every 1.15 s. Airbursts damage hostile aircraft within 6.5 m. Fragments can destroy hostile rounds within 2.6 m. Aircraft and interception share the same reload. The truck predicts the crossing point and can miss. Interception requires an approaching round, time for the fuse to arm and a clear line of sight.
+* AT teams lead moving targets. Rockets travel to the predicted point and deal up to 60 base damage. Changing course can defeat the shot. Flares do not attract these rockets.
+* Hunter-killers carry four guided anti-armour missiles with a 3 s firing interval and a 12 s magazine refill. The pulse gun handles soft targets and covers the reload. Both weapons use an 86 m reach. Attack movement settles near 69 m and restarts beyond 80 m.
+* Ground drones cost 300 resources and use 10 population. Hunter-killers cost 450 and use 14.
+* Air-to-air and surface-to-air missiles travel at finite speed. A target that stays clear past 1.4 times the initial flight time plus 0.45 s escapes. Flares remain effective.
+* Destroyed aircraft lose control, fall with momentum and leave a wreck on impact. Crashes cause no extra splash damage.
+* Direct-fire accuracy drops earlier and retains 22% fewer hits at maximum range than before. Mobile indirect weapons have greater dispersion at long range.
+
+
 **Game design document** · [Read on GitHub](docs/Ridgeline-Design.md) · [PDF](docs/Ridgeline-Design.pdf) · [Editable OpenDocument](docs/Ridgeline-Design.odt)
 **Graphics goals and art direction** · [Read the guide](docs/Ridgeline-Graphics.md) · [PDF](docs/Ridgeline-Graphics.pdf)
 
@@ -18,7 +35,7 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.68.21
+## Field guide for v0.68.22-dev2
 
 * All seven ground vehicle types now have individual acceleration, braking and turn limits. They slow for sharp changes of direction and turn more gradually at speed. Hulls follow the simulated heading, including while artillery is aiming.
 * Vehicles look ahead for stationary hulls and choose a passing side before contact. Hard obstacles and collisions can still force an immediate stop.
@@ -34,7 +51,7 @@ Press **B** for the live strategy map and **P** for platoons. Right-click spotte
 * Each strike costs 90 manpower, 550 materiel and 320 energy. Cooldown is 210 seconds. Both teams can call it automatically against mixed formations. Like the bombing run, this is a support effect and cannot be shot down.
 
 * Recruit the Flak Truck (FLK) at a powered Vehicle Depot from HQ Tier 1. It costs 38 manpower, 186 materiel and 96 energy, takes 28 seconds, uses 24 population and is limited to four per 1,000 population.
-* Its rotating autocannon engages aircraft within 155 m. It cannot fight ground units. Both teams can automatically recruit it in response to reported air threats.
+* Its timed flak cannon engages aircraft within 155 m. It cannot fight ground units. Both teams can automatically recruit it in response to reported air threats.
 * Standard Heavy Tanks remain available at HQ Tier 2. Railgun research remains at Tier 3.
 
 * Armory projects now take 25–95 seconds each. Pay when ordering and queue multiple projects. Only the first advances. Radar T2 takes 45 seconds and T3 takes 90 seconds on a separate timer. Losing power pauses both. Destroying Radar cancels its upgrade.
@@ -51,8 +68,8 @@ Press **B** for the live strategy map and **P** for platoons. Right-click spotte
 * Automatic construction considers a Foundry when energy is plentiful.
 
 * At HQ Tier 3, build a powered Drone Factory from the Base menu. Each team can build one for 75 manpower, 340 materiel and 85 energy. Select it to queue autonomous drones. Both sides support automatic construction and recruitment.
-* Ground gun drone (UGV) • 18 s, 14 population, 8 per 1,000 population. Four wheels per track, a rotating turret and a 76 m rapid-fire gun.
-* Flying hunter-killer (HKD) • 26 s, 20 population, 4 per 1,000 population. Twin ducted fans and an 86 m pulse weapon against ground targets. At 35% health it returns to the factory for repairs, or to HQ if the factory is offline.
+* Ground gun drone (UGV) • 18 s, 10 population, 8 per 1,000 population. Four wheels per track, a rotating turret and a 76 m rapid-fire gun.
+* Flying hunter-killer (HKD) • 26 s, 14 population, 4 per 1,000 population. Twin ducted fans and 86 m pulse and missile weapons against ground targets. At 35% health it returns to the factory for repairs, or to HQ if the factory is offline.
 * Two-person drone teams remain exclusive to the Barracks.
 
 * Conventional cruiser range falls from 440 to 420 m and damage per shell from 56 to 53.
@@ -236,7 +253,7 @@ Direct fire loses accuracy gradually after its close range band. In the open, ri
 
 IFVs reach 95 m, light tanks 130 m and heavy tanks 165 m or 205 m with a railgun. Tank machine guns reach 68 m and upgraded heavy pulse guns reach 80 m. Each mount tracks accuracy separately.
 
-AT missiles reach 120 m, gunship missiles 140 m, SAMs 200 m and jet missiles 240 m. Guided missiles retain tracking and flare counterplay. Mortars reach 145 m, mobile artillery 230 m, rocket trucks 255 m and fixed artillery 265 m. Unguided fire spreads with distance. Cruisers reach 420 m with conventional guns or 460 m with railguns.
+Unguided AT squad rockets reach 120 m, gunship missiles 140 m, SAMs 200 m and jet missiles 240 m. Guided missiles retain tracking and flare counterplay. Mortars reach 145 m, mobile artillery 230 m, rocket trucks 255 m and fixed artillery 265 m. Unguided fire spreads with distance. Cruisers reach 420 m with conventional guns or 460 m with railguns.
 
 Starting gun and missile posts spot ground targets to 65 m, newly built posts to 135 m. Use observers or a 220 m sensor mast for distant contacts. Direct fire still needs a clear path. Rifle and heavy squads advance under light pressure while exchanging distant fire.
 
@@ -463,7 +480,7 @@ Use Face sector for overwatch or F for automatic orders. After the standard MG s
 
 * Build a power plant and airfield. Recruit a Gunship (AH) for automatic ground attacks or a Transport (TH) to move one infantry squad. Gunships join automated recruitment. Transports are ordered manually.
 * Select a hovering TH within 8 map units of friendly infantry in the open. Choose Load nearest squad, right-click a destination, then Unload over clear ground after the helicopter stops. The squad keeps its health and population cost. Losing the transport also costs the squad aboard.
-* Build a SAM battery from the engineer Build menu or Strategy > Build > Weapons. Its radar detects aircraft within 250 m. It engages aircraft only. AT squads now fire heat-seeking missiles at both ground vehicles and aircraft.
+* Build a SAM battery from the engineer Build menu or Strategy > Build > Weapons. Its radar detects aircraft within 250 m. It engages aircraft first and can also intercept hostile projectiles. AT squads lead vehicles and aircraft without tracking after launch.
 * Each helicopter starts with two automatic flare bursts. Each burst diverts one missile. The six-second cooldown leaves a window for a second shot. Press R to return to the airfield for repairs and fresh flares.
 
 [Vehicle comparison](screenshots/Vehicles-0.29.png) · [Battlefield view](screenshots/Formation-0.29.png)

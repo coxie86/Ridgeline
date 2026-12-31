@@ -389,7 +389,15 @@ static func jet(b,u,dt):
  else:u.task="Air patrol"
  # A moving orbit keeps the aircraft flying through the patrol point.
  var desired=u.p.direction_to(dest)
- if not attack and distance<58:desired=desired.rotated(1.28)
+ if not attack and u.has("arrival_dir"):
+  # A jet flies through a waypoint instead of turning in place.
+  if distance<15 or u.get("fly_through",false):
+   desired=u.arrival_dir
+   u.fly_through=true
+   if distance>45 or u.dir.dot(desired)>.995:
+    u.erase("arrival_dir")
+    u.erase("fly_through")
+ elif not attack and distance<58:desired=desired.rotated(1.28)
  # Begin banking before the map boundary, while there is room to turn.
  var ahead=u.p+u.dir*maxf(25,u.velocity.length()*1.55)
  if not b.in_bounds(ahead) and (not attack or distance>52):
@@ -512,15 +520,32 @@ static func guide(b,r):
   r.erase("lock")
   return
  var point=Vector3(v.p.x,b.surface(v.p)+(v.altitude if v.air else .85),v.p.y)
- if v.air and v.altitude>LANDED and v.flares>0 and b.clock>=v.flare_ready and r.end-b.clock<=.38:
-  v.flares-=1
-  v.flare_ready=b.clock+6
-  v.flare_time=b.clock
-  v.flare_height=v.altitude
-  v.flare_pos=v.p
-  point+=Vector3(-v.dir.x*4,-2,-v.dir.y*4)
-  r.decoy=true
-  r.erase("lock")
+ if v.air:
+  # Pursue at finite speed. The fuel deadline never moves with the target.
+  if not r.has("chase_pos"):
+   r.chase_pos=r.origin
+   r.deadline=r.time+1.4*r.flight+.45
+   r.guided_at=r.time
+  var dt=maxf(0,minf(b.clock,r.deadline)-r.guided_at)
+  r.guided_at=b.clock
+  r.chase_pos=r.chase_pos.move_toward(point,45*dt)
+  var remaining=r.chase_pos.distance_to(point)
+  if remaining>.001 and b.clock>=r.deadline:
+   r.erase("lock")
+   point=r.chase_pos
+   r.end=b.clock
+  else:
+   r.end=b.clock+remaining/45.0
+   if v.altitude>LANDED and v.flares>0 and b.clock>=v.flare_ready and r.end-b.clock<=.38:
+    v.flares-=1
+    v.flare_ready=b.clock+6
+    v.flare_time=b.clock
+    v.flare_height=v.altitude
+    v.flare_pos=v.p
+    point+=Vector3(-v.dir.x*4,-2,-v.dir.y*4)
+    r.decoy=true
+    r.erase("lock")
+  r.flight=maxf(.001,r.end-r.time)
  r.impact=point
  r.p=Vector2(point.x,point.z)
 
@@ -543,7 +568,13 @@ static func hunter(b,u,dt):
     u.forced_return=false
     u.target=null
     u.pursuit=0
+    u.missiles=4
+    u.erase("reload_at")
   return
+ if u.missiles==0 and not u.has("reload_at"):u.reload_at=b.clock+12.0
+ if u.missiles==0 and b.clock>=u.reload_at:
+  u.missiles=4
+  u.erase("reload_at")
  var lock=b.contact(u)
  if lock==null:u.pursuit=0
  var goal=lock.p if lock!=null else u.target
@@ -561,6 +592,7 @@ static func hunter(b,u,dt):
    victim=v
  var engage=lock if lock!=null else victim
  if u.hold:goal=u.p
+ elif u.has("arrival_dir"):goal=u.target
  elif engage!=null:goal=b.firing_position(u,engage,u.stats.range)
  else:u.erase("range_lock")
  var face=Vector2.ZERO
@@ -571,5 +603,15 @@ static func hunter(b,u,dt):
   u.gun_time=b.clock
   u.bearing=face.angle()
   u.task="Engaging"
-  if u.cd<=0:b.fire(u,victim)
+  var armored=victim.tank and not victim.has("i")
+  var missile=armored and u.missiles>0
+  u.task="AT missile" if missile else "Pulse" if u.missiles else "Pulse / reloading"
+  if u.cd<=0:
+   if missile:
+    b.launch(u,victim.p,"AT",36,0,victim)
+    u.cd=3.0
+    u.missiles-=1
+    u.fired=b.clock
+    if not u.missiles:u.reload_at=b.clock+12.0
+   else:b.fire(u,victim)
  travel(b,u,goal,dt,face)

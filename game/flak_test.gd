@@ -47,7 +47,10 @@ func run():
  g.sync()
  assert(g.actors[truck.id].has_node("Turret/Barrel/Slide/Muzzle"))
  b.think_unit(truck,.05)
- assert(truck.focus==air.id and air.hp<100)
+ assert(truck.focus==air.id and air.hp==100 and b.rounds.back().k=="FLAK")
+ b.clock=b.rounds.back().end+.01
+ b.resolve()
+ assert(air.hp<100)
  for k in ["JET","TH","HKD"]:
   var other=b.spawn(1,1,k,0)
   other.p=air.p+Vector2(1,0)
@@ -55,7 +58,17 @@ func run():
   assert(b.focus_fire([truck],other).ok)
   truck.cd=0
   b.think_unit(truck,.05)
+  assert(other.hp==100 and b.rounds.back().k=="FLAK")
+  b.clock=b.rounds.back().end+.01
+  b.resolve()
   assert(other.hp<100)
+  other.hp=0
+  b.step(.05)
+  g.sync()
+  assert(g.actors.has(other.id))
+  for j in 60:b.step_crashes(.05)
+  g.sync()
+  assert(not g.actors.has(other.id))
  e.auto_train[1]=true
  b.response.requests[1]={"index":0,"reason":"air","k":"AT","p":b.points[0].p}
  e.plan(1,b)

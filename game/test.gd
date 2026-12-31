@@ -31,6 +31,8 @@ func run():
  click.button_index=MOUSE_BUTTON_RIGHT
  click.pressed=true
  g._input(click)
+ click.pressed=false
+ g._input(click)
  check(g.selected.size()==6 and g.selected.all(func(a):return a.target!=null and a.lane==0),"group attack move")
  g.command(4)
  check(g.selected.all(func(a):return a.target==null),"auto command")

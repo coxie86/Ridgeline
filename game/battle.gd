@@ -247,7 +247,9 @@ func spawn(s,i,k,slot,dock_index=6):
   u.merge({"altitude":Air.JET_HEIGHT if k=="JET" else Air.HEIGHT,"missiles":Air.MISSILES if k=="AH" else 4 if k=="JET" else 0,"service_at":-1.0,"turnaround":0.0,"departing":false,"gun_target":null,"flares":Air.CAPACITY,"flare_ready":0.0,"flare_time":-10.0,"flare_pos":p,"cargo":null})
   u.sight=260 if k=="JET" else 140
   if k=="JET":u.velocity=u.dir*32.0 # Already airborne unless placed on the runway.
-  if k=="HKD":u.flares=0
+  if k=="HKD":
+   u.flares=0
+   u.missiles=4
  if k in Navy.TYPES:Navy.berth(self,u,dock_index)
  for tech in supply.unlocked[s]:supply.apply_tech(u,tech)
  army.append(u)
@@ -350,6 +352,8 @@ func order(group,dest):
  for u in group:
   if u.forced_return:continue
   response.clear(u)
+  u.erase("arrival_dir")
+  u.erase("fly_through")
   u.erase("screen_goal")
   u.erase("range_lock")
   u.erase("bypass")
@@ -388,6 +392,39 @@ func order(group,dest):
    u.target=(dest+offset).clamp(-extent,extent)
    u.lane=closest_lane(dest.y)
   i+=1
+
+# Keep the existing formation, pathfinding and replacement-order semantics.
+func order_facing(group,dest,direction):
+ order(group,dest)
+ if direction.is_zero_approx():return
+ for u in group:
+  if u.forced_return or u.retreat:continue
+  u.arrival_dir=direction.normalized()
+
+func check_arrival(u,dt):
+ if not u.has("arrival_dir"):return
+ if u.target==null or u.retreat or u.forced_return:
+  if u.k=="MG":u.mark=null
+  u.erase("arrival_dir")
+  u.erase("fly_through")
+  return
+ if u.k=="JET" or u.has("naval"):return
+ if u.p.distance_to(u.target)>.3 or (u.tank and u.moving):return
+ if not u.hold:
+  u.hold=true
+  u.target=u.p
+  u.erase("manual_until")
+  u.still=0.0
+  u.covered=ash!=null and not u.tank and ash.shelter.has(u.p.round())
+  if u.k in ["MG","MTR"]:u.deployed=false
+  if u.k=="MG":u.mark=u.p+u.arrival_dir*u.stats.range
+ var face=u.arrival_dir
+ if not u.tank:
+  u.dir=face
+ elif u.air:
+  Air.steer_heading(u,face,1.6,dt)
+ else:
+  u.dir=Vector2.from_angle(rotate_toward(u.dir.angle(),face.angle(),DRIVE[u.k].z*dt))
 
 func crossing(y):
  return sign(y)*200 if abs(y)>144 else lanes[closest_lane(y)]
@@ -746,7 +783,7 @@ func direct_accuracy(u,bonus,distance,secondary=false):
  elif u.get("gauss",false):kind="GAUSS"
  var curve=CURVES.get(kind,Vector2(.35,.4))
  var base=1.0 if u.tank or u.has("i") else 1.0-miss_rate(u,bonus)
- return base*lerpf(1.0,curve.y,smoothstep(curve.x,1.0,distance/float(reach)))
+ return base*lerpf(1.0,curve.y*.78,smoothstep(curve.x*.7,1.0,distance/float(reach)))
 
 func dispersion(origin,point,reach,radius,tube=0):
  var fraction=clampf(origin.distance_to(point)/float(reach),0,1)
@@ -772,7 +809,9 @@ func check_counter(v,platform):
   retreat_to_hq(v)
 
 func fire(u,t,secondary=false):
- if u.k=="FLK" and (secondary or not t.get("air",false)):return
+ if u.k=="FLK":
+  if not secondary and t.get("air",false):fire_flak(u,t)
+  return
  if not secondary and u.get("minigun",false) and (u.spin<1 or not u.deployed or u.moving or u.pack>0):return
  if u.get("k","")=="MTR" and not crew_ready(u):return
  if not secondary and u.stats.has("minimum") and not in_range(u,t.p):return
@@ -780,7 +819,6 @@ func fire(u,t,secondary=false):
  if smg and (t.get("tank",false) or u.p.distance_to(t.p)>SECONDARY[u.k]):return
  if u.k=="MG" and not secondary and not u.has("i") and not in_range(u,t.p):return
  var gun="SMG" if smg else "MG" if secondary else "SMG" if u.k=="DRN" else u.k
- if u.k=="FLK":gun="IFV"
  if u.k=="UGV":gun="MG"
  if u.k=="HKD":gun="PULSE"
  if secondary and u.k=="HT" and u.rail:gun="PULSE"
@@ -807,7 +845,7 @@ func fire(u,t,secondary=false):
  if gun=="RKT":
   # Account for each tube delay before committing the salvo.
   for j in 4:
-   var offset=Vector2.from_angle(clock+j*2.4)*(.85*j)+dispersion(u.p,t.p,u.stats.range,8,j)
+   var offset=Vector2.from_angle(clock+j*2.4)*(.85*j)+dispersion(u.p,t.p,u.stats.range,9.5,j)
    launch(u,lead_point(u,t,"ART",j*.21)+offset,"ART",power,j)
    var rocket=rounds.back()
    rocket.salvo=j
@@ -818,11 +856,8 @@ func fire(u,t,secondary=false):
  if gun in ["MTR","AT","ART"]:
   var scatter=Vector2.ZERO
   if gun=="AT":u.tube_until=clock+.45
-  if gun=="AT" and t.get("tank",false):
-   launch(u,t.p,gun,power,0,t)
-   return
-  scatter=dispersion(u.p,t.p,u.stats.range,{"AT":4,"MTR":5,"ART":7}[gun])
-  launch(u,lead_point(u,t,gun)+scatter*[1.0,.55,.22][bonus],gun,power)
+  scatter=dispersion(u.p,t.p,u.stats.range,{"AT":4.5,"MTR":6,"ART":8.5}[gun])
+  launch(u,lead_point(u,t,gun)+scatter*[1.0,.55,.22][bonus],gun,power,0,null,t.altitude if gun=="AT" and t.get("air",false) else -1.0)
   return
  if gun=="SNP":
   events.SNP+=1
@@ -855,7 +890,7 @@ func fire(u,t,secondary=false):
  if t.k=="HVI":dmg*=resistance(t,gun)
  if t.wall>=0 and t.covered:walls[t.wall].hp-=power*.28
  if t.tank:
-  dmg=absorb(t,power if u.k=="FLK" else dmg*resistance(t,gun),u,gun)
+  dmg=absorb(t,dmg*resistance(t,gun),u,gun)
   if dmg<=0:return
  elif gun in ["LT","HT","RAIL"]:dmg*=0.53
  # A burst uses one accuracy roll, with three independently timed impacts.
@@ -915,6 +950,7 @@ func seek_shelter(u,dt):
  return true
 
 func think(u,dt):
+ check_arrival(u,dt)
  if u.has("naval"):
   Navy.update(self,u,dt)
   return
@@ -978,6 +1014,7 @@ func think_unit(u,dt):
  if u.k=="MTR" and u.pack>0:u.still=0
  u.incoming-=dt
  u.moving=false
+ if u.k=="FLK" and u.cd<=0 and not u.retreat and fire_flak(u):u.task="Intercept"
  var s=u.side
  var d=1-2*s
  var designated=contact(u)
@@ -1016,6 +1053,9 @@ func think_unit(u,dt):
     u.stats.range=REACH[2]
  if u.hp<(32 if u.tank else (46 if u.k=="ENG" else 24)) or u.morale<(12 if s else [24,12,9,6,2][priorities.get(p.p,1)]):u.retreat=true
  if u.retreat:
+  if u.has("arrival_dir"):
+   u.erase("arrival_dir")
+   u.mark=null
   response.clear(u)
   release_build(u)
   u.dig=-1.0
@@ -1041,6 +1081,11 @@ func think_unit(u,dt):
   return
  if not in_tower(u) and evade(u,dt):return
  if fight_inside(u):return
+ # Directional orders travel to the assigned slot before starting setup.
+ if u.has("arrival_dir") and not u.hold and u.target!=null and (u.tank or u.sup<75):
+  u.task="Move and face"
+  move(u,u.target,dt)
+  return
  if u.has("mission") and u.sup<75:
   var job=u.mission
   if job.has("drone_id"):
@@ -1234,11 +1279,12 @@ func think_unit(u,dt):
   return
  if u.k=="MG" and u.mark!=null:
   u.task="Overwatch"
-  if u.still>=2.2 and u.pack<=0:
+  var setup=.8 if u.covered else 2.2
+  if u.still+.00001>=setup and u.pack<=0:
    u.deployed=true
    if u.minigun:engage_minigun(u,enemy,dt)
    elif u.cd<=0 and enemy!=null:fire(u,enemy)
-  else:u.task="Set %.1f"%max(0,2.2-u.still)
+  else:u.task="Set %.1f"%max(0,setup-u.still)
   return
  if u.k=="ENG" and enemy==null and u.incoming<=0 and not in_tower(u):
   for w in walls:
@@ -1587,6 +1633,7 @@ func step(dt):
  if victor>=0:return
  var stamp=Time.get_ticks_usec() if diagnostics else 0
  clock+=dt
+ step_crashes(dt)
  update_drones(dt)
  trim_remains()
  if ocean and clock>=next_ferry:
@@ -1648,7 +1695,8 @@ func step(dt):
  medical_step(dt)
  for u in army.duplicate():
   if u.hp>0:continue
-  if u.tank or u.has("naval"):casualty(u.p,u.side,u.dir.angle(),u.k,false,u.rail)
+  if u.air:begin_crash(u)
+  elif u.tank or u.has("naval"):casualty(u.p,u.side,u.dir.angle(),u.k,false,u.rail)
   if diagnostics:diagnostics.event(self,"loss",{"side":u.side,"unit":u.k,"id":u.id})
   army.erase(u)
   disband(u)
@@ -1764,8 +1812,23 @@ func surface(p):
  return .26 if abs(p.x)<5 and abs(p.y-crossing(p.y))<2.5 else 0.0
 
 func flight_position(r,elapsed):
+ if r.has("chase_pos") and elapsed+r.time>=r.guided_at-.00001:
+  return r.chase_pos.move_toward(r.impact,45*maxf(0,elapsed+r.time-r.guided_at))
  var t=clampf(elapsed/r.flight,0,1)
  return r.origin.lerp(r.impact,t)+Vector3.UP*(4*r.lift*t*(1-t))
+
+# Shared point defence: shoot down an enemy projectile before it lands.
+func intercept_round(u,limit,gun,cd):
+ for r in rounds:
+  if r.side==u.side or clock<r.time or r.k in ["SMOKE","FLAK"] or clock>=r.end:continue
+  var pos=flight_position(r,clock-r.time)
+  var xy=Vector2(pos.x,pos.z)
+  if xy.distance_to(u.p)>limit or blocked(u.p,xy):continue
+  rounds.erase(r)
+  u.cd=cd
+  if visible_at(xy):shot.emit(u.p,xy,gun,u)
+  return true
+ return false
 
 var muzzle_provider=Callable()
 
@@ -1779,17 +1842,19 @@ func naval_rail_time(distance):
 func lead_point(u,v,k,delay=0.0):
  if not v.get("moving",false):return v.p
  var velocity=v.dir*v.sail_speed if v.has("naval") else v.get("travel_velocity",v.dir*v.stats.speed)
+ if v.get("air",false):velocity=v.velocity
  var goal=v.p
- for j in 3:
+ for j in 4:
   var distance=u.p.distance_to(goal)
   var flight=distance/45.0
+  if k=="FLAK" or (k=="AT" and v.get("air",false)):flight=Vector2(distance,surface(goal)+v.altitude-surface(u.p)-1.5).length()/(95.0 if k=="FLAK" else 45.0)
   if k=="RAIL":flight=naval_rail_time(distance)
   if k=="ART":flight=sqrt(maxf(3,distance*.22)/3.0)
   if k=="MTR":flight=sqrt(maxf(4,distance*.48)/3.0)
   goal=v.p+velocity*(flight+delay)
  return goal.clamp(-extent,extent)
 
-func launch(u,p,k,power,tube=0,lock=null):
+func launch(u,p,k,power,tube=0,lock=null,burst_height=-1.0):
  var mine=k=="FRAG" and u.get("i",-1)==0
  var dist=u.p.distance_to(p)
  var muzzle={"RAIL":2.26,"AT":2.45 if u.has("i") else 1.02,"ART":2.78 if u.get("k","")=="RKT" else 4.15 if u.has("i") else 1.88,"MTR":1.0,"FRAG":0 if mine else 1.0,"SMOKE":1.0}[k]
@@ -1806,6 +1871,7 @@ func launch(u,p,k,power,tube=0,lock=null):
  if u.get("i",-1)==10:
   var tube_end=u.p+u.p.direction_to(p)*1.17+u.p.direction_to(p).orthogonal()*.76
   origin=Vector3(tube_end.x,surface(u.p)+3.23,tube_end.y)
+ if burst_height>=0:impact.y=surface(p)+burst_height
  if lock!=null and lock.air:impact.y=surface(p)+lock.altitude
  # Scaled gravity. Mortars take a steeper arc than guns at equal range.
  var lift=max(1.0,dist*.23)
@@ -1839,6 +1905,9 @@ func launch(u,p,k,power,tube=0,lock=null):
  var r={"platform":u.get("k",""),"source":u.get("record"),"rocket":k=="AT" or u.get("k","")=="RKT","start":u.p,"p":p,"k":k,"side":u.side,"power":power,"time":clock,
   "origin":origin,"impact":impact,"flight":duration,"lift":lift,
   "radius":{"RAIL":3.5,"ART":3.8 if u.get("k","")=="RKT" else 5.5,"AT":2.6,"MTR":4.2,"FRAG":3.5,"SMOKE":0}[k]}
+ if burst_height>=0:
+  r.aerial=true
+  r.unguided=true
  if lock!=null:
   r.lock=lock
   r.aerial=lock.air
@@ -1903,12 +1972,21 @@ func resolve():
      v.incoming=2
 
  while smoke.size()>0 and smoke[0].until<=clock:smoke.pop_front()
- for r in rounds.duplicate():
+ # A burst may precede the incoming round's impact within the same tick.
+ var due=[]
+ for r in rounds:
   if r.has("lock"):Air.guide(self,r)
-  if clock<r.end:continue
+  if clock>=r.end:due.append(r)
+ if due.size()>1:due.sort_custom(func(a,b):return a.end<b.end)
+ for r in due:
+  if r.get("intercepted",false):continue
   rounds.erase(r)
+  if r.k=="FLAK":
+   burst_flak(r)
+   continue
   if r.get("aerial",false):
-   if r.has("lock"):
+   if r.get("unguided",false):air_damage(r)
+   if r.has("lock") and r.lock.hp>0:
     var victim=r.lock
     hit_unit(victim,r.power*supply.damage_scale(victim),r.source)
     victim.incoming=2
@@ -2276,10 +2354,11 @@ func fixed_step(dt):
     a.heading=-a.p.angle_to_point(nearest.p)
     launch(a,nearest.p,"AT",56,0,nearest)
     a.cd=3.4
+   else:intercept_round(a,Air.RANGE,"SAM",3.4)
    continue
   if a.i==9:
    for r in rounds:
-    if r.side==a.side or clock<r.time or not r.rocket:continue
+    if r.side==a.side or clock<r.time or clock>=r.end or not r.rocket:continue
     var pos=flight_position(r,clock-r.time)
     var xy=Vector2(pos.x,pos.z)
     if xy.distance_to(a.p)>REACH[9] or blocked(a.p,xy):continue
@@ -2287,6 +2366,7 @@ func fixed_step(dt):
     a.cd=4.0
     if visible_at(xy):shot.emit(a.p,xy,"MG",a)
     break
+   if a.cd<=0:intercept_round(a,REACH[9],"MG",4.0)
    continue
   a.cd=.3
   a.seen=visible_at(a.p,1-a.side)
@@ -2720,3 +2800,108 @@ func drone_height(r):
  if r.get("mine","")=="armed":return .32
  if r.get("mine","")=="pursuit":return 1.6
  return 12+.18*sin(clock*3) if r.scout else minf(7,r.p.distance_to(r.goal)*.6)
+
+var crashes=[]
+func begin_crash(u):
+ var crash = {
+  "k": u.k,
+  "side": u.side,
+  "id": u.id,
+  "dir": u.dir,
+  "altitude": u.altitude,
+  "p": u.p,
+  "velocity": u.velocity,
+  "rail": u.rail,
+  "air":true,"tank":true,"height":surface(u.p)+u.altitude,"fall":0.0,
+  "pitch": u.pitch,
+  "bank": u.bank
+ }
+ crashes.append(crash)
+
+func step_crashes(dt):
+ var gravity = 20.0
+ for crash in crashes.duplicate():
+  crash.velocity*=exp(-.38*dt)
+  crash.p=(crash.p+crash.velocity*dt).clamp(-extent,extent)
+  crash.height-=(crash.fall+.5*gravity*dt)*dt
+  crash.fall+=gravity*dt
+  crash.altitude=crash.height-surface(crash.p)
+  crash.pitch=move_toward(crash.pitch,-1.1,dt*.95)
+  crash.bank+=dt*(1.8 if crash.id%2 else -1.8)
+  if crash.altitude<=0:
+   casualty(crash.p,crash.side,crash.dir.angle(),crash.k,false,crash.rail)
+   crashes.erase(crash)
+
+func fire_flak(u, target = null):
+ if u.cd > 0:
+  return false
+ var aim = Vector3.ZERO
+ var radius = 6.5
+ var speed = 95.0
+ var origin = Vector3(u.p.x, surface(u.p) + 2, u.p.y)
+ if target != null and target.get("air", false):
+  if u.p.distance_to(target.p)>u.stats.range:return false
+  var p = lead_point(u, target, "FLAK")
+  aim = Vector3(p.x, surface(p) + target.altitude, p.y)
+ else:
+  var best = null
+  var best_t = INF
+  for r in rounds:
+   if r.side == u.side:
+    continue
+   if r.k == "SMOKE" or r.k == "FLAK":
+    continue
+   if clock < r.time or clock >= r.end:
+    continue
+   var elapsed = clock - r.time
+   var pos = flight_position(r, elapsed)
+   var to_now = Vector2(pos.x - u.p.x, pos.z - u.p.y)
+   if to_now.length() > u.stats.range*.70:
+    continue
+   if blocked(u.p, Vector2(pos.x, pos.z)):
+    continue
+   var t = origin.distance_to(pos)/speed
+   for i in 6:
+    t = .5*(t+origin.distance_to(flight_position(r,elapsed+t))/speed)
+   if t<.18 or clock+t>=r.end:
+    continue
+   var vel = (flight_position(r, elapsed + 0.01) - pos) / 0.01
+   var dot = to_now.normalized().dot(Vector2(vel.x, vel.z))
+   if dot >= 0.0:
+    continue
+   if t < best_t:
+    best_t = t
+    best = flight_position(r,elapsed+t)
+  if best == null:
+   return false
+  aim=best
+ var spread=dispersion(u.p,Vector2(aim.x,aim.z),u.stats.range,6.0 if target!=null else 22.0)
+ aim+=Vector3(spread.x,0,spread.y)
+ var flight=maxf(.08,origin.distance_to(aim)/speed)
+ var xy=Vector2(aim.x,aim.z)
+ rounds.append({"k":"FLAK","side":u.side,"source":u.record,"platform":"FLK","aerial":true,"rocket":false,
+  "start":u.p,"origin":origin,"impact":aim,"lift":0.0,"p":xy,"power":u.stats.damage,"radius":radius,
+  "flight":flight,"time":clock,"end":clock+flight})
+ u.cd=u.stats.reload
+ u.fired=clock
+ return true
+
+func air_damage(r):
+ for u in army:
+  if not u.air or u.side==r.side or u.hp<=0:continue
+  var pos=Vector3(u.p.x,surface(u.p)+u.altitude,u.p.y)
+  var d=pos.distance_to(r.impact)
+  if d>=r.radius:continue
+  hit_unit(u,r.power*(1.0-.75*d/r.radius)*supply.damage_scale(u),r.source)
+  u.incoming=2
+
+func burst_flak(r):
+ air_damage(r)
+ for proj in rounds.duplicate():
+  if proj.side==r.side or proj.k in ["SMOKE","FLAK"]:continue
+  if r.end<proj.time or r.end>=proj.end:continue
+  var pos=flight_position(proj,r.end-proj.time)
+  if pos.distance_to(r.impact)<=2.6:
+   proj.intercepted=true
+   rounds.erase(proj)
+ shot.emit(r.p,r.p,"wreck",r)

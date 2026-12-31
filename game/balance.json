@@ -5,12 +5,12 @@
     "UGV": {
       "factory": "drone", "title": "Ground gun drone",
       "troops": 0, "speed": 9, "range": 76, "damage": 3.2, "reload": 0.28,
-      "armor": 1.4, "cost": 240, "seconds": 18, "pop": 14, "limit_per_1000": 8
+      "armor": 1.4, "cost": 300, "seconds": 18, "pop": 10, "limit_per_1000": 8
     },
     "HKD": {
       "factory": "drone", "title": "Flying hunter-killer",
       "troops": 0, "speed": 29, "range": 86, "damage": 9, "reload": 0.85,
-      "armor": 1.6, "cost": 360, "seconds": 26, "pop": 20, "limit_per_1000": 4
+      "armor": 1.6, "cost": 450, "seconds": 26, "pop": 14, "limit_per_1000": 4
     },
     "RIF": {
       "troops": 10,
@@ -114,7 +114,7 @@
       "speed": 3.4,
       "range": 120,
       "minimum": 4,
-      "damage": 47,
+      "damage": 60,
       "reload": 5,
       "cost": 165,
       "seconds": 18,
@@ -139,8 +139,8 @@
       "troops": 0,
       "speed": 11,
       "range": 155,
-      "damage": 5,
-      "reload": 0.32,
+      "damage": 11,
+      "reload": 1.15,
       "armor": 1.2,
       "cost": 320,
       "seconds": 28,
