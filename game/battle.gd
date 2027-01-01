@@ -251,6 +251,10 @@ func spawn(s,i,k,slot,dock_index=6):
    u.flares=0
    u.missiles=4
  if k in Navy.TYPES:Navy.berth(self,u,dock_index)
+ if k=="FLK":
+  u.microwave=false
+  u.heat=0.0
+  u.vent_until=0.0
  for tech in supply.unlocked[s]:supply.apply_tech(u,tech)
  army.append(u)
  if diagnostics:diagnostics.event(self,"spawn",{"side":s,"unit":k,"id":u.id})
@@ -810,7 +814,9 @@ func check_counter(v,platform):
 
 func fire(u,t,secondary=false):
  if u.k=="FLK":
-  if not secondary and t.get("air",false):fire_flak(u,t)
+  if not secondary and t.get("air",false):
+   if u.microwave:fire_microwave(u,t)
+   else:fire_flak(u,t)
   return
  if not secondary and u.get("minigun",false) and (u.spin<1 or not u.deployed or u.moving or u.pack>0):return
  if u.get("k","")=="MTR" and not crew_ready(u):return
@@ -1014,7 +1020,10 @@ func think_unit(u,dt):
  if u.k=="MTR" and u.pack>0:u.still=0
  u.incoming-=dt
  u.moving=false
- if u.k=="FLK" and u.cd<=0 and not u.retreat and fire_flak(u):u.task="Intercept"
+ if u.k=="FLK":
+  if u.microwave and clock>=u.vent_until:u.heat=0.0
+  if u.cd<=0 and not u.retreat:
+   if fire_microwave(u) if u.microwave else fire_flak(u):u.task="Intercept"
  var s=u.side
  var d=1-2*s
  var designated=contact(u)
@@ -2831,6 +2840,41 @@ func step_crashes(dt):
   if crash.altitude<=0:
    casualty(crash.p,crash.side,crash.dir.angle(),crash.k,false,crash.rail)
    crashes.erase(crash)
+
+# Three pulses share one capacitor even when switching between targets.
+func fire_microwave(u,target=null):
+ if not u.microwave or u.cd>0 or u.retreat or u.hp<=0:return false
+ if clock>=u.vent_until:u.heat=0.0
+ if u.heat>=1.0:return false
+ var origin=Vector3(u.p.x,surface(u.p)+2.65,u.p.y)
+ var end=Vector3.ZERO
+ if target!=null:
+  if not target.get("air",false) or target.hp<=0 or target.side==u.side or u.p.distance_to(target.p)>u.stats.range:return false
+  end=Vector3(target.p.x,surface(target.p)+target.altitude,target.p.y)
+  hit_unit(target,u.stats.damage*supply.damage_scale(target),u.record)
+  target.incoming=2
+ else:
+  var victim=null
+  for r in rounds:
+   if r.side==u.side or r.k in ["SMOKE","FLAK"] or r.get("intercepted",false):continue
+   if clock<r.time or clock>=r.end:continue
+   var pos=flight_position(r,clock-r.time)
+   if pos.distance_to(origin)>u.stats.range*.70:continue
+   if victim==null or r.end<victim.end:
+    victim=r
+    end=pos
+  if victim==null:return false
+  victim.intercepted=true
+  rounds.erase(victim)
+ u.heat=minf(1.0,u.heat+1.0/3.0)
+ u.cd=u.stats.reload if u.heat>=1.0 else .18
+ u.vent_until=clock+u.stats.reload
+ u.fired=clock
+ u.gun_time=clock
+ u.gun_target=Vector2(end.x,end.z)
+ u.beam_end=end
+ shot.emit(u.p,u.gun_target,"MICROWAVE",u)
+ return true
 
 func fire_flak(u, target = null):
  if u.cd > 0:

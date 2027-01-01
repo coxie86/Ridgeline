@@ -302,7 +302,7 @@ func carrier(root,suit,col):
  shaft(Vector3(2.07,2.12,0),IFV_MUZZLE,.16,INK)
  fit_barrel(turret,Vector3(.4,2.12,0),IFV_MUZZLE,.08)
 
-func flak_mount(root,suit,col):
+func flak_mount(root,suit,col,emitter=false):
  var mount=Node3D.new()
  mount.name="Turret"
  root.add_child(mount)
@@ -319,6 +319,14 @@ func flak_mount(root,suit,col):
  flush(mount)
  var hinge=Vector3(.3,2.65,0)
  var tip=Vector3(2.84,2.65,0)
+ if emitter:
+  root.set_meta("microwave",true)
+  box(.54,2.65,0,.86,.68,1.26,suit)
+  for j in 5:box(.16+j*.15,2.65,0,.06,.88,1.42,INK)
+  box(1.01,2.65,0,.15,.84,1.55,"364655")
+  for j in 3:box(1.1,2.43+.22*j,0,.05,.12,1.34,"83eaf8")
+  fit_barrel(mount,hinge,Vector3(1.14,2.65,0),0)
+  return
  box(.5,2.65,0,.76,.38,.45,suit)
  shaft(hinge,tip,.115,INK)
  shaft(Vector3(.72,2.65,0),Vector3(1.54,2.65,0),.24,"50565b")
@@ -353,7 +361,7 @@ func unit(u):
    box(-.85,1.37,.84*d,2.87,.75,.17,suit)
   flush(root)
   if u.k=="RKT":launcher(root,"RKT")
-  else:flak_mount(root,suit,col)
+  else:flak_mount(root,suit,col,u.get("microwave",false))
   painting_armour=false
   return root
  if u.k in ["ART","IFV"]:

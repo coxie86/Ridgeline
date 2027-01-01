@@ -1,5 +1,11 @@
 # Ridgeline 3D
 
+Microwave air defence · 0.68.23
+
+Research Microwave trucks at HQ Tier 3 in the Armory. The upgrade replaces the flak gun on existing and newly built AA trucks. The emitter fires instant beams at aircraft and can intercept hostile projectiles even without an aircraft nearby.
+
+Each pulse deals 34 base damage to aircraft. Aircraft and projectile interceptions share a three-pulse burst followed by 2.2 seconds of cooling. Select a truck to check its heat. A shimmering wave follows each beam.
+
 Move and face · 0.68.22
 
 Select one or more units. Hold the right mouse button on open ground at the destination. Drag at least 10 pixels toward the direction you want them to face, then release. The circle marks the destination and the arrow shows the heading. This also works on the strategy map. Press Escape to cancel before release.
@@ -35,7 +41,7 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.68.22
+## Field guide for v0.68.23
 
 * All seven ground vehicle types now have individual acceleration, braking and turn limits. They slow for sharp changes of direction and turn more gradually at speed. Hulls follow the simulated heading, including while artillery is aiming.
 * Vehicles look ahead for stationary hulls and choose a passing side before contact. Hard obstacles and collisions can still force an immediate stop.
@@ -143,7 +149,7 @@ Previous update (v0.68.4)
 
 Launcher 1.1 checks for this update on startup.
 
-[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.22/Ridgeline-3D-0.68.22-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.22/Ridgeline-3D-0.68.22-Linux.zip)
+[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.23/Ridgeline-3D-0.68.23-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.23/Ridgeline-3D-0.68.23-Linux.zip)
 
 ### v0.68.2
 

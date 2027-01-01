@@ -4,16 +4,18 @@ const TYPES=["RIF","MG","ENG","LT","HT","SNP","MTR","AT","MED","IFV","ART","HVI"
 const POSTS=["Power plant","Barracks","Barracks","Vehicle depot","Armory","Airfield"]
 const AIRFIELD=5
 const FLEET=preload("res://navy.gd").TYPES
-const TECH=["Ceramic plates","Thermal sights","Trauma kits","Loader assist","Composite armour","Miniguns","Gauss rifles","Energy shields","Railguns","Pulse rifles","Sniper cloak","Cruiser railguns"]
-const BENEFIT=["Infantry take 15% less damage","Infantry sight +4, excluding snipers","Medics stabilise in 2 seconds instead of 3","Vehicle primary reload time −15%","Vehicles take 15% less damage","MG squads • 20 rounds/s after spin-up","Heavy infantry • range 68, 14 damage","Ground vehicles • 60 rechargeable HP","Heavy tanks • railgun + heavy pulse gun","RIF • 7.2 damage, 50 m, 86% close","Snipers • 60% speed, 10s lock after firing","Cruisers • 76 damage, 460 m, 8s reload"]
-const PRICE=[260,220,150,330,380,420,820,980,1250,760,650,1400]
+const TECH=["Ceramic plates","Thermal sights","Trauma kits","Loader assist","Composite armour","Miniguns","Gauss rifles","Energy shields","Railguns","Pulse rifles","Sniper cloak","Microwave trucks","Cruiser railguns"]
+const BENEFIT=["Infantry take 15% less damage","Infantry sight +4, excluding snipers","Medics stabilise in 2 seconds instead of 3","Vehicle primary reload time −15%","Vehicles take 15% less damage","MG squads • 20 rounds/s after spin-up","Heavy infantry • range 68, 14 damage","Ground vehicles • 60 rechargeable HP","Heavy tanks • railgun + heavy pulse gun","RIF • 7.2 damage, 50 m, 86% close","Snipers • 60% speed, 10s lock after firing","Flak trucks • instant microwave beam, short bursts","Cruisers • 76 damage, 460 m, 8s reload"]
+const PRICE=[260,220,150,330,380,420,820,980,1250,760,650,1100,1400]
 const MINIGUN=5
 const GAUSS=6
 const SHIELD=7
 const RAIL=8
 const PULSE=9
 const CLOAK=10
-const NAVAL_RAIL=11
+const NAVAL_RAIL=12
+const MICROWAVE=11
+
 const SHIELD_HP=60.0
 var unlocked=[{},{}]
 var auto_research=[true,true]
@@ -25,10 +27,10 @@ func record_upgrade(side,i):
  recent_upgrades.push_front({"tech":i,"time":elapsed})
  if recent_upgrades.size()>12:recent_upgrades.pop_back()
 # HQ levels are one-based. Operational radar upgrades are independent.
-const TECH_STAGE=[1,1,1,2,2,2,3,3,3,3,3,3]
+const TECH_STAGE=[1,1,1,2,2,2,3,3,3,3,3,3,3]
 const HQ_COST=[Vector3(65,220,150),Vector3(130,440,360)]
 const HQ_SECONDS=[90,150]
-const TECH_SECONDS=[30,35,25,45,50,55,70,80,90,65,60,95]
+const TECH_SECONDS=[30,35,25,45,50,55,70,80,90,65,60,85,95]
 const RADAR_SECONDS=[45,90]
 var labs=[[],[]]
 var scans=[null,null]
@@ -393,6 +395,8 @@ func apply_tech(u,i):
    if u.k=="CRS":equip(u,"rail")
   RAIL:
    if u.k=="HT":equip(u,"rail")
+  MICROWAVE:
+   if u.k=="FLK":equip(u,"microwave")
 
 func equip(u,key):
  if u[key]:return
@@ -413,6 +417,11 @@ func equip(u,key):
  elif key=="rail" and u.k=="CRS":
   u.stats=u.stats.duplicate()
   u.stats.merge({"damage":76,"range":460,"reload":8.0},true)
+ elif key=="microwave":
+  # The emitter trades the flak gun's burst damage for an instant beam, so
+  # the truck keeps its own reach and reloads between short bursts.
+  u.stats=u.stats.duplicate()
+  u.stats.merge({"title":"Microwave truck","damage":34,"range":165,"reload":2.2},true)
  else:
   u.stats=u.stats.duplicate()
   u.stats.merge({"range":205,"damage":68,"reload":5.5},true)

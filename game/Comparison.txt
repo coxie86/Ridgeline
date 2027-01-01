@@ -1,4 +1,10 @@
-RIDGELINE 3D 0.68.22   /   TERRITORY COMPARISON WITH HTML 0.40
+RIDGELINE 3D 0.68.23   /   TERRITORY COMPARISON WITH HTML 0.40
+
+Microwave air defence · 0.68.23
+
+Research Microwave trucks at HQ Tier 3 in the Armory. The upgrade replaces the flak gun on existing and newly built AA trucks. The emitter fires instant beams at aircraft and can intercept hostile projectiles even without an aircraft nearby.
+
+Each pulse deals 34 base damage to aircraft. Aircraft and projectile interceptions share a three-pulse burst followed by 2.2 seconds of cooling. Select a truck to check its heat. A shimmering wave follows each beam.
 
 Move and face · 0.68.22
 

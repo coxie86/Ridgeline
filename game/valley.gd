@@ -469,6 +469,17 @@ func delayed_fire():
   draw_round(start,end,false,f.gun,u.p,f.target,u)
 
 func trace(a,b,gun,source=null):
+ if gun=="MICROWAVE":
+  if source.side and fog and not source.seen:return
+  var from_point=world(a,2.65)
+  if actors.has(source.id):
+   var turret=actors[source.id].get_node("Turret")
+   motion.aim_gun(turret,source.beam_end,true)
+   turret.get_node("Barrel").set_meta("shot_goal",source.beam_end)
+   turret.get_node("Barrel").set_meta("shot_time",sim.clock)
+   from_point=turret.get_node("Barrel/Slide/Muzzle").global_position
+  motion.flash(from_point,source.beam_end,gun,sim.clock)
+  return
  if gun=="splash":
   if blast_visible(a,source):splash(a,1.05 if source.k in ["HT","LT","RAIL","IFV"] else .36)
   return
@@ -887,6 +898,9 @@ func sync():
  var live={}
  for u in sim.army:
   live[u.id]=u
+  if u.get("microwave",false) and actors.has(u.id) and not actors[u.id].has_meta("microwave"):
+   actors[u.id].queue_free()
+   actors.erase(u.id)
   if u.k=="CRS" and u.rail and actors.has(u.id) and not actors[u.id].has_meta("rail"):
    actors[u.id].queue_free()
    actors.erase(u.id)

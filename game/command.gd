@@ -53,8 +53,8 @@ func text(p,msg,size=14,col=WHITE,center=false):
 func bar(p,w,percent,col,h=3):
  draw_rect(Rect2(p,Vector2(w,h)),Color("0f191d"))
  draw_rect(Rect2(p,Vector2(w*clampf(percent,0,1),h)),col)
-func button(i,x,y,w,label,on=false):
- var r=Rect2(x,y,w,35)
+func button(i,x,y,w,label,on=false,height=35):
+ var r=Rect2(x,y,w,height)
  buttons[i]=ui_transform*r
  var hot=buttons[i].has_point(game.mouse)
  if i==5 and game.selected.any(func(v):return not v.tank):
@@ -485,6 +485,7 @@ func unit_stats(u,b):
  var reach="%d–%d"%[stats.get("minimum",0),stats.range]
  var reload=stats.reload*(.85 if u.tank and b.supply.unlocked[u.side].has(3) else 1.0)
  var weapon="Damage %.1f    Range %s    Reload %.2fs"%[stats.damage,reach,reload]
+ if u.get("microwave",false):weapon="3 × 34  •  165 m  •  "+("Cooling %.1fs"%u.cd if u.heat>=1 else "Heat %d%%"%roundi(u.heat*100))
  if u.k=="CRS":weapon="%s  •  3 × %d damage  •  %d m  •  %ds"%["Railguns" if u.rail else "Guns",stats.damage,stats.range,stats.reload]
  if u.k=="RIF":weapon="%s   Dmg %.1f   %d m   Hit %d–%d%%"%["Pulse" if u.pulse else "Rifle",stats.damage,stats.range,roundi(100*b.direct_accuracy(u,b.position_bonus(u),0)),roundi(100*b.direct_accuracy(u,b.position_bonus(u),stats.range))]
  if u.minigun:weapon="Damage %.2f    Range %s    20 rounds/s"%[stats.damage,reach]
@@ -553,7 +554,7 @@ func draw_mini(b):
  draw_rect(MINI,Color("93aaae"),false,1)
  draw_circle(mini_xy(Vector2(game.focus.x,game.focus.z)),2,WHITE)
 
-const RESEARCH_IDS=[85,86,87,88,89,37,38,93,94,39,-28,-37]
+const RESEARCH_IDS=[85,86,87,88,89,37,38,93,94,39,-28,-138,-37]
 func panel(e):
  draw_rect(Rect2(980,76,368,622),BG)
  var site=game.facility
@@ -647,7 +648,7 @@ func panel(e):
    if place>=0:status="Queued #%d"%(place+1) if place else "%ds left"%ceili(e.labs[0][0].left) if ready else "Offline"
    if e.TECH_STAGE[i]>e.hq_tier[0]:status="HQ Tier %d"%e.TECH_STAGE[i]
    var id=RESEARCH_IDS[i]
-   button(id,995,251+i*35,336,("Tank railguns" if i==e.RAIL else e.TECH[i])+"  /  "+status,owned or place>=0)
+   button(id,995,251+i*32,336,("Tank railguns" if i==e.RAIL else e.TECH[i])+"  /  "+status,owned or place>=0,32)
    if buttons[id].has_point(game.mouse):detail=e.BENEFIT[i]
   text(Vector2(997,690),detail,14,WHITE)
   return
@@ -1306,6 +1307,21 @@ func weapon_effects():
   var pos=game.cam.unproject_position(f.p)
   var visible_box=Rect2(-260,-260,1880,1320)
   if not visible_box.has_point(pos) and not visible_box.intersects(Rect2(pos,game.cam.unproject_position(f.end)-pos).abs().grow(1)):continue
+  if f.gun=="MICROWAVE":
+   if age<.21:
+    var tip=game.cam.unproject_position(f.end)
+    var normal=pos.direction_to(tip).orthogonal()
+    var fade=1.0-age/.21
+    draw_line(pos,tip,Color(.48,.84,1,.18*fade),8,true)
+    draw_line(pos,tip,Color(.92,1,1,.96*fade),1.8,true)
+    for side in [-1,1]:
+     var wave=PackedVector2Array()
+     for j in 41:
+      var t=j/40.0
+      var ripple=sin(t*34-age*57)*2.5+side*(3+age*23)
+      wave.append(pos.lerp(tip,t)+normal*ripple*sin(PI*t))
+     draw_polyline(wave,Color(1,.74,.42,.62*fade),1.6,true)
+   continue
   if f.gun in ["HT","LT","RAIL","IFV"]:shell_wake(f,age,scale_px)
   var heavy=f.gun in ["HT","LT","ART","MTR","AT","RAIL"]
   var size=clampf(scale_px*(.38 if heavy else .14),3.6 if heavy else 2.2,19)
