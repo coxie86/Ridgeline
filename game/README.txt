@@ -1,4 +1,13 @@
-RIDGELINE 3D     /     0.68.23     /     ASHFALL CRATER
+RIDGELINE 3D     /     0.68.24     /     ASHFALL CRATER
+
+Transport, visibility and strike changes · 0.68.24
+
+* Right-click friendly infantry with an IFV or transport helicopter to meet and board. Repeat for a second squad. Choose Unload here or Unload at… and click a destination. Rooftops accept one squad at a time. With automated response enabled, both teams periodically look for unopposed resource sites to capture by transport.
+* Scroll out twice at maximum distance to enter Strategy. Scroll in once to enlarge the chart and again to return to battle at the pointer.
+* Rifle squads now field nine soldiers, heavy infantry six, engineers five, AT four, MG and mortar crews three. Snipers and drone crews remain pairs. A single medic takes 35% less damage. Exposed snipers make a local withdrawal. Low health and manual retreat still send them home.
+* Trenches have been removed. Defensive structures have health bars. Airfields can be built up to 95 m from HQ. Other base buildings keep their unrestricted range. Placement clears foliage immediately and checks the foundation for water, obstacles and steep ground. Docks retain shoreline placement.
+* Buildings block ground-level direct fire. Visible units behind buildings have team-coloured silhouettes. Reserves stage clear of production sites and favour critical calls. Returning units spread out and can yield to nearby traffic.
+* Gunships fly a 108 m radius circuit at 145 m altitude (165 m over Riverbend). Both guns hit harder. SAM batteries, destroyers and flak or microwave trucks can shoot down the armoured aircraft. Bombing runs approach from the map edge, use team markings and deliver stronger strikes.
 
 Microwave air defence · 0.68.23
 
@@ -34,7 +43,7 @@ Combat balance changes
 
 * At HQ Tier 3 open Strategy → Strikes → Gunship orbit and click the centre of the patrol. A large four-engine aircraft enters from a random point on your side, circles for 24 seconds and flies out. The strategy map tracks the aircraft and its arrival and departure.
 * A rapid gun engages infantry and lightly protected trucks while a separate heavy cannon engages armour within 46 m of the designated point. The crew can acquire targets inside the zone even if ground spotters move away. Friendly units, cloaked snipers, passengers, ships, buildings and aircraft are excluded.
-* Each strike costs 90 manpower, 550 materiel and 320 energy. Cooldown is 210 seconds. Both teams can call it automatically against mixed formations. Like the bombing run, this is a support effect and cannot be shot down.
+* Each strike costs 90 manpower, 550 materiel and 320 energy. Cooldown is 210 seconds. Both teams can call it automatically against mixed formations. Concentrated anti-air fire can bring down a gunship.
 
 * Recruit the Flak Truck (FLK) at a powered Vehicle Depot from HQ Tier 1. It costs 38 manpower, 186 materiel and 96 energy, takes 28 seconds, uses 24 population and is limited to four per 1,000 population.
 * Its timed flak cannon engages aircraft within 155 m. It cannot fight ground units. Both teams can automatically recruit it in response to reported air threats.
@@ -220,7 +229,7 @@ Unguided AT squad rockets reach 120 m, gunship missiles 140 m, SAMs 200 m and je
 
 Starting gun and missile posts spot ground targets to 65 m, newly built posts to 135 m. Use observers or a 220 m sensor mast for distant contacts. Direct fire still needs a clear path. Rifle and heavy squads advance under light pressure while exchanging distant fire.
 
-HQs and power plants are 50% larger. Barracks, vehicle depots, armories and airfields are 25% larger. The six-metre placement gap remains. Airfields can now sit within 50 m of HQ to accommodate the larger runway. Docks and field defences keep their existing dimensions.
+HQs and power plants are 50% larger. Barracks, vehicle depots, armories and airfields are 25% larger. The six-metre placement gap remains. Airfields can now sit within 95 m of HQ to accommodate the larger runway. Docks and field defences keep their existing dimensions.
 
 Select a friendly unit and right-click a visible enemy soldier, vehicle or unit badge to focus fire. You can also choose Target and click with either mouse button. A missed left click leaves Target active. Press Esc to cancel. Enemy targeting takes priority over nearby buildings. With fog off, you can order attacks against visible enemies beyond friendly sight. Weapon range and line of fire still apply.
 
@@ -245,7 +254,7 @@ On Meridian, order ground units to a destination on the opposite land mass. Both
 * GUN gunboat trains in 18 seconds for 25 population. Its single 240 m deck cannon reloads in 2.4 seconds. Right-click a visible ship or shore target to prioritise it. Otherwise the boat engages ships first. Its sight range is 265 m, allowing it to spot beyond its gun range. It cannot fire at aircraft.
 * CRS cruiser fires three shells per salvo out to 420 m with conventional guns or 460 m with railguns. Choose Bombard ground or Shift + right-click a location on the strategy map. Sail within range before ordering a salvo. Destroyers can spot targets for cruisers.
 
-Open Build from Strategy or a selected engineer. Base contains production and support buildings. Fortifications contains trenches, bunkers, towers, hospitals and sensors. Weapons contains mines, guns, launchers and interceptors.
+Open Build from Strategy or a selected engineer. Base contains production and support buildings. Fortifications contains bunkers, towers, hospitals and sensors. Weapons contains mines, guns, launchers and interceptors.
 
 The battle HUD shows population used and the limit, including troops in training. Open Strategy > Stats for deployed and reserved population, force composition, control points, resource sites, income, unfunded plans and medical recoveries.
 
@@ -301,7 +310,7 @@ Select a transport and right-click a friendly squad in the open, or select a squ
 
 Right-click a destination to fly there. Once hovering, right-click the helicopter or the ground directly below it under the amber down arrow to unload. The Load nearest squad and Unload buttons still work.
 
-Each transport carries one squad. Two passengers man independent 60 m door miniguns against infantry and light vehicles on their respective sides. One survivor can operate one gun at a time. Empty transports are unarmed.
+Each transport helicopter carries up to two squads. Two passengers man independent 60 m door miniguns against infantry and light vehicles on their respective sides. One survivor can operate one gun at a time. Empty transports are unarmed.
 
 Attack and transport helicopters now cruise 13 m above terrain. They pitch forward as they accelerate, bank through turns and raise the nose to brake. Order a short move directly behind a hovering helicopter (up to 12 m) to back up while facing forward. Wait for a full hover before unloading troops.
 
@@ -311,7 +320,7 @@ For slower GPUs, open Options, change Graphics to Performance and choose Apply a
 
 Both modes skip distant scenery in smaller sections, share infantry meshes, batch impact marks, and avoid repeating animation updates between simulation ticks. The strategy screen hides the 3D scene while the simulation continues.
 
-Build one powered Airfield within 50 m of HQ using Strategy > Build > Base or an engineer. Select the airfield or open Production > Air to order attack and transport helicopters. The airfield trains aircraft independently of ground vehicle depots. Automatic recruitment can order gunships. Transports remain manual.
+Build one powered Airfield within 95 m of HQ using Strategy > Build > Base or an engineer. Select the airfield or open Production > Air to order attack and transport helicopters. The airfield trains aircraft independently of ground vehicle depots. Automatic recruitment can order gunships. Transports remain manual.
 
 Gunships carry six missiles for vehicles and emplacements. Their separate 84 m machine gun targets infantry and light vehicles.
 
@@ -432,7 +441,7 @@ Use Face sector for overwatch or F for automatic orders. After the standard MG s
 
 Air operations
 
-* Build a power plant and airfield. Recruit a Gunship (AH) for automatic ground attacks or a Transport (TH) to move one infantry squad. Gunships join automated recruitment. Transports are ordered manually.
+* Build a power plant and airfield. Recruit a Gunship (AH) for automatic ground attacks or a Transport (TH) to move two infantry squads. Gunships join automated recruitment. Transports are ordered manually.
 * Select a hovering TH within 8 map units of friendly infantry in the open. Choose Load nearest squad, right-click a destination, then Unload over clear ground after the helicopter stops. The squad keeps its health and population cost. Losing the transport also costs the squad aboard.
 * Build a SAM battery from the engineer Build menu or Strategy > Build > Weapons. Its radar detects aircraft within 250 m. It engages aircraft first and can also intercept hostile projectiles. AT squads lead vehicles and aircraft without tracking after launch.
 * Each helicopter starts with two automatic flare bursts. Each burst diverts one missile. The six-second cooldown leaves a window for a second shot. Press R to return to the airfield for repairs and fresh flares.
@@ -677,10 +686,10 @@ audio.gd       Synthesised weapon audio
 test.gd        Headless simulation and controls checks
 
 WORLD DETAIL
-Right-click a trench, bunker or intact garrisonable building with one
+Right-click a bunker or intact garrisonable building with one
 eligible squad to occupy or assault it. Each side can send one squad in.
 Opposing occupants fight at close quarters until one retreats or dies.
-Trenches and bunkers change hands when only the other side remains.
+Bunkers change hands when only the other side remains.
 Occupied buildings marked AID heal the resident squad by 1.25 health per
 second, subject to missing casualties. Contested buildings suspend healing
 and cannot accept patients.
@@ -741,7 +750,6 @@ RKT   Rocket truck (50 population). Four rockets per salvo.
       target or F for automatic fire support. Keep these trucks screened.
 
 Pick a site under Build. Engineers on Auto will build it.
-TRN   Trench. Right-click with one infantry squad to occupy.
       Units can also seek this cover during combat. Either side can use it.
 RAD   Sensor mast. Spots out to 220 with clear sight lines.
 PDS   Point defence. Intercepts a hostile AT or truck rocket

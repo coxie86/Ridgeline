@@ -176,6 +176,7 @@ func income(s):
 
 func passengers(u):
  if u.k=="LST":return u.manifest
+ if u.has("second"):return [u.cargo,u.second]
  return [u.cargo] if u.get("cargo")!=null else []
 
 func pop(s):

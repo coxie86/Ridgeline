@@ -36,7 +36,7 @@ func run():
  print("PASS escort, evade, non-stacking hospital care and destroyed clinic")
  m.incoming=0
  m.p=r.p
- r.hp=80
+ r.hp=77
  b.medical_step(.05)
  var w=b.wounded[0]
  g.sync()

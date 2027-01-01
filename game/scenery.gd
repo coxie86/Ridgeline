@@ -235,17 +235,7 @@ func defence(node,i,side):
  var steel="626c65"
  var stone="979383"
  node.rotation.y=PI*side
- if i==7:
-  box(0,.035,0,1.95,.09,5.5,"34271e")
-  for j in 13:box(0,.11,j*.41-2.46,1.44,.09,.33,"685647" if j%2 else "83694e")
-  for d in [-1,1]:
-   for j in 9:
-    var z=j*.62-2.48
-    part(Vector3(1.21*d,.16,z),Vector3(1.28,1.02,.96),"745337",3,j)
-    box(.83*d,.39,z,.19,.76,.57,"544332")
-    box(d,.78,z,.62,.25,.59,"aa956e" if j%2 else "98825c")
-   box(.82*d,.91,0,.22,.12,1.13,paint)
- elif i==8:
+ if i==8:
   part(Vector3(0,.34,0),Vector3(2.1,.75,2.1),steel,2)
   box(0,2.22,0,.24,4.3,.24,INK)
   for d in [-1,1]:

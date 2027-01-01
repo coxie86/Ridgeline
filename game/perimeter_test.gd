@@ -42,8 +42,8 @@ func run():
  assert(sim.site_error(p+Vector2(13,0),11).contains("lane"))
  g.sync()
  var tile=k.foliage_tiles[Vector2i(((p+Vector2(8,0))/k.TILE).floor())]
- assert(tile.filter(func(entry):return entry[1]==mesh).size()==2)
- if DisplayServer.get_name()!="headless":assert(mesh.get_instance_transform(0).origin.y==2)
+ assert(tile.filter(func(entry):return entry[1]==mesh).size()==1)
+ if DisplayServer.get_name()!="headless":assert(mesh.get_instance_transform(0).origin.y<0)
  e.stock[0]=Vector3.ONE*1000
  e.fund_plans(0)
  g.sync()

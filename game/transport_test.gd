@@ -41,7 +41,7 @@ func run():
   b.clock+=.05
   b.think(u,.05)
  assert(squad.has("aboard") and u.cargo==squad and b.army.has(nearby) and b.supply.pop(0)==pop)
- assert(b.Air.request_pickup(b,u,nearby)=="Pickup unavailable")
+ assert(not u.has("second"))
  var left=b.spawn(1,1,"RIF",0)
  var right=b.spawn(1,1,"RIF",1)
  left.p=u.p+Vector2(0,-8)

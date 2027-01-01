@@ -1,4 +1,13 @@
-RIDGELINE 3D 0.68.23   /   TERRITORY COMPARISON WITH HTML 0.40
+RIDGELINE 3D 0.68.24   /   TERRITORY COMPARISON WITH HTML 0.40
+
+Transport, visibility and strike changes · 0.68.24
+
+* Right-click friendly infantry with an IFV or transport helicopter to meet and board. Repeat for a second squad. Choose Unload here or Unload at… and click a destination. Rooftops accept one squad at a time. With automated response enabled, both teams periodically look for unopposed resource sites to capture by transport.
+* Scroll out twice at maximum distance to enter Strategy. Scroll in once to enlarge the chart and again to return to battle at the pointer.
+* Rifle squads now field nine soldiers, heavy infantry six, engineers five, AT four, MG and mortar crews three. Snipers and drone crews remain pairs. A single medic takes 35% less damage. Exposed snipers make a local withdrawal. Low health and manual retreat still send them home.
+* Trenches have been removed. Defensive structures have health bars. Airfields can be built up to 95 m from HQ. Other base buildings keep their unrestricted range. Placement clears foliage immediately and checks the foundation for water, obstacles and steep ground. Docks retain shoreline placement.
+* Buildings block ground-level direct fire. Visible units behind buildings have team-coloured silhouettes. Reserves stage clear of production sites and favour critical calls. Returning units spread out and can yield to nearby traffic.
+* Gunships fly a 108 m radius circuit at 145 m altitude (165 m over Riverbend). Both guns hit harder. SAM batteries, destroyers and flak or microwave trucks can shoot down the armoured aircraft. Bombing runs approach from the map edge, use team markings and deliver stronger strikes.
 
 Microwave air defence · 0.68.23
 

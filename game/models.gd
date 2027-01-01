@@ -339,7 +339,7 @@ func unit(u):
   var drone_model=ground_drone(u.side) if u.k=="UGV" else hunter_drone(u.side)
   painting_armour=false
   return drone_model
- if u.k=="JET":return strike_aircraft()
+ if u.k=="JET":return strike_aircraft(u.side)
  var root=Node3D.new()
  var col="4184a5" if not u.side else "bd5541"
  var suit="68745d" if not u.side else "866c53"
@@ -1081,13 +1081,13 @@ func fit_pulse(actor):
   man.get_node("Body").add_child(receiver.duplicate())
  receiver.free()
 
-func strike_aircraft():
+func strike_aircraft(side=0):
  var jet=Node3D.new()
  part(Vector3.ZERO,Vector3(8,.95,1.42),"606e75",3)
  part(Vector3(1.55,.4,0),Vector3(2,.67,.92),"1c3447",3)
  for d in [-1,1]:
   box(-.42,0,d*2.03,1.85,.17,4.4,"59666b",-d*.49)
-  box(-1.72,.02,d*3.88,.61,.14,.46,"339adc")
+  box(-1.72,.02,d*3.88,.61,.14,.46,TEAM[side])
   box(-3,.23,d*.94,1.12,.17,1.74,"485a60",-d*.38)
   box(-3.03,.64,d*.56,.96,1.21,.11,"46555a")
   shaft(Vector3(-3.58,0,d*.48),Vector3(-.55,0,d*.48),.73,INK)

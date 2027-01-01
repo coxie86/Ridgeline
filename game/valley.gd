@@ -25,6 +25,7 @@ var hud=preload("res://command.gd").new()
 var focus=Vector3.ZERO
 var yaw=.33
 var pitch=.86
+var last_limit=-2000
 const MAX_ZOOM=180.0
 var menu_open=false
 var paused=true
@@ -242,7 +243,6 @@ func wall(p,_s):
   if sim.ash:
    post.scale=Vector3(2.8+style*.22,1.45+.12*style,2.45+fmod(absf(p.x),4)*.11)
    if sim.ash.frontage.has(p):post.rotation.y=PI/2-sim.ash.frontage[p].angle()
- elif sim.posts.any(func(a):return a.i==7 and a.p==p):kit.defence(post,7,_s)
  elif sim.posts.any(func(a):return a.i==5 and a.p==p):kit.defence(post,5,_s)
  else:kit.wall(post)
  var ruin=null
@@ -717,7 +717,7 @@ func paint_plan(node,enabled):
   else:child.material_override=child.get_meta("old_material") if child.has_meta("old_material") else null
 
 func indoors(u):
- return sim.inside(u) and not sim.on_roof(u) and not sim.walls[u.wall].get("trench",false)
+ return sim.inside(u) and not sim.on_roof(u)
 
 func sync_flags():
  var occupied={}
@@ -795,7 +795,7 @@ func sync_strike_jet(ops,actor):
   if actor!=null:actor.queue_free()
   return null
  if actor==null:
-  actor=kit.orbit_gunship(ops.team) if mission.kind==ops.GUNSHIP else kit.strike_aircraft()
+  actor=kit.orbit_gunship(ops.team) if mission.kind==ops.GUNSHIP else kit.strike_aircraft(ops.team)
   add_child(actor)
  if mission.kind==ops.GUNSHIP:
   actor.position=Vector3(mission.pos.x,mission.height,mission.pos.y)
@@ -817,6 +817,34 @@ func sync_strike_jet(ops,actor):
  actor.position=Vector3(p.x,mission.height,p.y)
  actor.rotation.y=-mission.dir.angle()
  return actor
+
+var outlines={}
+func outline_actor(actor,u):
+ if not outlines.has(u.side):
+  var mat=ShaderMaterial.new()
+  mat.shader=Shader.new()
+  mat.shader.code="""
+shader_type spatial;
+render_mode unshaded, cull_front, depth_test_disabled, depth_draw_never, shadows_disabled;
+uniform vec3 tint : source_color;
+uniform sampler2D scene_depth : hint_depth_texture, filter_nearest;
+void vertex(){
+ VERTEX+=NORMAL*0.08;
+}
+void fragment(){
+ float behind=texture(scene_depth,SCREEN_UV).r;
+ if(behind<=FRAGCOORD.z+0.00015)discard;
+ ALBEDO=tint;
+ ALPHA=0.64;
+}
+"""
+  mat.set_shader_parameter("tint",Color(kit.TEAM[u.side]))
+  outlines[u.side]=mat
+ var show=sim.sight.crosses(u.p,u.p+Vector2(cam.global_basis.z.x,cam.global_basis.z.z)*150,cam.global_basis.z.y*150)
+ if show==actor.get_meta("outlined",false):return
+ actor.set_meta("outlined",show)
+ for part in actor.find_children("*","GeometryInstance3D",true,false):
+  part.material_overlay=outlines[u.side] if show else null
 
 var announced_tier=1
 func sync():
@@ -842,14 +870,14 @@ func sync():
   fixed_models.append(n)
  for i in sim.posts.size():
   var a=sim.posts[i]
-  if a.i!=0 and a.hp>0 and not a.has("invoice") and not fixed_models[i].has_meta("cleared"):
-   var clearance=6 if a.i in [4,5,6,7,10] else 4
+  if a.i!=0 and a.hp>0 and not fixed_models[i].has_meta("cleared"):
+   var clearance=6 if a.i in [4,5,6,10] else 4
    kit.clear_ground(Rect2(a.p,Vector2.ZERO).grow(clearance))
    fixed_models[i].set_meta("cleared",true)
   if a.has("heading"):fixed_models[i].rotation.y=a.heading
   if a.has("aim_frame"):
    fixed_models[i].get_node("Launcher").global_basis=a.aim_frame
-  fixed_models[i].visible=a.hp>0 and (a.i not in [5,6,7] or a.progress<1) and (not fog or not a.side or (a.i!=0 and sim.visible_at(a.p)))
+  fixed_models[i].visible=a.hp>0 and (a.i not in [5,6] or a.progress<1) and (not fog or not a.side or (a.i!=0 and sim.visible_at(a.p)))
   paint_plan(fixed_models[i],a.has("invoice"))
   if a.has("invoice"):fixed_models[i].visible=a.side==0
   fixed_models[i].scale.y=1.0 if a.has("invoice") else max(.18,min(a.progress,1))
@@ -876,7 +904,7 @@ func sync():
     item[0].queue_free()
     item[0]=at(w.p)
     item[2]=w.side
-    kit.defence(item[0],7 if w.get("trench",false) else 5,w.side)
+    kit.defence(item[0],5,w.side)
    if item[3]!=null:
     if w.hp<=0 and not item[3].visible and (not fog or sim.visible_at(w.p)):audio.at(self,"collapse",w.p)
     item[3].visible=w.hp<=0
@@ -886,7 +914,7 @@ func sync():
  sync_yards()
  for pair in buildings:
   var site=pair[0]
-  if site.paid and not site.has("invoice") and pair[1].get_meta("cleared_at",Vector2.INF)!=site.p:
+  if site.paid and pair[1].get_meta("cleared_at",Vector2.INF)!=site.p:
    kit.clear_ground(sim.supply.footprint(site.p,site.kind).grow(4))
    pair[1].set_meta("cleared_at",site.p)
   if site.kind==6:pair[1].rotation.y=PI if site.p.x>0 else 0.0
@@ -909,6 +937,8 @@ func sync():
    add_child(actors[u.id])
   var a=actors[u.id]
   a.visible=(not u.side or (not u.get("cloaked",false) and (not fog or u.seen))) and not indoors(u)
+  if a.visible and not u.air and not u.has("naval") and not sim.on_roof(u) and Rect2(-40,-40,1440,860).has_point(unit_screen(u)):
+   outline_actor(a,u)
   if u.has("naval"):
    sim.ash.pose(a,u,sim.clock)
    continue
@@ -1161,6 +1191,9 @@ func command(i):
   placing=-1
   strike_choice=-1
   strike_origin=null
+  if i==58:
+   hud.magnified=false
+   hud.set_extent(sim.extent)
   strategy=0 if i==58 else i
   expiry=0
   return
@@ -1170,6 +1203,11 @@ func command(i):
     selected=t.members.duplicate()
     placing=-1
     message("Right-click the map to redirect this platoon")
+  return
+ if i==236 and selected.size()==1:
+  action=236
+  caster=selected[0]
+  message("Click the ground to unload on arrival")
   return
  if i==36 and selected.size()==1:
   message(sim.Air.cargo_action(sim,selected[0]))
@@ -1522,18 +1560,18 @@ func transport_at(pos,u):
   if u.k=="LST" and not u.manifest.is_empty():
    var point=ground(pos)
    if not sim.ash.water(point):return ["unload",u,point]
- if u.retreat or u.hp<=0 or (u.tank and u.k!="TH"):return []
- if u.k=="TH" and u.cargo!=null:
-  if pos.distance_to(screen(u.p,u.altitude))<24 or pos.distance_to(screen(u.p))<17:
+ if u.retreat or u.hp<=0 or (u.tank and u.k not in ["TH","IFV"]):return []
+ if u.k in ["TH","IFV"] and u.cargo!=null:
+  if pos.distance_to(screen(u.p,u.get("altitude",1)))<24 or pos.distance_to(screen(u.p))<17:
    return ["unload",u] if not u.moving else ["hover",u]
-  return []
+  if u.has("second"):return []
  var best=[]
  var radius=21.0
  for v in sim.army:
   if v.side!=u.side or v.hp<=0 or v.retreat:continue
-  var heli=u if u.k=="TH" else v
-  var squad=v if u.k=="TH" else u
-  if heli.k!="TH" or heli.cargo!=null or not sim.Air.eligible(heli,squad):continue
+  var heli=u if u.k in ["TH","IFV"] else v
+  var squad=v if u.k in ["TH","IFV"] else u
+  if heli.k not in ["TH","IFV"] or heli.has("second") or not sim.Air.eligible(heli,squad):continue
   var point=screen(v.p,v.altitude if v.air else 1)
   var dist=minf(pos.distance_to(point),pos.distance_to(point-Vector2(0,15)))
   if dist<radius:
@@ -1664,6 +1702,18 @@ func _input(e):
   elif index==5:message("Sound on" if Pref.values[5] else "Sound off")
   return
  if strategy:
+  if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP]:
+   var inward=e.button_index==MOUSE_BUTTON_WHEEL_UP
+   if inward and hud.magnified:
+    var anchor=hud.map_point(e.position) if hud.MAP.has_point(e.position) else Vector2(focus.x,focus.z)
+    command(58)
+    cam.size=MAX_ZOOM
+    focus=world(anchor)
+    aim()
+   else:
+    hud.magnified=inward
+    hud.set_extent(sim.extent)
+   return
   if e is InputEventKey and e.pressed and not e.echo:
    if e.keycode==KEY_ESCAPE and strike_choice>=0:
     cancel_strike()
@@ -1726,7 +1776,9 @@ func _input(e):
     return
   if hud.over_ui(mouse):return
   if action>=0:
-   if action==90:
+   if action==236:
+    if selected.has(caster):message(sim.Air.deliver(sim,caster,ground(mouse)))
+   elif action==90:
     var result=sim.engineer_place(caster,ground(mouse),placing)
     message(result)
     if not (result.begins_with("Queued") or result.begins_with("Placed")):return
@@ -1855,6 +1907,14 @@ func _input(e):
    return
   begin_facing(p)
  elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP]:
+  if e.button_index==MOUSE_BUTTON_WHEEL_DOWN and cam.size>=MAX_ZOOM-.01:
+   var now=Time.get_ticks_msec()
+   if now-last_limit<750:
+    last_limit=-2000
+    command(10)
+    return
+   last_limit=now
+  else:last_limit=-2000
   var point=plane_point(mouse)
   cam.size=clampf(cam.size*(.84 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.19),13,MAX_ZOOM)
   pan(point-plane_point(mouse))

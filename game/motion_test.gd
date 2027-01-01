@@ -35,7 +35,7 @@ func run():
   foe.p.x+=.08
   g.sync()
  assert(g.motion.stamps.size()>10 and not g.actors[foe.id].has_meta("print_pos"))
- assert(g.motion.contacts.visible_instance_count==11)
+ assert(g.motion.contacts.visible_instance_count==squad.stats.troops+1)
  assert(start.distance_to(troops.get_child(0).global_position-troops.get_child(1).global_position)>.08)
  assert(abs(troops.get_child(0).get_child(0).rotation.z)>.001)
  print("PASS moving formation, stride, tracks and fog")

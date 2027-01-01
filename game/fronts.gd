@@ -106,7 +106,7 @@ func stage(b,s,pool):
    continue
   left-=1
   staged[s]+=1
-  if not u.has("reserve_at") or b.lines.levels[s][b.intel.nearest(b.lines.sites,u.reserve_at)]>0:
+  if not u.has("reserve_at") or b.supply.yards[s].any(func(a):return a.paid and b.supply.footprint(a.p,a.kind).grow(10).has_point(u.reserve_at)) or b.lines.levels[s][b.intel.nearest(b.lines.sites,u.reserve_at)]>0:
    var point=hq+Vector2((1-2*s)*(36+u.id%4*4),(u.lane-1)*23+u.id%7*2-6)
    # Use a secure friendly rear sector when one lies closer than HQ.
    for i in b.lines.sites.size()-2:
@@ -115,6 +115,12 @@ func stage(b,s,pool):
     if b.ocean and dest.x*hq.x<=0:continue
     var rear=dest.move_toward(hq,28)+Vector2(0,(u.id%5-2)*3)
     if u.p.distance_to(rear)<u.p.distance_to(point):point=rear
+   for j in 24:
+    var candidate=point+Vector2.from_angle(j*2.4)*j*2
+    if candidate.distance_to(hq)<28 or not b.passable(candidate,u.tank):continue
+    if b.supply.yards[s].any(func(a):return a.paid and b.supply.footprint(a.p,a.kind).grow(12).has_point(candidate)):continue
+    point=candidate
+    break
    u.reserve_at=safe_point(b,point,hq)
 
 func finish(b,s):

@@ -26,7 +26,14 @@ func run():
  wheel.position=Vector2(660,410)
  wheel.button_index=MOUSE_BUTTON_WHEEL_DOWN
  for i in 12:g._input(wheel)
- assert(g.cam.size==180)
+ assert(g.cam.size==180 and g.strategy==10)
+ wheel.button_index=MOUSE_BUTTON_WHEEL_UP
+ var span=g.hud.MAP.size.x
+ g._input(wheel)
+ assert(g.hud.magnified and g.hud.MAP.size.x>span)
+ var anchor=g.hud.map_point(wheel.position)
+ g._input(wheel)
+ assert(not g.strategy and g.hud.MAP.size.x==span and Vector2(g.focus.x,g.focus.z).distance_to(anchor)<.1)
  assert(not g.hud.buttons.has(8) and not g.hud.buttons.has(7) and not g.hud.buttons.has(6))
  g.paused=false
  click(g,-1)

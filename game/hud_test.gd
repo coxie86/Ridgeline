@@ -31,9 +31,9 @@ func run():
  g._input(click)
  assert(g.focus==Vector3(198,0,231) and g.selected==[shooter] and shooter.target==null)
  print("PASS minimap navigation and world transforms")
- b.hit_unit(enemy,20,shooter.record)
+ b.hit_unit(enemy,23,shooter.record)
  b.medical_step(.05)
- assert(shooter.record.kills==1 and shooter.record.dealt==20 and enemy.record.taken==20)
+ assert(shooter.record.kills==1 and shooter.record.dealt==23 and enemy.record.taken==23)
  g.fog=false
  assert(hud.casualty_label(b.wounded[0])=="")
  b.medical_step(41)
@@ -44,7 +44,7 @@ func run():
  b.launch(shooter,vehicle.p,"AT",50)
  b.clock+=2
  b.resolve()
- assert(shooter.record.kills==3 and shooter.record.dealt==25 and vehicle.record.taken==5)
+ assert(shooter.record.kills==3 and shooter.record.dealt==28 and vehicle.record.taken==5)
  b.hit_unit(vehicle,10,shooter.record)
  assert(shooter.record.kills==3)
  print("PASS hidden enemy markers, bleed-out, projectiles and capped damage credit")

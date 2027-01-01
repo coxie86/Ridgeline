@@ -389,15 +389,18 @@ func _draw():
    if single.k=="CRS":button(63,718,723,184,"Bombard ground",game.action==63)
    if single.k=="LST":tip="%d/4 spaces  •  %d aboard  •  %d boarding  •  Right click land to unload"%[b.Navy.used(single),single.manifest.size(),single.waiting.size()]
    text(Vector2(919 if single.k=="CRS" else 723,746),tip,15,GOLD)
+  elif single.k in ["IFV","TH"]:
+   var count=b.supply.passengers(single).size()
+   button(36,720,723,190,"Unload here" if count else "Load nearest squad")
+   if count:button(236,915,723,160,"Unload at…",game.action==236)
+   text(Vector2(1084,746),"%d/2 squads • "%count+single.task,14,GOLD)
+   ring(single.p,8,GOLD)
   elif single.k=="HKD":
    text(Vector2(724,746),"Hunter-killer   /   Missiles %d/4   •   "%single.missiles+single.task,15,GOLD)
   elif single.air:
    if single.k=="JET":
     button(160,710,723,110,"Bomb")
     button(161,825,723,118,"Napalm")
-   elif single.k=="TH":
-    button(36,720,723,220,"Load nearest squad" if single.cargo==null else "Unload "+single.cargo.k)
-    ring(single.p,8,GOLD)
    else:
     text(Vector2(726,746),"Missiles   %d / %d"%[single.missiles,b.Air.MISSILES],15,GOLD)
    var wait=maxi(0,ceili(single.flare_ready-b.clock))
@@ -434,7 +437,7 @@ func _draw():
   var tint=GOLD if b.site_error(point,game.placing)=="" else TEAM[1]
   if game.placing>=10 and game.placing!=15:preview_pad(point,tint,false)
   else:ring(point,3,tint)
-  if game.placing==16:ring(b.bases[0].p,50,GOLD)
+  if game.placing==16:ring(b.bases[0].p,95,GOLD)
   if game.placing==6:ring(point,b.CLINIC_RADIUS,TEAM[0])
   if game.placing==15:ring(point,b.Air.RANGE,GOLD)
   if game.placing<10:
@@ -489,7 +492,7 @@ func unit_stats(u,b):
  if u.k=="CRS":weapon="%s  •  3 × %d damage  •  %d m  •  %ds"%["Railguns" if u.rail else "Guns",stats.damage,stats.range,stats.reload]
  if u.k=="RIF":weapon="%s   Dmg %.1f   %d m   Hit %d–%d%%"%["Pulse" if u.pulse else "Rifle",stats.damage,stats.range,roundi(100*b.direct_accuracy(u,b.position_bonus(u),0)),roundi(100*b.direct_accuracy(u,b.position_bonus(u),stats.range))]
  if u.minigun:weapon="Damage %.2f    Range %s    20 rounds/s"%[stats.damage,reach]
- if u.k=="TH":weapon="0/1 squad  •  Right-click infantry to load" if u.cargo==null else "1/1  %s  •  %d/2 miniguns  •  60 m"%[u.cargo.k,b.Air.crew(u)]
+ if u.k in ["TH","IFV"]:weapon="%d/2 squads  •  Right-click infantry to load"%b.supply.passengers(u).size()
  if u.k=="HT":weapon="%s %d m  /  %s %d m"%["Railgun" if u.rail else "AP cannon",stats.range,"Heavy pulse" if u.rail else "MG",b.secondary_range(u)]
  if u.k=="HKD":weapon="Pulse 9   /   AT missile 36   •   86 m   •   4 per magazine"
  if u.k=="JET":weapon="Fuel %d%%  •  %d missiles / %d bombs"%[ceili(100*u.fuel/u.capacity),u.missiles,u.bombs]
@@ -731,6 +734,8 @@ func tactical(b):
    if a.i==b.SENSOR_MAST:ring(a.p,b.DECLOAK_RADIUS,Color("cdaaff"))
    if b.MIN_REACH[a.i]:ring(a.p,b.MIN_REACH[a.i],TEAM[1])
   badge(pt,a,hover,b)
+  if not a.has("invoice"):
+   bar(pt+Vector2(-19,16),38,clampf(a.hp/(110.0 if a.has("wall_index") else 135.0),0,1),TEAM[a.side],4)
  if game.cam.size<125:
   for w in b.walls:
    if not b.enterable(w) or w.hp<=0:continue
@@ -979,10 +984,13 @@ var MAP=Rect2(31,112,912,576)
 const PRIORITY=["Low","Normal","High","Critical","Absolute"]
 var fog_region=Rect2(24,24,456,512)
 var harbour=true
+var magnified=false
 func set_extent(extent):
+ MAP=Rect2(31,112,912,576)
  if game.sim.ash:
   MAP=Rect2(199,112,576,576)
   MINI=Rect2(1156,505,187.5,187.5)
+ if magnified:MAP=MAP.grow_individual(MAP.size.x*.042,24,MAP.size.x*.042,24)
  MAP_SCALE=MAP.size/(extent*2)
  MINI_SCALE=MINI.size.x/(extent.x*2)
  if game.sim.ocean and harbour:MAP_SCALE=MAP.size/2000.0
@@ -1070,7 +1078,7 @@ func strategic(b):
    text(Vector2(801,213+i*76),"Contested" if site.busy else e.yield_text(site),13,GREY)
 
  else:
-  draw_rect(Rect2(479,112,16,576),Color("377895"))
+  draw_rect(Rect2(479,MAP.position.y,16,MAP.size.y),Color("377895"))
   for y in b.CROSSINGS:
    draw_line(map_xy(Vector2(-228,y)),map_xy(Vector2(228,y)),Color("ac9775"),7)
    draw_line(map_xy(Vector2(-5,y)),map_xy(Vector2(5,y)),WHITE,9)
@@ -1151,7 +1159,7 @@ func strategic(b):
   var color=TEAM[1] if problem!="" else GOLD
   if game.placing>=10 and game.placing!=15:preview_pad(map_point(game.mouse),color,true)
   else:draw_circle(game.mouse,10,color,false,2,true)
-  if game.placing==16:map_ring(map_xy(b.bases[0].p),50,GOLD)
+  if game.placing==16:map_ring(map_xy(b.bases[0].p),95,GOLD)
   if game.placing==15:map_ring(game.mouse,b.Air.RANGE,Color(color,.65))
   if game.placing==b.SENSOR_MAST:map_ring(game.mouse,b.DECLOAK_RADIUS,Color("cdaaff"))
   if game.placing<10 and b.REACH[game.placing]>0:map_ring(game.mouse,b.REACH[game.placing],Color(color,.65))
@@ -1246,7 +1254,7 @@ func draw_territory(b):
  draw_rect(Rect2(943-912*totals[1],87,912*totals[1],12),TEAM[1])
 
 func badge(p,a,hover,b):
- var title=["MIN","HMG","OBS","POD","BAT","BNK","MED","TRN","RAD","PDS","SAM"][a.i]
+ var title=["MIN","HMG","OBS","POD","BAT","BNK","MED","","RAD","PDS","SAM"][a.i]
  if hover:
   title=b.WORKS[a.i]
   if a.i==2:title="Sniper tower"
@@ -1496,6 +1504,7 @@ func draw_strike(b,ops):
   if elapsed>=0 and now<m.exit:
    var tint=TEAM[1] if ops.team else GOLD
    ring(m.p,ops.SPECS[m.kind].radius,Color(tint,.55))
+   bar(game.screen(m.pos,m.airframe.altitude)-Vector2(32,18),64,m.airframe.hp/420,TEAM[ops.team])
    text(center+Vector2(0,-28),"Gunship   %.1fs"%(m.exit-now),14,tint,true)
   return
  if m.kind==ops.LASER:
@@ -1531,7 +1540,7 @@ func draw_strike(b,ops):
    draw_circle(tip,4,BG)
    draw_circle(tip,2,GOLD)
 
-const BUILD_GROUPS=[[10,11,13,14,16,17,20,19],[7,5,2,6,8],[0,1,3,4,9,15]]
+const BUILD_GROUPS=[[10,11,13,14,16,17,20,19],[5,2,6,8],[0,1,3,4,9,15]]
 
 func build_panel(b):
  var group=game.build_group
@@ -1561,7 +1570,7 @@ func build_panel(b):
   text(Vector2(1009,y+23),title,14,ink)
   text(Vector2(1240,y+23),price,14,ink if active else GOLD,true)
   row+=1
- text(Vector2(998,528),["Airfields require a site within 50 m of HQ.","Hospitals boost healing within 14 m.","Check the range ring before placing."][group],14,WHITE)
+ text(Vector2(998,528),["Airfields require a site within 95 m of HQ.","Hospitals boost healing within 14 m.","Check the range ring before placing."][group],14,WHITE)
  text(Vector2(998,550),"Unfunded plans wait for supplies.",14,GREY)
  text(Vector2(998,577),"Right click to cancel placement.",14,GREY)
 

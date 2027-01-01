@@ -106,16 +106,16 @@ func run():
  g.hud.queue_redraw()
  await process_frame
  await process_frame
- assert(g.hud.buttons.has(-11) and g.hud.buttons.has(41) and not g.hud.buttons.has(77))
+ assert(g.hud.buttons.has(-11) and g.hud.buttons.has(41) and not g.hud.buttons.has(75))
  g.command(-11)
  g.hud.queue_redraw()
  await process_frame
  await process_frame
- assert(g.hud.buttons.has(77))
- g.command(77)
+ assert(g.hud.buttons.has(75))
+ g.command(75)
  assert(g.action==90)
  click(g,g.screen(Vector2(-159,17)))
- assert(b.posts.back().worker==eng.id and b.posts.back().i==7)
+ assert(b.posts.back().worker==eng.id and b.posts.back().i==5)
  print("PASS engineer placement and assignment")
  await create_timer(1.4).timeout
  quit()

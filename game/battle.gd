@@ -178,6 +178,7 @@ func _init(crater=false,size=2,quick=false,hq_only=false,urban=false,sea=false):
   if a.k=="ENG":
    var pad=supply.yards[a.side][a.lane]
    a.p=pad.p+Vector2(1-2*a.side,0)
+ sight.setup(self)
  lines.setup(self)
  spot()
 
@@ -241,7 +242,7 @@ func spawn(s,i,k,slot,dock_index=6):
  if k=="JET":
   var capacity=Air.fuel_capacity(self,stats.speed)
   u.merge({"bombs":3,"missiles":4,"capacity":capacity,"fuel":capacity,"low_fuel":false})
- if k=="TH":u.merge({"pickup":0,"doors":[null,null],"door_cd":[0.0,0.0],"door":0})
+ if k in ["TH","IFV"]:u.merge({"cargo":null,"pickup":0,"doors":[null,null],"door_cd":[0.0,0.0],"door":0})
  if u.air:
   u.merge({"velocity":Vector2.ZERO,"pitch":0.0,"bank":0.0,"lift_time":1.0,"flare_height":Air.HEIGHT})
   u.merge({"altitude":Air.JET_HEIGHT if k=="JET" else Air.HEIGHT,"missiles":Air.MISSILES if k=="AH" else 4 if k=="JET" else 0,"service_at":-1.0,"turnaround":0.0,"departing":false,"gun_target":null,"flares":Air.CAPACITY,"flare_ready":0.0,"flare_time":-10.0,"flare_pos":p,"cargo":null})
@@ -375,7 +376,11 @@ func order(group,dest):
    # Give slow vehicles time to complete a cross-map march.
    u.manual_until=clock+45+1.5*u.p.distance_to(dest)/maxf(1,u.stats.speed)
    u.manual_start=clock
-  if u.k=="TH":
+  u.erase("ride")
+  if u.k in ["TH","IFV"]:
+   u.erase("capture_drop")
+   u.erase("route_drop")
+   u.erase("delivery")
    u.pickup=0
    u.erase("drop")
   u.wall=-1
@@ -479,9 +484,9 @@ func vehicle_course(u,delta):
 
 func drive(u,delta,limit,dt):
  var spec=DRIVE[u.k]
- if not u.retreat and u.task!="Evade" and clock<u.get("steer_until",0.0):
+ if u.task!="Evade" and clock<u.get("steer_until",0.0):
   delta=u.detour*maxf(1,delta.length())
- elif not u.retreat and u.task!="Evade" and not delta.is_zero_approx():
+ elif u.task!="Evade" and not delta.is_zero_approx():
   delta=vehicle_course(u,delta)
  else:u.erase("bypass")
  var distance=delta.length()
@@ -599,7 +604,7 @@ func move(u,g,dt):
  u.still=0.0
 
 func enterable(w):
- return w.side==-1 or w.get("trench",false) or w.get("bunker",false)
+ return w.side==-1 or w.get("bunker",false)
 
 func inside(u):
  if u.wall<0 or u.hp<=0 or u.retreat:return false
@@ -637,7 +642,8 @@ func finish_drop(u):
   order([u],u.p)
   return
  var v=u.cargo
- u.cargo=null
+ u.cargo=u.get("second")
+ u.erase("second")
  u.doors=[null,null]
  v.erase("aboard")
  v.p=walls[i].p
@@ -680,6 +686,8 @@ func update_positions(dt):
 # Mark the source of each lost soldier before another hit can overwrite it.
 func hit_unit(target,amount,source):
  if target.hp<=0:return
+ if target.get("gunship",false):amount*=.56
+ if target.get("k")=="MED":amount*=.65
  var old=target.hp
  target.hp=max(0,old-amount)
  target.record.taken+=old-target.hp
@@ -714,7 +722,7 @@ func position_bonus(u):
  if u.get("tank",false) or not u.has("wall"):return 0
  if u.wall>=0:
   var w=walls[u.wall]
-  if w.hp>0 and w.side==-1 and not w.get("trench",false) and u.p.distance_to(w.p)<.6:return 2
+  if w.hp>0 and w.side==-1 and u.p.distance_to(w.p)<.6:return 2
  return 1 if u.dig>=4 else 0
 
 func resistance(t,weapon):
@@ -813,6 +821,7 @@ func check_counter(v,platform):
   retreat_to_hq(v)
 
 func fire(u,t,secondary=false):
+ if not u.get("air",false) and not t.get("air",false) and u.k not in ["ART","MTR","RKT"] and not u.has("roof_wall") and not t.has("roof_wall") and blocked(u.p,t.p):return
  if u.k=="FLK":
   if not secondary and t.get("air",false):
    if u.microwave:fire_microwave(u,t)
@@ -956,6 +965,7 @@ func seek_shelter(u,dt):
  return true
 
 func think(u,dt):
+ if Air.shuttle(self,u,dt):return
  check_arrival(u,dt)
  if u.has("naval"):
   Navy.update(self,u,dt)
@@ -1051,7 +1061,7 @@ func think_unit(u,dt):
  if u.k=="MG" and u.mark!=null:u.dir=u.p.direction_to(u.mark)
  if u.k=="SNP" and s==1 and not u.cloaked and not u.retreat and clock>=u.cloak_ready and supply.unlocked[s].has(supply.CLOAK):
   toggle_cloak(u)
- if u.k=="SNP" and (u.hp<aid_limit(u) or u.seen) and u.task!="Refit":u.retreat=true
+ if u.k=="SNP" and u.hp<minf(55,aid_limit(u)) and u.task!="Refit":u.retreat=true
  if u.k=="SNP":
   u.sight=SIGHT.SNP
   u.stats=cfg.units.SNP
@@ -1073,11 +1083,12 @@ func think_unit(u,dt):
   u.erase("roof_wall")
   u.covered=false
   u.work=0
+  u.erase("hide_at")
   u.task="Retreat" if u.forced_return else "Rally"
-  var rally=bases[s].p+Vector2(3*d,(u.lane-1)*3+u.slot*0.6)
-  # The full HQ apron can service a formation, even with its entrance occupied.
-  if u.p.distance_to(bases[s].p)>13:
-   move(u,bases[s].p if u.forced_return else rally,dt*1.3)
+  var rally=bases[s].p+Vector2.from_angle(u.id*2.4)*10
+  if not passable(rally,u.tank):rally=bases[s].p
+  if u.p.distance_to(bases[s].p)>14:
+   move(u,rally,dt*1.3)
   else:
    u.goal=u.p
    u.pace=0.0
@@ -1088,6 +1099,29 @@ func think_unit(u,dt):
     u.retreat=false
     u.forced_return=false
   return
+ if u.k=="SNP" and not inside(u):
+  if u.seen and clock>=u.get("evade_again",0):
+   var threat=null
+   var distance=110.0
+   for v in nearby(u.p,distance):
+    if v.side!=s and v.hp>0 and v.p.distance_to(u.p)<distance:
+     threat=v
+     distance=v.p.distance_to(u.p)
+   if threat!=null:
+    var away=threat.p.direction_to(u.p)
+    for angle in [0,.7,-.7,1.3,-1.3]:
+     var safe=u.p+away.rotated(angle)*clampf(100-distance,12,36)
+     if passable(safe):
+      u.hide_at=safe
+      u.hide_until=clock+9
+      u.evade_again=clock+15
+      break
+  if u.has("hide_at"):
+   if clock<u.hide_until and u.p.distance_to(u.hide_at)>2:
+    u.task="Disengage"
+    move(u,u.hide_at,dt)
+    return
+   u.erase("hide_at")
  if not in_tower(u) and evade(u,dt):return
  if fight_inside(u):return
  # Directional orders travel to the assigned slot before starting setup.
@@ -1472,7 +1506,9 @@ func think_unit(u,dt):
  else:
   if u.target==null or u.wall<0 or g!=walls[u.wall].p:u.wall=-1
   u.morale=min(u.max_morale,u.morale+recovery_dt*3)
- if u.tank and not u.hold and enemy!=null and enemy.has("wall"):
+ if enemy==h and not u.hold and u.k in ["LT","HT"] and u.p.distance_to(h.p)>u.stats.range*.6:
+  g=h.p.move_toward(u.p,u.stats.range*.6)
+ elif u.tank and not u.hold and enemy!=null and enemy.has("wall"):
   # A tank's roof gun must be able to join the fight against infantry.
   # Against armour keep the main gun's stand-off distance.
   var roof=u.k in ["LT","HT"] and not enemy.tank
@@ -1527,7 +1563,7 @@ func exit_position(u,exit):
  return exit
 
 func yield_space(u,v,step_vec):
- if v.side!=u.side or v.tank or v.hold or v.deployed or v.dig>=0 or v.covered or v.wall>=0:return false
+ if v.side!=u.side or v.has("naval") or (v.tank and not (u.retreat or v.retreat or v.task=="Refit")) or v.hold or v.deployed or v.dig>=0 or v.covered or v.wall>=0:return false
  if v.task in ["Stabilise","Treat"] or v.rescue!=null or v.work>0 or v.repair or v.focus!=null or v.task.begins_with("Build"):return false
  if v.moving and not u.retreat and not u.tank and v.id<u.id:return false
  var normal=u.p.direction_to(v.p)
@@ -1535,7 +1571,7 @@ func yield_space(u,v,step_vec):
  if normal.dot(side)<0:side=-side
  for direction in [side,normal+side*.8,normal-side*.8,normal]:
   var p=v.p+direction.normalized()*minf(.16,maxf(.075,step_vec.length()))
-  if not passable(p) or not in_bounds(p,0):continue
+  if not passable(p,v.tank) or not in_bounds(p,0):continue
   var ok=true
   for other in nearby(p,8):
    if p.distance_squared_to(other.p)>25 or other.air or other.id==v.id or other.id==u.id or other.hp<=0:continue
@@ -1572,7 +1608,7 @@ func resolve_motion(u,start):
   var desired=start.direction_to(u.goal)
   if tangent.dot(desired)<-.24:tangent=-tangent
   var near_home=start.distance_to(bases[u.side].p)<35
-  if near_home and u.tank and yield_space(u,v,step_vec):
+  if (u.retreat or (near_home and (u.tank or v.retreat))) and yield_space(u,v,step_vec):
    # Infantry can step aside while a tank keeps its heading and momentum.
    var room=maxf(0,start.distance_to(v.p)-radius)
    proposed=start+step_vec.limit_length(room)
@@ -1638,11 +1674,15 @@ func clear_index():
  sector_units.clear()
  for group in spotted:group.clear()
 
+var raid_due=75.0
 func step(dt):
  if victor>=0:return
  var stamp=Time.get_ticks_usec() if diagnostics else 0
  clock+=dt
  step_crashes(dt)
+ if clock>=raid_due:
+  raid_due=clock+90
+  for s in 2:Air.raid(self,s)
  update_drones(dt)
  trim_remains()
  if ocean and clock>=next_ferry:
@@ -1770,8 +1810,11 @@ func disband(u):
    teams.erase(t)
    return
 
+var sight=preload("res://sight.gd").new()
 func blocked(a,b):
+ if clock>=sight.next_refresh:sight.refresh(self)
  if ash and ash.occluded(a,b):return true
+ if sight.crosses(a,b):return true
  for cl in smoke:
   if a.distance_squared_to(b)<4:continue
   if Geometry2D.get_closest_point_to_segment(cl.p,a,b).distance_squared_to(cl.p)<10.24:return true
@@ -2034,7 +2077,6 @@ func ground_impact(r):
   var dmg=r.power*f*supply.damage_scale(v)*(.68 if v.covered else .85 if v.prone else 1.0)
   if v.k=="HVI":dmg*=resistance(v,r.k)
   dmg*=[1.0,.75,.52][position_bonus(v)]
-  if entrenched(v):dmg*=.65
   if v.tank:
    dmg=absorb(v,dmg*resistance(v,"AT" if r.get("deck_shell",false) and v.has("naval") else r.k),r,r.k)
    if dmg<=0:continue
@@ -2093,12 +2135,8 @@ func passable(p,vehicle=false):
  if city:return ash.open(p)
  if ash and vehicle and ash.rubble.has(p.round()):return true
  return not ash or (ash.grid.is_in_boundsv(Vector2i(p.round())) and not ash.grid.is_point_solid(Vector2i(p.round())))
-func entrenched(u):
- return u.covered and u.wall>=0 and walls[u.wall].get("trench",false) and walls[u.wall].hp>0 and u.p.distance_to(walls[u.wall].p)<1.2
-
 func protection(a,t):
  if position_bonus(t)==2:return .24
- if entrenched(t):return .28
  if t.tank:return 1.0
  if t.covered and t.wall>=0:return .4
  if ash:
@@ -2219,7 +2257,7 @@ func medical_step(dt):
    continue
   if w.helper and not army.any(func(a):return a.id==w.helper and a.hp>0 and not a.hold and not a.retreat):w.helper=0
 
-const WORKS=["Mine","Heavy MG","Tower","Missile pod","Battery","Bunker","Field hospital","Trench","Sensor mast","Point defence","SAM battery"]
+const WORKS=["Mine","Heavy MG","Tower","Missile pod","Battery","Bunker","Field hospital","","Sensor mast","Point defence","SAM battery"]
 const COST=[45,220,150,320,480,200,250,95,180,350,390]
 const MIN_REACH=[0,0,0,6,20,0,0,0,0,0,0]
 const REACH=[3,115,145,150,265,0,0,0,220,25,Air.RANGE]
@@ -2257,7 +2295,7 @@ func reinforce(side):
    var local=friendly.filter(func(a):return a.p.distance_to(site.p)<13)
    if local.size()!=layer:continue
    var type=[1,3,1,4][(points.find(site)+side)%4]
-   if layer==1:type=7 if points.find(site)%2 else 5
+   if layer==1:type=5
    if layer==2:type=[4,2,9,8][(points.find(site)+side)%4]
    if army.any(func(v):return v.air and v.side!=side) and not friendly.any(func(a):return a.i==10):type=10
    for j in 8:
@@ -2266,11 +2304,11 @@ func reinforce(side):
     if construct(pos,side,type).begins_with("Queued"):return
 
 func construct(p,s,i):
+ if i==7:return "Unavailable"
  if not passable(p) or not in_bounds(p,1):return "Outside build area"
  var cost=supply.split(COST[i])
  for a in points+supply.depots+posts:
   if a.get("hp",1)<=0:continue
-  if i==7 and a.p.distance_to(p)<7.2:return "Leave room for the trench"
   if a.p.distance_to(p)<(4.5 if a.has("cap") else 2):return "Choose open ground"
  var post=post_data(p,s,i)
  supply.purchase(post,cost)
@@ -2328,13 +2366,10 @@ func work_post(u,dt):
 
 func finish_post(a):
  a.progress=1.0
- if a.i in [5,7]:
+ if a.i==5:
   fort(a.p,a.side)
   a.wall_index=walls.size()-1
   if a.i==5:walls.back().bunker=true
-  if a.i==7:
-   walls.back().trench=true
-   walls.back().hp=175
   walls.back().hp*=a.hp/135.0
  if a.i==6:
   hospitals.append({"p":a.p,"side":a.side,"post":a})
@@ -2347,7 +2382,7 @@ func fixed_step(dt):
    if a.worker and not army.any(func(u):return u.id==a.worker and u.hp>0 and not u.retreat and u.target==null):a.worker=0
    continue
   if a.has("wall_index"):a.hp=walls[a.wall_index].hp
-  if a.i in [2,5,6,7,8]:continue
+  if a.i in [2,5,6,8]:continue
   a.cd-=dt
   if a.cd>0:continue
   if a.i==10:
@@ -2572,6 +2607,7 @@ func dock_point(p):
  return Vector2(signf(p.x)*(ash.coast(p.y)+3),p.y)
 
 func site_error(p,code,side=0):
+ if code==7:return "Unavailable"
  if code in [19,20]:
   var reason=supply.factory_error(side,code-11)
   if reason!="":return reason
@@ -2581,7 +2617,7 @@ func site_error(p,code,side=0):
  if not in_bounds(p,4) or not passable(p):return "Outside build area"
  if not ash and abs(p.x)<5:return "Keep river crossings clear"
  if code==16:
-  if p.distance_to(bases[side].p)>50:return "Place within 50 m of HQ"
+  if p.distance_to(bases[side].p)>95:return "Place within 95 m of HQ"
   for x in [-17,-8,0,8,17]:
    for y in [-12,-9,-6]:
     var edge=p+Vector2(x,y)*supply.model_scale(5)
@@ -2590,12 +2626,18 @@ func site_error(p,code,side=0):
   for i in 8:
    var edge=p+Vector2.from_angle(i*PI/4)*6*supply.model_scale(5)
    if not passable(edge) or absf(surface(edge)-surface(p))>.75:return "Choose open, level terrain"
- var radius=7.0 if code==16 else 3.0 if code>=10 or code==7 else 1.6
+ var radius=7.0 if code==16 else 3.0 if code>=10 else 1.6
  var index=code-11 if code in [19,20] else 6 if code==18 else supply.AIRFIELD if code==16 else code-10
  var building=code>=10 and code!=15
  var area=supply.footprint(p,index) if building else Rect2(p-Vector2.ONE*radius,Vector2.ONE*radius*2)
  if building:
   if not in_bounds(area.position,1) or not in_bounds(area.end,1):return "Keep the entire building on the map"
+  if code!=18:
+   for x in range(floori(area.position.x),ceili(area.end.x)+1):
+    for y in range(floori(area.position.y),ceili(area.end.y)+1):
+     var q=Vector2(x,y)
+     if open_water(q) or (not ash and absf(x)<5):return "Keep foundations on dry ground"
+     if not passable(q,true) or absf(surface(q)-surface(p))>1.8 or absf(surface(q)-surface(q+Vector2.RIGHT))>.65 or absf(surface(q)-surface(q+Vector2.DOWN))>.65:return "Choose open, level terrain"
   for base in bases:
    if area.grow(supply.LANE).intersects(supply.footprint(base.p,-1)):return "Leave a 6 m lane around HQ"
  for a in points+supply.depots+bases+posts+walls+hospitals:
@@ -2798,7 +2840,7 @@ func drone_blast(r,power_base):
   if distance>STRIKE_RADIUS:continue
   var power=power_base*(1-.7*distance/STRIKE_RADIUS)*supply.damage_scale(v)
   power*=[1.0,.75,.52][position_bonus(v)]
-  if v.covered or entrenched(v):power*=.65
+  if v.covered:power*=.65
   elif v.prone:power*=.85
   if v.k=="HVI":power*=resistance(v,"FRAG")
   hit_unit(v,power,r.source)
@@ -2885,7 +2927,7 @@ func fire_flak(u, target = null):
  var origin = Vector3(u.p.x, surface(u.p) + 2, u.p.y)
  if target != null and target.get("air", false):
   if u.p.distance_to(target.p)>u.stats.range:return false
-  var p = lead_point(u, target, "FLAK")
+  var p = target.get("prediction",lead_point(u, target, "FLAK"))
   aim = Vector3(p.x, surface(p) + target.altitude, p.y)
  else:
   var best = null
@@ -2931,7 +2973,10 @@ func fire_flak(u, target = null):
  return true
 
 func air_damage(r):
- for u in army:
+ var ops=strikes if r.side else cpu_strikes
+ var victims=army
+ if ops.active!=null and ops.active.has("airframe"):victims=army+[ops.active.airframe]
+ for u in victims:
   if not u.air or u.side==r.side or u.hp<=0:continue
   var pos=Vector3(u.p.x,surface(u.p)+u.altitude,u.p.y)
   var d=pos.distance_to(r.impact)

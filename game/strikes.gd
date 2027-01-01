@@ -4,8 +4,8 @@ const LASER=0
 const AIR=1
 const BARRAGE=2
 const GUNSHIP=3
-const ORBIT=64.0
-const PERIOD=8.0
+const ORBIT=108.0
+const PERIOD=24.0
 const STATION=24.0
 const SHARED=60
 const REACH=30.0
@@ -48,6 +48,11 @@ func request(b,i,p,axis=Vector2.RIGHT,fog=true):
  var spec=SPECS[i]
  var dir=axis.normalized()
  var first=b.clock+spec.delay
+ var edge=INF
+ if i==AIR:
+  for j in 2:
+   if absf(dir[j])>.00001:edge=minf(edge,(b.extent[j]+p[j]*signf(dir[j]))/absf(dir[j]))
+  first=b.clock+maxf(3,edge/200)
  var hits=[]
  match i:
   LASER:
@@ -55,9 +60,9 @@ func request(b,i,p,axis=Vector2.RIGHT,fog=true):
   AIR:
    for j in 21:
     var pos=p+dir*(j*3-REACH)
-    hits.append(impact(first+j*.1,pos,3.5,25,"IFV"))
+    hits.append(impact(first+j*.1,pos,4.8,44,"IFV"))
     if j%2==0:
-     for side in [-1,1]:hits.append(impact(first+j*.1+.4,pos+dir.orthogonal()*5*side,spec.radius,95,"ART"))
+     for side in [-1,1]:hits.append(impact(first+j*.1+.4,pos+dir.orthogonal()*5*side,spec.radius,145,"ART"))
   BARRAGE:
    for j in 24:
     var pos=p+Vector2.from_angle(j*2.4)*sqrt(j/23.0)*19
@@ -68,22 +73,28 @@ func request(b,i,p,axis=Vector2.RIGHT,fog=true):
  if i==GUNSHIP:
   dispatch(b,p)
   return ""
- var elevation=10.0
+ var elevation=65.0
  if i==AIR:
   for j in range(-140,101,8):
    var q=p+dir*j
    elevation=maxf(elevation,b.surface(q)+10)
    if b.city:elevation=maxf(elevation,b.ash.skyline.get(Vector2i((q/24).round()),0))
- active={"height":elevation,"kind":i,"p":p,"dir":dir,"first":first,"hits":hits,"until":hits.back().end+1.4}
+ active={"edge":edge,"start":b.clock,"height":elevation,"kind":i,"p":p,"dir":dir,"first":first,"hits":hits,"until":hits.back().end+1.4}
  return ""
 
 func impact(time,p,radius,power,weapon):
  return {"end":time,"p":p,"radius":radius,"power":power,"k":weapon,"side":team,"done":false}
 
 func jet_position(m,now):
+ var seconds=m.first-now
+ if seconds>0:
+  var t=clampf(seconds/(m.first-m.start),0,1)
+  var span=m.edge-REACH+6
+  var tangent=clampf(30*(m.first-m.start),0,maxf(0,span)*2)
+  return m.p-m.dir*(REACH-6+tangent*t+(span-tangent)*t*t)
  return m.p+m.dir*((now-m.first)*30-REACH+6)
 
-# Join and leave on the same tangent after three circuits. Cruise faster
+# Join and leave on the same tangent after one circuit. Cruise faster
 # on large maps without changing speed abruptly at the orbit boundary.
 func dispatch(b,p):
  var origin=Vector2((team*2-1)*(b.extent.x+ORBIT+12),randf_range(-b.extent.y,b.extent.y))
@@ -101,9 +112,11 @@ func dispatch(b,p):
  var exit=first+STATION
  var duration=maxf(.1,outbound/150.0)
  active={"kind":GUNSHIP,"p":p,"start":b.clock,"entry":entry,"heading":heading,"dir":heading,
-  "pos":origin,"height":98.0 if b.city else 80.0,"first":first,"exit":exit,"until":exit+duration,
+  "pos":origin,"height":165.0 if b.city else 145.0,"first":first,"exit":exit,"until":exit+duration,
   "inbound":distance,"outbound":outbound,"speed":speed,"hits":[],"bank":0.0,
   "next":[first,first],"bursts":[null,null],"targets":[-1,-1]}
+ active.airframe={"gunship":true,"k":"GUNSHIP","air":true,"tank":true,"side":team,"hp":420.0,
+  "p":origin,"altitude":active.height,"flares":0,"record":{"taken":0.0},"incoming":0.0}
  shared_ready=maxf(shared_ready,active.until)
 
 func fly(m,now):
@@ -124,6 +137,29 @@ func fly(m,now):
 
 func patrol(b,m):
  fly(m,b.clock)
+ var plane=m.airframe
+ plane.p=m.pos
+ plane.altitude=m.height-b.surface(m.pos)
+ if plane.hp<=0:
+  active=null
+  return
+ if b.in_bounds(m.pos):
+  for gun in b.posts:
+   if gun.i!=10 or gun.side==team or gun.hp<=0 or gun.progress<1 or gun.cd>0 or gun.p.distance_to(m.pos)>b.Air.RANGE:continue
+   gun.heading=-gun.p.angle_to_point(m.pos)
+   b.launch(gun,m.pos,"AT",56,0,plane)
+   gun.cd=3.4
+  for gun in b.army:
+   if gun.side==team or gun.k not in ["DDG","FLK"] or gun.hp<=0 or gun.retreat or gun.cd>0 or gun.p.distance_to(m.pos)>gun.stats.range:continue
+   gun.bearing=gun.p.angle_to_point(m.pos)
+   if gun.k=="DDG":
+    b.launch(gun,m.pos,"AT",gun.stats.damage,0,plane)
+    gun.cd=gun.stats.reload
+   elif gun.microwave:b.fire_microwave(gun,plane)
+   else:
+    var seconds=Vector2(gun.p.distance_to(m.pos),plane.altitude).length()/95
+    plane.prediction=m.p+(m.pos-m.p).rotated(TAU*seconds/PERIOD) if b.clock>=m.first and b.clock<m.exit else m.pos+m.dir*seconds*m.speed
+    b.fire_flak(gun,plane)
  if b.clock<m.first or b.clock>=m.exit:return
  if b.clock<m.next[0] and b.clock<m.next[1]:return
  var picks=[null,null]
@@ -149,7 +185,7 @@ func patrol(b,m):
   m.next[j]=maxf(m.next[j]+interval,b.clock+.001)
   m.targets[j]=victim.id
   m.bursts[j]={"time":b.clock,"p":victim.p,"gun":weapon,"hidden":victim.side==1 and not victim.seen}
-  var power=(36.0 if j else 3.2)*b.supply.damage_scale(victim)
+  var power=(54.0 if j else 5.0)*b.supply.damage_scale(victim)
   if j:power*=b.resistance(victim,weapon)
   elif not victim.tank:power*=b.protection(m.p,victim)*b.resistance(victim,weapon)
   power=b.absorb(victim,power,{"p":m.pos,"radius":1.0},weapon)
@@ -161,7 +197,9 @@ func patrol(b,m):
 func update(b):
  if active==null:return
  if active.kind==GUNSHIP:
-  if b.clock>=active.until:active=null
+  if b.clock>=active.until:
+   active.airframe.hp=0
+   active=null
   else:patrol(b,active)
   return
  for hit in active.hits:

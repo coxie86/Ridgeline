@@ -48,7 +48,7 @@ func run():
  var saved=yard.progress
  e.stock[0]=Vector3.ZERO
  var loc=origin+Vector2(30,0)
- assert(b.place(loc,7).begins_with("Queued"))
+ assert(b.place(loc,5).begins_with("Queued"))
  var post=b.posts.back()
  g.command(10)
  g.mouse=g.hud.map_xy(loc)

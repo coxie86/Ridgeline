@@ -23,7 +23,7 @@ func run():
  assert(not entry[0].visible and entry[3].visible)
  print("PASS single garrison and collapse")
  a.p=Vector2(-122,0)
- a.hp=80
+ a.hp=77
  b.medical_step(.05)
  assert(b.remains.size()==1 and b.wounded.size()==1)
  b.wounded[0].left=.02

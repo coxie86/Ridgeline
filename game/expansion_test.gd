@@ -5,16 +5,14 @@ func _init():
  var heavy=b.spawn(0,1,"HVI",0)
  var truck=b.spawn(0,1,"RKT",2)
  var p=Vector2(-62,20)
- for i in [7,8,9]:
-  eng.p=p+Vector2((i-7)*10,0)
+ for i in [5,8,9]:
+  eng.p=p+Vector2((0 if i==5 else (i-7)*10),0)
   assert(b.place(eng.p,i).begins_with("Queued"))
   assert(b.work_post(eng,6.1))
  heavy.p=p
  b.order([heavy],p)
  b.think(heavy,.05)
- assert(b.entrenched(heavy))
- assert(b.protection(p,heavy)<.3)
- print("PASS trench construction and occupation")
+ assert(b.place(p,7)=="Unavailable")
  eng.p=Vector2(-110,10)
  assert(b.visible_at(p+Vector2(150,0)))
  b.posts[1].hp=0

@@ -42,21 +42,91 @@ static func eligible(u,v):
  return not v.tank and v.side==u.side and not v.retreat and not v.forced_return and v.hp>0 and v.wall<0
 
 static func request_pickup(b,u,v):
- if u.cargo!=null or u.retreat or not eligible(u,v):return "Pickup unavailable"
+ if u.k not in ["TH","IFV"] or u.hp<=0 or u.retreat or u.has("second") or u.pickup or not eligible(u,v) or v.has("aboard") or v.has("ferry") or v.has("ride"):return "Pickup unavailable"
+ if b.ocean and not u.air and u.p.x*v.p.x<0:return "Use a sea transport"
  if not u.moving and u.p.distance_to(v.p)<8:return cargo_action(b,u,v)
- b.order([u],v.p)
+ var meet=u.p.lerp(v.p,.65)
+ if not b.passable(meet) or (b.ocean and meet.x*v.p.x<=0):meet=v.p
+ b.order([u],meet)
+ b.order([v],meet)
+ v.ride=u.id
  u.pickup=v.id
- return "Picking up "+v.k
+ u.timeout=b.clock+30+u.p.distance_to(v.p)/minf(u.stats.speed,v.stats.speed)*2
+ return "Rendezvous with "+v.k
+
+static func deliver(b,u,p):
+ if u.cargo==null or u.retreat or not b.passable(p) or b.open_water(p) or (b.ocean and not u.air and u.p.x*p.x<0):return "Choose accessible ground"
+ b.order([u],p)
+ u.delivery=p
+ u.timeout=b.clock+40+2*u.p.distance_to(p)/u.stats.speed
+ return "Unloading on arrival"
+
+static func shuttle(b,u,dt):
+ if u.has("ride"):
+  if u.hp>=24 and u.morale>12 and not u.retreat and b.army.any(func(t):return t.id==u.ride and t.hp>0 and t.pickup==u.id and not t.retreat):
+   u.task="Rendezvous"
+   u.moving=false
+   u.pack=maxf(0,u.pack-dt)
+   u.incoming-=dt
+   b.move(u,u.target,dt)
+   return true
+  u.erase("ride")
+ if not u.get("pickup",0) and not u.has("delivery"):return false
+ if u.retreat or u.hp<=35 or b.clock>u.timeout:
+  u.pickup=0
+  u.erase("delivery")
+  b.order([u],null)
+  return false
+ var rider=null
+ var goal=u.target
+ if u.pickup:
+  for v in b.army:
+   if v.id==u.pickup and v.get("ride",0)==u.id and eligible(u,v):rider=v
+  if rider==null:
+   b.order([u],null)
+   return false
+  if u.p.distance_to(goal)<5:goal=rider.p
+  if u.p.distance_to(rider.p)<6:goal=u.p
+ u.task="Pickup" if rider!=null else "Deliver"
+ u.moving=false
+ u.incoming-=dt
+ if u.air:travel(b,u,goal,dt)
+ elif u.p.distance_to(goal)>3:b.move(u,goal,dt)
+ if u.moving or u.p.distance_to(rider.p if rider!=null else goal)>=8:return true
+ var onward=u.get("route_drop")
+ var result=cargo_action(b,u,rider)
+ if rider!=null and rider.has("aboard") and onward!=null:
+  deliver(b,u,onward)
+  u.capture_drop=onward
+ elif rider==null and u.cargo==null:b.order([u],null)
+ elif result=="Move over clear ground":u.erase("delivery")
+ return true
+
+static func raid(b,s):
+ if not b.response.enabled[s]:return
+ for u in b.army:
+  if u.k not in ["TH","IFV"] or u.side!=s or u.hp<75 or u.target!=null or u.retreat or u.hold or u.pursuit or u.cargo!=null or u.incoming>0 or u.has("operation") or u.has("relief") or u.has("reserve_at"):continue
+  for site in b.supply.depots:
+   if site.busy or site.owner==s or site.p.distance_to(u.p)<85 or not b.passable(site.p) or (b.ocean and not u.air and site.p.x*u.p.x<0):continue
+   if b.army.any(func(v):return (v.side==s or v.seen) and v.p.distance_to(site.p)<35):continue
+   for v in b.army:
+    if v.side!=s or v.k not in ["RIF","HVI","AT"] or not b.response.available(v) or v.wall>=0 or v.has("reserve_at") or v.has("operation") or v.has("guard_site") or v.has("relief") or u.p.distance_to(v.p)>85:continue
+    request_pickup(b,u,v)
+    if not u.pickup and u.cargo==null:continue
+    if u.pickup:u.route_drop=site.p
+    elif u.cargo!=null:deliver(b,u,site.p)
+    u.capture_drop=site.p
+    return
 
 static func cargo_action(b,u,requested=null):
- if u.k!="TH" or u.hp<=0 or u.retreat:return "Select an available transport"
- if b.city and u.cargo!=null and not u.moving:
+ if u.k not in ["TH","IFV"] or u.hp<=0 or u.retreat:return "Select an available transport"
+ if requested==null and u.k=="TH" and b.city and u.cargo!=null and not u.moving:
   for i in b.walls.size():
    var w=b.walls[i]
    if w.has("roof") and u.p.distance_to(w.p+Vector2(0,-16))<11:return b.drop_order(u,i)
- if u.moving:return "Hover before loading or unloading"
- if requested!=null and u.cargo!=null:return "Transport full"
- if u.cargo==null:
+ if u.moving:return "Stop before loading or unloading"
+ if requested!=null and u.has("second"):return "Transport full"
+ if u.cargo==null or requested!=null:
   var nearest=null
   var reach=8.0
   for v in b.army:
@@ -65,22 +135,24 @@ static func cargo_action(b,u,requested=null):
    if d<reach:
     reach=d
     nearest=v
-  if nearest==null:return "Hover within 8 of friendly infantry in the open"
+  if nearest==null:return "Move within 8 of friendly infantry in the open"
   if nearest.minigun:nearest.spin=0.0
   b.order([nearest],null)
   b.disband(nearest)
   b.army.erase(nearest)
   nearest.aboard=true
   b.order([u],u.p)
-  u.cargo=nearest
+  if u.cargo==null:u.cargo=nearest
+  else:u.second=nearest
   return "Boarded "+nearest.k
  for j in 16:
   var p=u.p+Vector2.from_angle(j*2.4)*(1+j*.25)
-  if not b.in_bounds(p) or not b.passable(p) or (not b.ash and abs(p.x)<5 and abs(p.y-b.crossing(p.y))>2):continue
+  if not b.in_bounds(p) or not b.passable(p) or b.open_water(p) or (not b.ash and abs(p.x)<5 and abs(p.y-b.crossing(p.y))>2):continue
   if b.army.any(func(v):return not v.air and v.p.distance_to(p)<2.4):continue
   if (b.bases+b.posts+b.walls+b.supply.yards[0]+b.supply.yards[1]).any(func(a):return a.p.distance_to(p)<3):continue
   var v=u.cargo
-  u.cargo=null
+  u.cargo=u.get("second")
+  u.erase("second")
   u.doors=[null,null]
   u.pursuit=0
   v.p=p
@@ -92,7 +164,8 @@ static func cargo_action(b,u,requested=null):
   v.erase("aboard")
   b.army.append(v)
   b.enlist(v)
-  b.order([v],p)
+  b.order([v],u.get("capture_drop",p))
+  if u.cargo!=null:return cargo_action(b,u)
   return "Deployed "+v.k
  return "Move over clear ground"
 
@@ -189,7 +262,7 @@ static func service(b,u,dt):
 
 static func crew(u):
  if u.cargo==null:return 0
- return mini(2,ceili(u.cargo.hp*u.cargo.stats.troops/100))
+ return 2 if u.has("second") else mini(2,ceili(u.cargo.hp*u.cargo.stats.troops/100))
 
 # Door 0 covers port and door 1 starboard. A lone gunner takes the nearer threat.
 static func door_fire(b,u,lock,dt):
@@ -231,18 +304,6 @@ static func transport(b,u,lock,dt):
    u.altitude=move_toward(u.altitude,b.walls[u.drop].roof+3,dt*9)
    if absf(u.altitude-b.walls[u.drop].roof-3)<.05:b.finish_drop(u)
   return
- if u.pickup:
-  var squad=null
-  for v in b.army:
-   if v.id==u.pickup and eligible(u,v):squad=v
-  if squad==null:
-   b.order([u],u.p)
-   dest=u.p
-  else:
-   u.task="Pickup"
-   travel(b,u,u.p if u.p.distance_to(squad.p)<6 else squad.p,dt)
-   if not u.moving and u.p.distance_to(squad.p)<8:cargo_action(b,u,squad)
-   return
  var face=Vector2.ZERO
  if lock!=null and crew(u)>0:
   var bearing=u.p.direction_to(lock.p)
@@ -516,7 +577,7 @@ static func advance(b,u,dt):
 
 static func guide(b,r):
  var v=r.lock
- if v.hp<=0 or not b.army.has(v):
+ if v.hp<=0 or (not v.has("gunship") and not b.army.has(v)):
   r.erase("lock")
   return
  var point=Vector3(v.p.x,b.surface(v.p)+(v.altitude if v.air else .85),v.p.y)
@@ -528,7 +589,7 @@ static func guide(b,r):
    r.guided_at=r.time
   var dt=maxf(0,minf(b.clock,r.deadline)-r.guided_at)
   r.guided_at=b.clock
-  r.chase_pos=r.chase_pos.move_toward(point,45*dt)
+  r.chase_pos=r.chase_pos.move_toward(point,(80 if v.has("gunship") else 45)*dt)
   var remaining=r.chase_pos.distance_to(point)
   if remaining>.001 and b.clock>=r.deadline:
    r.erase("lock")

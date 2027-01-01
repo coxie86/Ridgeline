@@ -124,7 +124,7 @@ func review(b,s):
     if fit<=0:continue
     var eta=distance/u.stats.speed
     if eta>150:continue
-    var cost=(eta+(3 if u.deployed else 0))/fit*(.6 if u.has("reserve_at") else 1.0)
+    var cost=(eta+(3 if u.deployed else 0))/fit*((.18 if task.priority>=3 else .95) if u.has("reserve_at") else 1.0)
     if cost<best:
      chosen=u
      best=cost
