@@ -5,7 +5,7 @@ var textures={}
 
 func icon(kind,scale_factor):
  var img=Image.create(36,36,false,Image.FORMAT_RGBA8)
- var tint={"build":"ffcb51","load":"5de7ff","unload":"ffbf54","move":"75fa8b","garrison":"ffdb50","attack":"ff4741","blocked":"c0c9ca","aid":"6fffe3","aim":"ffbc5b"}[kind]
+ var tint={"repair":"61e7bd","build":"ffcb51","load":"5de7ff","unload":"ffbf54","move":"75fa8b","garrison":"ffdb50","attack":"ff4741","blocked":"c0c9ca","aid":"6fffe3","aim":"ffbc5b"}[kind]
  var arrow=PackedVector2Array([Vector2(2,2),Vector2(29,13),Vector2(18,17),Vector2(13,29)])
  for x in 36:
   for y in 36:
@@ -20,6 +20,7 @@ func icon(kind,scale_factor):
     "load","unload":
      var row=y if kind=="load" else 36-y
      fill=(d.x<=11 and row<=6 and row>=4) or (d.x<=2 and row>=10 and row<=31) or (d.x<=10 and absf(row-10-d.x)<2.5)
+    "repair":fill=(abs(x+y-36)<4 and x>4 and x<25) or (pt.distance_to(Vector2(25,11))<9 and (x<25 or y>11))
     "aid":fill=minf(d.x,d.y)<4 and maxf(d.x,d.y)<13
     "blocked":fill=absf(d.length()-11)<1.7 or (abs(x-y)<3 and d.length()<11)
    if fill:

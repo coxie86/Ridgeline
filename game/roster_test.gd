@@ -2,7 +2,7 @@ extends SceneTree
 
 func _init():
  var battle=load("res://battle.gd")
- var expected={"FLK":4,"RIF":0,"MG":8,"ENG":5,"LT":3,"HT":2,"SNP":2,"MTR":3,"AT":6,"MED":6,"IFV":3,"ART":2,"HVI":8,"RKT":1,"AH":2,"TH":2,"JET":2,"DRN":2}
+ var expected={"4WD":6,"FLK":4,"RIF":0,"MG":8,"ENG":5,"LT":3,"HT":2,"SNP":2,"MTR":3,"AT":6,"MED":6,"IFV":3,"ART":2,"HVI":8,"RKT":1,"AH":2,"TH":2,"JET":2,"DRN":2}
  for scale in [1,2,4]:
   for k in expected:
    var b=battle.new(false,0,true)

@@ -105,15 +105,15 @@ func run():
  var doctor=field.army.filter(func(z):return z.k=="MED")[0]
  doctor.p=Vector2(-201,0)
  runner.p=doctor.p
- runner.hp=80
+ runner.hp=100-200.0/9
  field.medical_step(.05)
  for i in 65:field.medic(doctor,.05)
  field.medical_step(.05)
- check(field.wounded.any(func(w):return w.unit==runner.id and w.stable) and runner.hp==80,"stabilisation only")
+ check(field.wounded.any(func(w):return w.unit==runner.id and w.stable) and is_equal_approx(runner.hp,100-200.0/9),"stabilisation only")
  for i in 130:
   field.medic(doctor,.05)
   field.medical_step(.05)
- check(runner.hp>=80 and field.rescues[0]>0,"on-site recovery")
+ check(runner.hp>=77 and field.rescues[0]>0,"on-site recovery")
  var gun=field.spawn(0,2,"ART",3)
  gun.mark=gun.p+Vector2(22,0)
  gun.still=3

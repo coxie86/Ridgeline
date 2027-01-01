@@ -25,7 +25,7 @@ func run():
  wheel.pressed=true
  wheel.position=Vector2(660,410)
  wheel.button_index=MOUSE_BUTTON_WHEEL_DOWN
- for i in 12:g._input(wheel)
+ for i in 15:g._input(wheel)
  assert(g.cam.size==180 and g.strategy==10)
  wheel.button_index=MOUSE_BUTTON_WHEEL_UP
  var span=g.hud.MAP.size.x
@@ -52,7 +52,7 @@ func run():
  await process_frame
  await process_frame
  g=current_scene
- assert(g.sim.clock==0 and g.paused and not g.menu_open and g.sim.army.is_empty())
+ assert(not g.paused and not g.menu_open and g.sim.army.is_empty())
  g.command(-1)
  await process_frame
  await process_frame

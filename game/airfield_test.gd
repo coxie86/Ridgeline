@@ -54,7 +54,9 @@ func run():
  lift.flares=0
  var passenger=b.spawn(0,1,"RIF",0)
  passenger.p=lift.p
+ lift.altitude=b.Air.LANDED
  assert(b.Air.cargo_action(b,lift).begins_with("Boarded"))
+ lift.altitude=b.Air.HEIGHT
  var carried=lift.cargo
  gun.p=field.p+Vector2(10,0)
  b.think(lift,.05)

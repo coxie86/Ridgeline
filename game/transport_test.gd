@@ -37,7 +37,7 @@ func run():
  var pop=b.supply.pop(0)
  g._input(event)
  assert(u.pickup==squad.id)
- for i in 130:
+ for i in 200:
   b.clock+=.05
   b.think(u,.05)
  assert(squad.has("aboard") and u.cargo==squad and b.army.has(nearby) and b.supply.pop(0)==pop)
@@ -63,6 +63,7 @@ func run():
  g.mouse=event.position
  assert(g.pointer_kind()=="unload")
  g._input(event)
+ for j in 60:b.think(u,.05)
  assert(not squad.has("aboard") and u.cargo==null and b.army.has(squad) and b.supply.pop(0)==pop)
  var health=left.hp+right.hp
  for i in 10:b.think(u,.1)

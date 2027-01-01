@@ -334,6 +334,21 @@ func flak_mount(root,suit,col,emitter=false):
  fit_barrel(mount,hinge,tip,.13)
 
 func unit(u):
+ if u.k=="4WD":
+  var scout=Node3D.new()
+  box(0,.76,0,3.8,.68,1.83,"515b47")
+  box(-.28,1.38,0,2.42,.73,1.69,"65735a")
+  box(-.28,1.78,0,2.48,.12,1.8,TEAM[u.side])
+  box(.95,1.45,0,.1,.41,1.54,"243946")
+  box(-.9,2.2,.44,.04,.92,.04,INK)
+  for d in [-1,1]:
+   box(1.92,.88,.65*d,.08,.19,.31,"ffecaf")
+   for x in [-1.22,1.22]:
+    shaft(Vector3(x,.51,.76*d),Vector3(x,.51,1.13*d),.98,INK)
+    shaft(Vector3(x,.51,1.13*d),Vector3(x,.51,1.16*d),.46,"747765")
+    box(x*.46-.23,1.46,.86*d,.96,.4,.05,"243946")
+  flush(scout)
+  return scout
  if u.k in ["UGV","HKD"]:
   painting_armour=true
   var drone_model=ground_drone(u.side) if u.k=="UGV" else hunter_drone(u.side)
@@ -1065,6 +1080,12 @@ func fit_gauss(actor):
  flush(assembly)
  for man in actor.get_children():
   man.get_node("Body").add_child(assembly.duplicate())
+  for side in [-1,1]:
+   box(-.21,.38,.24*side,.18,.82,.13,"36424a")
+   box(-.11,.63,.33*side,.47,.21,.2,"697884")
+   box(-.12,.73,.33*side,.21,.03,.16,"64dbff")
+   box(-.06,-.39,.17*side,.15,.66,.12,"46535a")
+  flush(man.get_node("Body"))
  assembly.free()
 
 func fit_pulse(actor):

@@ -67,7 +67,7 @@ func run():
  foe.sail_speed=10
  assert(b.lead_point(ship,foe,"RAIL").y<b.lead_point(ship,foe,"ART").y)
  var land=load("res://battle.gd").new(false,0).supply
- assert(land.tech_count()==e.NAVAL_RAIL and land.research(0,e.NAVAL_RAIL).contains("naval"))
+ assert(land.tech_count()==e.TECH.size() and land.research(0,e.NAVAL_RAIL).contains("naval"))
  print("PASS cruiser tier, Armory, visuals, fleet upgrade, salvo, penetration, lead and land map exclusion")
  quit()
 

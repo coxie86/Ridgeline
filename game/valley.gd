@@ -25,10 +25,11 @@ var hud=preload("res://command.gd").new()
 var focus=Vector3.ZERO
 var yaw=.33
 var pitch=.86
+var zoom_steps=0
 var last_limit=-2000
 const MAX_ZOOM=180.0
 var menu_open=false
-var paused=true
+var paused=false
 var rate=1
 var selected=[]
 var facing_press_pos=Vector2.ZERO
@@ -104,6 +105,7 @@ func site_at(pos,on_map):
  return best
 
 var action=-1
+var napalm_start=null
 var caster=null
 var placing=-1
 var clinics=[]
@@ -397,7 +399,7 @@ func aim_direct(u,gun,goal,index):
   return motion.aim_gun(mount,goal,true)
  var man=actor.get_child(index)
  if gun=="MG":
-  return aim_bore(man.get_node("Gun"),Vector3(1.67 if u.minigun else 1.41,1.24,.14),Vector3(.32,1.24,.14),goal)
+  return aim_bore(man.get_node("Gun"),Vector3(1.67 if u.minigun else 1.41,1.24,.14),Vector3(.32,1.24,.14),goal,.74 if u.minigun else 1.0)
  var body=man.get_node("Body")
  var length=kit.PULSE_TIP if gun=="PULSE" else kit.GAUSS_TIP if gun=="GAUSS" else kit.HEAVY_TIP if gun=="HVI" else 1.42 if gun=="SNP" else .78 if gun in ["SMG","MED"] else 1.07
  var tip=Vector3(.924,.55,.245) if gun=="AT" else Vector3(length,.453,.137)
@@ -466,7 +468,7 @@ func delayed_fire():
   if f.index>=ceili(u.hp*u.stats.troops/100) or u.p.distance_to(f.origin)>3:continue
   var end=f.ray.end
   var start=remember_shot(u,f.gun,end,f.index)
-  draw_round(start,end,false,f.gun,u.p,f.target,u)
+  draw_round(start,end,u.minigun,f.gun,u.p,f.target,u)
 
 func trace(a,b,gun,source=null):
  if gun=="MICROWAVE":
@@ -525,7 +527,7 @@ func trace(a,b,gun,source=null):
     for soldier in victims.get_children():
      if soldier.visible and soldier.position.length()<5:
       targets.append(soldier.global_position+Vector3.UP*(1.04-.66*soldier.get_meta("prone",0.0)))
-   for index in range(sim.first_shooter(source,gun),1 if gun=="MG" else count):
+   for index in range(sim.first_shooter(source,gun),1 if gun=="MG" and not rotary else count):
     if not targets.is_empty():finish=targets[(index+source.id)%targets.size()]
     var first=sim.first_shooter(source,gun)
     if index!=first:
@@ -576,7 +578,6 @@ func _ready():
  sim.command_fog=fog
  sim.cfg.population=cap
  sim.opening()
- if city:sim.ash.index_doors()
  sim.muzzle_provider=launch_anchor
  motion.setup(self)
  explored.fill(Color("081522ef"))
@@ -757,6 +758,14 @@ func sync_deployment(u,actor):
 
 var drone_nodes=[]
 func sync_drones():
+ while not sim.sight.flattened.is_empty():
+  var parcel=sim.sight.flattened.pop_back()
+  kit.clear_ground(Rect2(parcel+Vector2(10000,10000),Vector2.ZERO).grow(.5))
+  var rubble=at(parcel)
+  kit.collapse(Vector3.ZERO)
+  kit.flush(rubble)
+  rubble.scale=Vector3(4,1,4)
+  if not fog or sim.visible_at(parcel):audio.at(self,"collapse",parcel)
  while drone_nodes.size()>sim.drones.size():
   drone_nodes.pop_back().queue_free()
  for i in sim.drones.size():
@@ -936,7 +945,7 @@ func sync():
    actors[u.id]=sim.ash.model(kit,u) if u.has("naval") else kit.unit(u)
    add_child(actors[u.id])
   var a=actors[u.id]
-  a.visible=(not u.side or (not u.get("cloaked",false) and (not fog or u.seen))) and not indoors(u)
+  a.visible=not u.has("parked") and (not u.side or (not u.get("cloaked",false) and (not fog or u.seen))) and not indoors(u)
   if a.visible and not u.air and not u.has("naval") and not sim.on_roof(u) and Rect2(-40,-40,1440,860).has_point(unit_screen(u)):
    outline_actor(a,u)
   if u.has("naval"):
@@ -952,9 +961,13 @@ func sync():
    kit.fit_gauss(a)
    a.set_meta("gauss",true)
   if u.minigun:
-   var weapon=a.get_child(0).get_node("Gun")
-   if not weapon.has_node("Barrels"):kit.rotary(weapon)
-   weapon.get_node("Barrels").rotation.x=u.angle
+   for man in a.get_children():
+    if not man.has_node("Gun"):man.add_child(a.get_child(0).get_node("Gun").duplicate())
+    var weapon=man.get_node("Gun")
+    if not weapon.has_node("Barrels"):kit.rotary(weapon)
+    weapon.scale=Vector3.ONE*.74
+    weapon.get_node("Stand").visible=false
+    weapon.get_node("Barrels").rotation.x=u.angle
   motion.pose(self,u,a)
   if indoors(u):
    var house=sim.walls[u.wall]
@@ -1012,6 +1025,7 @@ func toggle_menu():
  hud.queue_redraw()
 
 func command(i):
+ napalm_start=null
  if strategy in [51,52] and not menu_open and i in [-61,-62,-63,-64]:
   var ai=sim.response
   if i==-61:ai.auto_strikes=not ai.auto_strikes
@@ -1197,7 +1211,7 @@ func command(i):
   strategy=0 if i==58 else i
   expiry=0
   return
- if i>=100 and (strategy or i not in [160,161,166]):
+ if i>=100 and (strategy or i not in [160,161,166,236]):
   for t in sim.teams:
    if t.side==0 and t.id==i-100:
     selected=t.members.duplicate()
@@ -1281,7 +1295,7 @@ func command(i):
   if selected.is_empty():return
   caster=selected[0]
   action=i
-  message({160:"Choose bomb target",161:"Choose napalm target",60:"Click a spotted enemy",61:"Choose frag target • auto approach",62:"Choose smoke target • auto approach",63:"Left click to aim   /   Esc cancels",64:"Choose a wounded soldier",66:"Choose a damaged friendly vehicle"}[i])
+  message({160:"Choose bomb target",161:"Drag a napalm run up to 90 m",60:"Click a spotted enemy",61:"Choose frag target • auto approach",62:"Choose smoke target • auto approach",63:"Left click to aim   /   Esc cancels",64:"Choose a wounded soldier",66:"Choose a damaged friendly building or vehicle"}[i])
   return
  if i==65:
   for u in selected:
@@ -1292,6 +1306,9 @@ func command(i):
   return
  if i==49 and sim.clock==0:
   get_tree().change_scene_to_file("res://Setup.tscn")
+  return
+ if i==-505:
+  message(econ.recruit(0,"4WD",lane,false,facility))
   return
  if i==-40:
   message(econ.recruit(0,"FLK",lane,false,facility))
@@ -1330,6 +1347,7 @@ func command(i):
    message("Automatic assignments restored")
   5:
    for u in selected:
+    if u.k=="JET":u.park_after=true
     sim.retreat_to_hq(u)
    message("Returning to airfield" if selected.all(func(v):return v.air) else "Retreat to HQ" if selected.any(func(v):return not v.tank) else "Returning to HQ for refit")
   6:
@@ -1366,6 +1384,18 @@ func _notification(what):
   facing_press_group=[]
   dragging=false
 
+func repair_at(pos):
+ var score=32
+ var best=null
+ for a in sim.army+sim.posts+sim.supply.yards[0]+sim.bases:
+  if not sim.repairable(a,0):continue
+  var dist=minf(pos.distance_to(screen(a.p,1)),pos.distance_to(screen(a.p,3)))
+  if a.has("index") and sim.supply.footprint(a.p,a.kind).has_point(ground(pos)):dist=0
+  if dist<score:
+   score=dist
+   best=a
+ return best
+
 func enemy_at(pos):
  var best=null
  var score=INF
@@ -1401,6 +1431,17 @@ func enemy_at(pos):
   if hit and distance<score:
    score=distance
    best=v
+ if best==null and action==60:
+  var ground_point=ground(pos)
+  var lot=sim.ash.street_at(cam.project_ray_origin(pos),cam.project_ray_normal(pos),ground_point) if city else null
+  if lot==null:
+   for w in sim.walls:
+    if w.has("building_id") and w.hp>0 and (w.p.distance_to(ground_point)<3 or (w.has("roof") and w.p.distance_to(ground_point+Vector2(0,16))<12)):
+     lot=w
+     break
+  if lot!=null:
+   var house=sim.house_target(lot)
+   if sim.selectable_enemy(house):return house
  return best
 
 func cancel_strike():
@@ -1654,7 +1695,8 @@ func pointer_kind():
  if strategy or dragging or middle_down or sim.victor>=0 or selected.is_empty():return ""
  if hud.over_ui(mouse):return ""
  if action==90:return "move" if sim.site_error(ground(mouse),placing)=="" else "blocked"
- if action in [64,66]:return "aid"
+ if action==66:return "repair" if repair_at(mouse)!=null else "blocked"
+ if action==64:return "aid"
  if action==sim.MINE_ACTION and sim.mine_error(0,ground(mouse))!="":return "blocked"
  if action==60:return "attack"
  if action>=0:return "aim"
@@ -1723,8 +1765,6 @@ func _input(e):
    elif e.keycode in [KEY_ESCAPE,KEY_B]:command(58)
    elif e.keycode==KEY_L:command(-80-(hud.layer+1)%hud.LAYERS.size())
    elif e.keycode==KEY_P:command(15)
-   elif e.keycode==KEY_SPACE:command(6)
-   elif e.keycode==KEY_TAB:command(7)
    elif e.keycode>=KEY_1 and e.keycode<=KEY_4:command(e.keycode-KEY_1)
    elif e.keycode==KEY_F:command(4)
    elif e.keycode==KEY_R:command(5)
@@ -1744,8 +1784,8 @@ func _input(e):
  if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_MIDDLE:
   middle_down=e.pressed
  if e is InputEventKey and e.pressed and not e.echo:
-  var index=[KEY_1,KEY_2,KEY_3,KEY_4,KEY_F,KEY_R,KEY_SPACE,KEY_TAB,KEY_HOME,KEY_N,KEY_B].find(e.keycode)
-  if index>=0:command(index)
+  var index=[KEY_1,KEY_2,KEY_3,KEY_4,KEY_F,KEY_R,0,0,KEY_HOME,KEY_N,KEY_B].find(e.keycode)
+  if index>=0 and index not in [6,7]:command(index)
   if e.keycode==KEY_P:command(15)
   if e.keycode==KEY_ESCAPE:
    stop_camera()
@@ -1777,7 +1817,10 @@ func _input(e):
   if hud.over_ui(mouse):return
   if action>=0:
    if action==236:
-    if selected.has(caster):message(sim.Air.deliver(sim,caster,ground(mouse)))
+    if selected.has(caster):
+     var feedback=sim.Air.deliver(sim,caster,ground(mouse))
+     message(feedback)
+     if not caster.has("delivery"):return
    elif action==90:
     var result=sim.engineer_place(caster,ground(mouse),placing)
     message(result)
@@ -1792,21 +1835,24 @@ func _input(e):
     var result=sim.focus_fire(selected,enemy_at(mouse))
     message(result.message)
     if not result.ok:return
+   elif action==161:
+    napalm_start=ground(mouse)
+    return
    elif action==66 and caster!=null:
-    var point=ground(mouse)
-    var near=22
-    for v in sim.army:
-     if v.side or v.air or not v.tank or v.hp>=100:continue
-     var dist=(unit_screen(v)-Vector2(0,15)).distance_to(mouse)
-     if dist<near:
-      point=v.p
-      near=dist
-    message(sim.ability(caster,action,point))
+    var job=repair_at(mouse)
+    if job==null:return
+    message(sim.ability(caster,66,job.p))
    elif caster!=null and selected.has(caster):message(sim.ability(caster,action,ground(mouse)))
    action=-1
    return
   dragging=true
   origin=mouse
+ elif e.button_index==MOUSE_BUTTON_LEFT and not e.pressed and action==161 and napalm_start!=null:
+  if selected.has(caster):
+   message(sim.ability(caster,161,napalm_start))
+   if caster.has("payload"):caster.fire_line=(napalm_start+(ground(mouse)-napalm_start).limit_length(90)).clamp(-sim.extent,sim.extent)
+  napalm_start=null
+  action=-1
  elif e.button_index==MOUSE_BUTTON_LEFT and dragging and not e.pressed:
   dragging=false
   var rect=Rect2(origin,mouse-origin).abs()
@@ -1909,12 +1955,16 @@ func _input(e):
  elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP]:
   if e.button_index==MOUSE_BUTTON_WHEEL_DOWN and cam.size>=MAX_ZOOM-.01:
    var now=Time.get_ticks_msec()
-   if now-last_limit<750:
+   zoom_steps=zoom_steps+1 if now-last_limit<1250 else 1
+   if zoom_steps>=5:
+    zoom_steps=0
     last_limit=-2000
     command(10)
     return
    last_limit=now
-  else:last_limit=-2000
+  else:
+   last_limit=-2000
+   zoom_steps=0
   var point=plane_point(mouse)
   cam.size=clampf(cam.size*(.84 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.19),13,MAX_ZOOM)
   pan(point-plane_point(mouse))

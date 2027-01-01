@@ -37,6 +37,7 @@ func run():
  var squad=b.spawn(0,1,"RIF",0)
  heli.p=center+Vector2(112,0)
  squad.p=heli.p
+ heli.altitude=b.Air.LANDED
  assert(b.Air.cargo_action(b,heli,squad).begins_with("Boarded"))
  g.selected=[heli]
  g.sync()

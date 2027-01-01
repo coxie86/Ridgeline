@@ -77,27 +77,24 @@ func _init():
  var tank=b.spawn(1,1,"HT",0)
  tank.p=drone.p+Vector2(45,0)
  tank.seen=true
- for i in 4:
-  drone.cd=0
+ for i in 151:
   b.think(drone,.05)
-  b.think(drone,.05)
-  b.clock+=3
- check(drone.missiles==0 and b.rounds.size()==4 and b.rounds[0].lock==tank and tank.hp==100,"four missiles, no cooldown bypass")
+  b.clock+=.05
+ check(drone.missiles==0 and b.rounds.size()==16 and b.rounds[0].power==14.4 and tank.hp<100,"mini missiles and independent gun")
  b.rounds.clear()
  tank.seen=false
+ b.clock+=7
+ b.think(drone,.05)
+ check(drone.missiles==16 and drone.mags==2,"magazine refills")
  var inf=b.spawn(1,1,"RIF",0)
  inf.p=drone.p+Vector2(12,0)
  inf.seen=true
  drone.cd=0
+ drone.rocket_cd=0
+ drone.miss=0
+ b.supply.apply_tech(drone,b.supply.HUNTER_PULSE)
  b.think(drone,.05)
- check(inf.hp<100 and b.rounds.is_empty(),"pulse against infantry")
- b.clock+=10
- b.think(drone,.05)
- check(drone.missiles==4,"magazine refills")
- inf.hp=100
- drone.cd=0
- b.think(drone,.05)
- check(inf.hp<100 and drone.missiles==4,"pulse preserves loaded missiles")
+ check(inf.hp<100 and drone.missiles==15 and drone.pulse,"pulse and mini missile")
  for escape in [true,false]:
   b=B.new(false,0,true)
   var sam=b.post_data(Vector2(-130,0),0,10)

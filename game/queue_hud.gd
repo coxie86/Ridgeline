@@ -2,6 +2,7 @@ extends RefCounted
 
 # Single-stroke insignia on a 24-unit grid, rasterized once per HUD.
 const UNITS={
+ "4WD":["Armoured 4WD","M2 16V9H5L8 4H16L19 9H22V16ZM5 20H8M16 20H19M9 9H15"],
  "FLK":["Flak truck","M2 16H22V19H2ZM5 22H7M17 22H19M8 15L4 6M12 15V2M16 15L20 6"],
  "RIF":["Rifle squad","M3 20L17 6M14 6L18 10M6 14L10 18M16 7L21 2"],
  "MG":["Machine gun","M2 7H14V12H2ZM14 9H22M10 12L5 21M10 12L16 21"],
@@ -40,7 +41,11 @@ const TECH=[
  ["PLS","M2 12H7L10 3L14 21L17 12H22"],
  ["CLK","M2 12Q12 -2 22 12Q12 26 2 12ZM3 21L21 3"],
  ["MW","M3 12H9M10 7Q16 12 10 17M15 3Q25 12 15 21"],
- ["SEA","M2 15H22L18 20H6ZM6 12L16 2M12 12L21 3"]
+ ["SEA","M2 15H22L18 20H6ZM6 12L16 2M12 12L21 3"],
+ ["AT+","M2 20Q3 3 18 5M13 2L20 5L13 9M16 15H22M19 12V18"],
+ ["HK+","M2 7H7L10 3L14 21L17 12H22M3 18L10 12"],
+ ["GL","M2 19L18 3M9 20L21 8M2 12L12 2M13 18H22"],
+ ["AL","M2 4H22M12 4V13M3 19L12 11L21 19M7 22L12 17L17 22"]
 ]
 const HQ="M2 11L12 3L22 11M5 10V21H19V10M12 20V11M9 14L12 11L15 14"
 const RADAR="M3 8Q6 22 18 16ZM11 17L8 22H16M11 12L17 6M15 2Q22 2 22 9"
@@ -64,9 +69,11 @@ func rows(e):
  for i in active.size():
   var q=e.queues[0][i]
   var data=UNITS[q.k]
+  var version={"MG":5,"HVI":6,"RIF":9,"FLK":11,"HT":8,"CRS":12,"AT":13,"HKD":14,"UGV":15,"AH":16}.get(q.k,-1)
+  if e.unlocked[0].has(version):data=[e.TECH[version]+" • "+data[0],TECH[version][1]]
   var ready=e.ready_site(0,q.site)
   var state="Offline" if not ready else "Queued" if active[i]<0 else "Needs supplies" if q.stalled else "%ds"%ceili(q.left)
-  troops.append([q.k,data[1],data[0],state,1.0-float(q.left)/e.cfg.units[q.k].seconds,not ready or (active[i]>=0 and q.stalled),q.ticket])
+  troops.append([TECH[version][0] if e.unlocked[0].has(version) else q.k,data[1],data[0],state,1.0-float(q.left)/e.cfg.units[q.k].seconds,not ready or (active[i]>=0 and q.stalled),q.ticket])
  # HQ upgrades share the research row while training continues independently.
  var job=e.hq_work[0]
  if job!=null:
@@ -92,6 +99,7 @@ func rows(e):
   else:tech.append([TECH[i][0],TECH[i][1],e.TECH[i],"Complete",1,false,TECH[i][0]])
  if e.auto_research[0] and e.ready_site(0,4):
   for i in e.tech_count():
+   if i==e.NAVAL_RAIL and not e.maritime:continue
    if e.lab_position(0,i)>=0 or e.unlocked[0].has(i) or e.TECH_STAGE[i]>e.hq_tier[0]:continue
    tech.append([TECH[i][0],TECH[i][1],e.TECH[i],"Planned",0,false,TECH[i][0]])
  return [troops,tech]

@@ -5,14 +5,19 @@ const RADAR_RANGE=250
 const RANGE=200
 const JET_HEIGHT=52.0
 const RETURN_SPEED=.7
-const SORTIE_SECONDS=150.0
+const SORTIE_SECONDS=105.0
 
 static func fuel_capacity(b,speed):
  # Allow a round trip across the larger maps plus a reserve for runway traffic.
- return maxf(SORTIE_SECONDS,2*b.extent.length()*(1+1/RETURN_SPEED)/speed+40)
+ return maxf(SORTIE_SECONDS,1.65*b.extent.length()*(1+1/RETURN_SPEED)/speed+40)
 
 static func fly_jet(b,u,dt):
  var previous=u.p
+ if u.has("parked"):
+  u.task="In hangar"
+  u.moving=false
+  u.velocity=Vector2.ZERO
+  return
  if u.service_at<0:
   u.fuel=maxf(0,u.fuel-dt)
   var home=b.supply.yards[u.side][b.supply.AIRFIELD].p
@@ -44,7 +49,7 @@ static func eligible(u,v):
 static func request_pickup(b,u,v):
  if u.k not in ["TH","IFV"] or u.hp<=0 or u.retreat or u.has("second") or u.pickup or not eligible(u,v) or v.has("aboard") or v.has("ferry") or v.has("ride"):return "Pickup unavailable"
  if b.ocean and not u.air and u.p.x*v.p.x<0:return "Use a sea transport"
- if not u.moving and u.p.distance_to(v.p)<8:return cargo_action(b,u,v)
+ if not u.air and not u.moving and u.p.distance_to(v.p)<8:return cargo_action(b,u,v)
  var meet=u.p.lerp(v.p,.65)
  if not b.passable(meet) or (b.ocean and meet.x*v.p.x<=0):meet=v.p
  b.order([u],meet)
@@ -62,6 +67,11 @@ static func deliver(b,u,p):
  return "Unloading on arrival"
 
 static func shuttle(b,u,dt):
+ if u.has("rise"):
+  u.altitude=move_toward(u.altitude,HEIGHT,dt*6)
+  u.task="Lifting off"
+  if u.altitude>=HEIGHT:u.erase("rise")
+  return true
  if u.has("ride"):
   if u.hp>=24 and u.morale>12 and not u.retreat and b.army.any(func(t):return t.id==u.ride and t.hp>0 and t.pickup==u.id and not t.retreat):
    u.task="Rendezvous"
@@ -93,6 +103,18 @@ static func shuttle(b,u,dt):
  if u.air:travel(b,u,goal,dt)
  elif u.p.distance_to(goal)>3:b.move(u,goal,dt)
  if u.moving or u.p.distance_to(rider.p if rider!=null else goal)>=8:return true
+ if u.air:
+  if not b.passable(u.p) or b.open_water(u.p):
+   if rider==null:
+    b.order([u],null)
+    return true
+   u.target=rider.p
+   travel(b,u,rider.p,dt)
+   return true
+  u.task="Landing"
+  u.altitude=move_toward(u.altitude,LANDED,dt*6)
+  if u.altitude>LANDED:return true
+  u.rise=true
  var onward=u.get("route_drop")
  var result=cargo_action(b,u,rider)
  if rider!=null and rider.has("aboard") and onward!=null:
@@ -124,6 +146,7 @@ static func cargo_action(b,u,requested=null):
   for i in b.walls.size():
    var w=b.walls[i]
    if w.has("roof") and u.p.distance_to(w.p+Vector2(0,-16))<11:return b.drop_order(u,i)
+ if u.air and u.altitude>LANDED and requested==null and u.cargo!=null:return deliver(b,u,u.p)
  if u.moving:return "Stop before loading or unloading"
  if requested!=null and u.has("second"):return "Transport full"
  if u.cargo==null or requested!=null:
@@ -136,6 +159,7 @@ static func cargo_action(b,u,requested=null):
     reach=d
     nearest=v
   if nearest==null:return "Move within 8 of friendly infantry in the open"
+  if u.air and u.altitude>LANDED:return request_pickup(b,u,nearest)
   if nearest.minigun:nearest.spin=0.0
   b.order([nearest],null)
   b.disband(nearest)
@@ -407,7 +431,14 @@ static func runway(b,u,dt):
    u.flares=CAPACITY
    u.flare_ready=b.clock
    u.turnaround=0
-   u.departing=true
+   if u.has("park_after"):
+    u.erase("park_after")
+    u.parked=true
+    u.retreat=false
+    u.service_at=-1
+    u.target=null
+    u.p=pad.p+Vector2(-11,0)*b.supply.model_scale(5)
+   else:u.departing=true
  u.p=u.p.clamp(-b.extent,b.extent)
  u.velocity=(u.p-previous)/maxf(.001,dt)
  u.moving=u.velocity.length()>.1
@@ -439,7 +470,19 @@ static func jet(b,u,dt):
   var incendiary=u.get("payload",160)==161
   b.launch(u,dest,"ART",34 if incendiary else 110)
   var bomb=b.rounds.back()
-  bomb.radius=7.0
+  bomb.radius=11.0 if incendiary else 7.0
+  if incendiary and u.has("fire_line"):
+   var delta=u.fire_line-dest
+   var n=ceili(delta.length()/9)
+   for j in range(1,n+1):
+    var point=dest+delta*j/n
+    b.launch(u,point,"ART",25)
+    var extra=b.rounds.back()
+    extra.radius=11
+    extra.napalm=true
+    extra.time+=j*.14
+    extra.end+=j*.14
+   u.erase("fire_line")
   bomb.napalm=incendiary
   u.bombs-=1
   u.mg=4.5
@@ -488,7 +531,7 @@ static func update(b,u,dt):
  advance(b,u,dt)
  var jet=u.k=="JET"
  # Runway and pad animations own vertical motion until lift-off.
- if dropping or taking_off or (u.service_at>=0 and (jet or u.lift_time<1)):return
+ if u.has("parked") or dropping or taking_off or (u.service_at>=0 and (jet or u.lift_time<1)):return
  var ground=b.surface(u.p)
  var target=cruise_height(b,u.p,jet)
  # Sample ahead so ridges prompt a climb while craters never pull us down.
@@ -543,7 +586,7 @@ static func advance(b,u,dt):
   if not v.has("i") and not v.tank and distance<=u.stats.range and distance<near_gap:
    approach=v
    near_gap=distance
-  if not v.has("i") and not v.air and v.k not in ["HT","LT"] and distance<=b.SECONDARY.AH and gun_priority<nearest:
+  if not v.has("i") and not v.air and (u.get("laser",false) or v.k not in ["HT","LT"]) and distance<=b.SECONDARY.AH and gun_priority<nearest:
    soft=v
    nearest=gun_priority
   if u.k=="AH" and (v.tank or v.has("i")) and distance<=u.stats.range and priority<best:
@@ -571,7 +614,7 @@ static func advance(b,u,dt):
   u.gun_target=soft.p
   if u.mg<=0:
    b.fire(u,soft,true)
-   u.mg=.14
+   u.mg=.09 if u.get("laser",false) else .14
  travel(b,u,dest,dt,u.p.direction_to(victim.p) if victim!=null else Vector2.ZERO)
  if u.moving:u.task="Flying"
 
@@ -629,21 +672,23 @@ static func hunter(b,u,dt):
     u.forced_return=false
     u.target=null
     u.pursuit=0
-    u.missiles=4
+    u.missiles=16
+    u.mags=3
     u.erase("reload_at")
   return
- if u.missiles==0 and not u.has("reload_at"):u.reload_at=b.clock+12.0
- if u.missiles==0 and b.clock>=u.reload_at:
-  u.missiles=4
+ u.rocket_cd-=dt
+ if u.missiles==0 and u.mags>0 and b.clock>=u.get("reload_at",INF):
+  u.missiles=16
+  u.mags-=1
   u.erase("reload_at")
  var lock=b.contact(u)
  if lock==null:u.pursuit=0
  var goal=lock.p if lock!=null else u.target
- if goal==null:goal=b.points[u.lane].p
+ if goal==null:goal=b.escort(u,b.points[u.lane].p)
  var victim=null
  var best=INF
  for v in b.army+b.targets_sites:
-  if v.side==u.side or v.hp<=0 or v.get("air",false) or (not v.seen and v!=lock):continue
+  if v.side==u.side or v.hp<=0 or (not v.seen and v!=lock):continue
   if v.has("i") and not b.targetable(v):continue
   var dist=u.p.distance_to(v.p)
   if dist>u.stats.range:continue
@@ -664,15 +709,14 @@ static func hunter(b,u,dt):
   u.gun_time=b.clock
   u.bearing=face.angle()
   u.task="Engaging"
-  var armored=victim.tank and not victim.has("i")
-  var missile=armored and u.missiles>0
-  u.task="AT missile" if missile else "Pulse" if u.missiles else "Pulse / reloading"
-  if u.cd<=0:
-   if missile:
-    b.launch(u,victim.p,"AT",36,0,victim)
-    u.cd=3.0
-    u.missiles-=1
-    u.fired=b.clock
-    if not u.missiles:u.reload_at=b.clock+12.0
-   else:b.fire(u,victim)
+  u.task="Pulse" if u.pulse else "Gun"
+  if u.cd<=0:b.fire(u,victim)
+  if u.missiles>0 and u.rocket_cd<=0:
+   var guided=randf()<.7
+   var aim=victim.p if guided else victim.p+Vector2.from_angle(randf()*TAU)*randf_range(4,11)
+   b.launch(u,aim,"AT",14.4,0,victim if guided and not victim.has("i") else null,victim.altitude if not guided and victim.get("air",false) else -1.0)
+   b.rounds.back().mini=true
+   u.rocket_cd=.48
+   u.missiles-=1
+   if not u.missiles:u.reload_at=b.clock+6
  travel(b,u,goal,dt,face)

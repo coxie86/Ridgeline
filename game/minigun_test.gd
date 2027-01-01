@@ -38,7 +38,7 @@ func run():
  mg.cd=0
  assert(g.actors[mg.id].get_child(0).has_node("Gun/Barrels"))
  var ratio=(mg.stats.damage/mg.stats.reload)/(b.cfg.units.MG.damage/b.cfg.units.MG.reload)
- assert(ratio>1.2 and ratio<1.3)
+ assert(ratio>1.65 and ratio<1.8)
  mg.still=3
  for i in 11:
   b.clock+=.05
@@ -48,7 +48,7 @@ func run():
   b.clock+=.05
   b.think(mg,.05)
  var hits=ceili(20*b.direct_accuracy(mg,b.position_bonus(mg),mg.p.distance_to(enemy.p)))
- assert(hits==13 and g.motion.flashes.size()==20)
+ assert(hits==12 and g.motion.flashes.size()==20)
  assert(is_equal_approx(enemy.hp,100.0-hits*mg.stats.damage))
  assert(is_equal_approx(enemy.sup,hits*2.25) and enemy.sup<45)
  print("PASS 20 rounds in one second, sustained DPS ratio ",ratio)

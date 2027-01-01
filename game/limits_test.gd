@@ -18,6 +18,7 @@ func _init():
  var lift=b.spawn(0,1,"TH",4)
  lift.p=Vector2(-80,0)
  mortar.p=lift.p
+ lift.altitude=b.Air.LANDED
  assert(b.Air.cargo_action(b,lift).begins_with("Boarded"))
  assert(e.committed(0,"MTR")==1)
  for k in ["MTR","ART","RKT"]:

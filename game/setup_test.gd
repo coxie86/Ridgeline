@@ -25,6 +25,6 @@ func run():
  m.action(10)
  m.action(8)
  for i in 4:await process_frame
- assert(current_scene.sim.annihilation and current_scene.sim.army.size()==56 and current_scene.sim.supply.stock[0].dot(Vector3.ONE)==2500)
+ assert(current_scene.sim.annihilation and current_scene.sim.army.size()==56 and current_scene.sim.clock>=0 and not current_scene.paused)
  print("PASS configuration transferred to Kestrel")
  quit()

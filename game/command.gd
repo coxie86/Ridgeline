@@ -244,7 +244,7 @@ func _draw():
   var col=TEAM[u.side]
   var r=Rect2(p-Vector2(15,10),Vector2(30,20))
   draw_rect(r,col if selected else BG)
-  text(p+Vector2(0,3),"PLS" if u.pulse else "GSS" if u.gauss else "MINI" if u.minigun else u.k,11,BG if selected else col,true)
+  text(p+Vector2(0,3),"PLS" if u.pulse else "MW" if u.get("microwave",false) else "GSS" if u.gauss else "MINI" if u.minigun else u.k,11,BG if selected else col,true)
   bar(p+Vector2(-15,7),30,u.hp/100,col)
   if u.shield:
    bar(p+Vector2(-15,-14),30,u.charge/b.supply.SHIELD_HP,Color("53effa"),3)
@@ -297,7 +297,8 @@ func _draw():
  var label="%d selected"%game.selected.size()
  if game.selected.size()==1:
   var u=game.selected[0]
-  text(Vector2(21,731),"HP %d / 100"%ceili(u.hp),14,TEAM[0])
+  var capacity=133 if u.k in ["TH","IFV"] else 100
+  text(Vector2(21,731),"HP %d / %d"%[ceili(u.hp*capacity/100),capacity],14,TEAM[0])
   text(Vector2(132,731),"Morale %d"%clampi(ceili(u.morale),0,int(u.max_morale)),14,GOLD)
   label="%s %02d   /   %s"%[u.k,u.id,"Silent" if u.silent else u.task]
   if u.prone:label=u.k+"   Prone"
@@ -305,6 +306,7 @@ func _draw():
   elif b.position_bonus(u)==2:label=u.k+"   Garrisoned"
   elif u.dig>=0:label=u.k+("   Deployed" if u.dig>=4 else "   Deploy %.1fs"%(4-u.dig))
   if u.pulse:label=label.replace("RIF","Pulse")
+  if u.get("microwave",false):label=label.replace("FLK","MW")
   if u.gauss:label=label.replace("HVI","Gauss")
   if u.minigun:label=label.replace("MG","MINI")
   bar(Vector2(21,765),103,u.hp/100,TEAM[0])
@@ -313,7 +315,7 @@ func _draw():
  var single=game.selected[0] if game.selected.size()==1 else null
  var vehicle=single!=null and single.tank
  if not game.selected.is_empty():
-  if game.selected.any(func(v):return v.k not in ["MED","LST"]):button(60,263,723,112,"Target",game.action==60)
+  if game.selected.any(func(v):return v.k not in ["MED","LST","4WD"]):button(60,263,723,112,"Target",game.action==60)
   button(4,384,723,102,"F  Auto")
   button(5,495,723,105,"R  Refit")
   if game.selected.all(func(v):return v.k!="MED"):button(65,609,723,100,"Hold",game.selected.all(func(v):return v.hold))
@@ -396,7 +398,7 @@ func _draw():
    text(Vector2(1084,746),"%d/2 squads • "%count+single.task,14,GOLD)
    ring(single.p,8,GOLD)
   elif single.k=="HKD":
-   text(Vector2(724,746),"Hunter-killer   /   Missiles %d/4   •   "%single.missiles+single.task,15,GOLD)
+   text(Vector2(724,746),"Hunter-killer   /   Mini %d/16  •  %d spare mags  •  "%[single.missiles,single.mags]+single.task,15,GOLD)
   elif single.air:
    if single.k=="JET":
     button(160,710,723,110,"Bomb")
@@ -419,7 +421,7 @@ func _draw():
   text(Vector2(1080,755),"Right click an enemy to focus fire",14,GREY)
  if game.selected.size()==1:
   unit_stats(game.selected[0],b)
- else:text(Vector2(22,786),"WASD   Pan      •      Wheel   Zoom      •      Q / E   Rotate      •      T / G   Tilt      •      Space   Pause      •      Shift   Add      •      Esc   Clear      •      N   Setup      •      M   Sound      •      F11   Fullscreen",13,GREY)
+ else:text(Vector2(22,786),"WASD   Pan      •      Wheel   Zoom      •      Q / E   Rotate      •      T / G   Tilt      •      Shift   Add      •      Esc   Clear      •      N   Setup      •      M   Sound      •      F11   Fullscreen",13,GREY)
  section(strip(false))
  if b.victor<0:
   var e=b.supply
@@ -458,14 +460,20 @@ func _draw():
   text(Vector2(680,366),"VICTORY" if not b.victor else "DEFEAT",29,TEAM[b.victor],true)
   text(Vector2(680,396),b.reason,16,WHITE,true)
   button(9,595,415,170,"New match",true)
- elif game.age<game.expiry or game.paused or game.action>=0:
-  var msg=game.notice if game.age<game.expiry or game.action>=0 else ("SPACE   /   Start match    •    Squads advance automatically" if b.clock==0 else "PAUSED   /   Give orders, then press Space")
+ elif game.age<game.expiry or game.action>=0:
+  var msg=game.notice
   draw_rect(Rect2(450,652,460,35),BG)
   text(Vector2(680,675),msg,14,GOLD,true)
 
  elif show_reports and not b.response.history.is_empty() and b.clock-b.response.history[0].time<3:
   draw_rect(Rect2(450,652,460,35),BG)
   text(Vector2(680,675),b.response.history[0].text,14,GOLD,true)
+ if game.action==161 and game.napalm_start!=null:
+  var begin=game.napalm_start
+  var end=begin+(game.ground(game.mouse)-begin).limit_length(90)
+  draw_line(game.screen(begin),game.screen(end),Color(1,.45,.15,.45),maxf(3,game.cam_scale()*22),true)
+ if game.zoom_steps>0 and Time.get_ticks_msec()-game.last_limit<1250:
+  text(Vector2(680,642),"Keep scrolling out for Strategy  •  %d more"%(5-game.zoom_steps),18,GOLD,true)
  if game.menu_open:
   buttons.clear()
   draw_rect(Rect2(0,0,1360,800),Color(0.02,.05,.07,.64))
@@ -488,15 +496,16 @@ func unit_stats(u,b):
  var reach="%d–%d"%[stats.get("minimum",0),stats.range]
  var reload=stats.reload*(.85 if u.tank and b.supply.unlocked[u.side].has(3) else 1.0)
  var weapon="Damage %.1f    Range %s    Reload %.2fs"%[stats.damage,reach,reload]
- if u.get("microwave",false):weapon="3 × 34  •  165 m  •  "+("Cooling %.1fs"%u.cd if u.heat>=1 else "Heat %d%%"%roundi(u.heat*100))
+ if u.get("microwave",false):weapon="3 × 8.5  •  165 m  •  "+("Cooling %.1fs"%u.cd if u.heat>=1 else "Heat %d%%"%roundi(u.heat*100))
+ if u.k=="4WD":weapon="Unarmed • 215 m vision • Captures objectives"
  if u.k=="CRS":weapon="%s  •  3 × %d damage  •  %d m  •  %ds"%["Railguns" if u.rail else "Guns",stats.damage,stats.range,stats.reload]
  if u.k=="RIF":weapon="%s   Dmg %.1f   %d m   Hit %d–%d%%"%["Pulse" if u.pulse else "Rifle",stats.damage,stats.range,roundi(100*b.direct_accuracy(u,b.position_bonus(u),0)),roundi(100*b.direct_accuracy(u,b.position_bonus(u),stats.range))]
  if u.minigun:weapon="Damage %.2f    Range %s    20 rounds/s"%[stats.damage,reach]
  if u.k in ["TH","IFV"]:weapon="%d/2 squads  •  Right-click infantry to load"%b.supply.passengers(u).size()
  if u.k=="HT":weapon="%s %d m  /  %s %d m"%["Railgun" if u.rail else "AP cannon",stats.range,"Heavy pulse" if u.rail else "MG",b.secondary_range(u)]
- if u.k=="HKD":weapon="Pulse 9   /   AT missile 36   •   86 m   •   4 per magazine"
+ if u.k=="HKD":weapon=("Pulse" if u.pulse else "Gun")+" • Mini missiles %d/16 • %d spare mags"%[u.missiles,u.mags]
  if u.k=="JET":weapon="Fuel %d%%  •  %d missiles / %d bombs"%[ceili(100*u.fuel/u.capacity),u.missiles,u.bombs]
- if u.k=="AH":weapon="MG 84 m   /   Missiles 140 m   /   Damage 32"
+ if u.k=="AH":weapon=("Laser" if u.get("laser",false) else "MG")+" 84 m   /   Missiles 140 m   /   Damage 32"
  if u.k=="MED":weapon="Stabilise %ds    •    Treat on site 3s"%(2 if b.supply.unlocked[u.side].has(2) else 3)
  text(Vector2(21,788),people,14,WHITE)
  text(Vector2(145,788),"Kills  %d"%u.record.kills,14,GOLD)
@@ -557,7 +566,7 @@ func draw_mini(b):
  draw_rect(MINI,Color("93aaae"),false,1)
  draw_circle(mini_xy(Vector2(game.focus.x,game.focus.z)),2,WHITE)
 
-const RESEARCH_IDS=[85,86,87,88,89,37,38,93,94,39,-28,-138,-37]
+const RESEARCH_IDS=[85,86,87,88,89,37,38,93,94,39,-28,-138,-37,-501,-502,-503,-504]
 func panel(e):
  draw_rect(Rect2(980,76,368,622),BG)
  var site=game.facility
@@ -644,6 +653,7 @@ func panel(e):
   text(Vector2(998,249),"HQ TIER %d   /   ALL UNITS"%e.hq_tier[0],13,GOLD)
   var detail="Research once per match   •   MP / MAT / EN"
   for i in e.tech_count():
+   if i==e.NAVAL_RAIL and not e.maritime:continue
    var owned=e.unlocked[0].has(i)
    var status="Equipped" if owned else e.label(e.split(e.PRICE[i],"tech"))
    var place=e.lab_position(0,i)
@@ -651,7 +661,7 @@ func panel(e):
    if place>=0:status="Queued #%d"%(place+1) if place else "%ds left"%ceili(e.labs[0][0].left) if ready else "Offline"
    if e.TECH_STAGE[i]>e.hq_tier[0]:status="HQ Tier %d"%e.TECH_STAGE[i]
    var id=RESEARCH_IDS[i]
-   button(id,995,251+i*32,336,("Tank railguns" if i==e.RAIL else e.TECH[i])+"  /  "+status,owned or place>=0,32)
+   button(id,995,246+i*25,336,("Tank railguns" if i==e.RAIL else e.TECH[i])+"  /  "+status,owned or place>=0,25)
    if buttons[id].has_point(game.mouse):detail=e.BENEFIT[i]
   text(Vector2(997,690),detail,14,WHITE)
   return
@@ -675,7 +685,7 @@ func panel(e):
   for i in e.TYPES.size():
    var k=e.TYPES[i]
    if (k in ["AH","TH","JET"])!=aviation or (not aviation and e.vehicle(k)!=vehicles):continue
-   var title=["Rifle","MG","Engineer","Light tank","Heavy tank","Sniper","Mortar","AT","Medic","IFV","Artillery","Heavy inf","Rocket truck","Gunship","Transport","Jet","Drone team","Flak truck"][i]
+   var title=["Rifle","MG","Engineer","Light tank","Heavy tank","Sniper","Mortar","AT","Medic","IFV","Artillery","Heavy inf","Rocket truck","Gunship","Transport","Jet","Drone team","Microwave" if e.unlocked[0].has(e.MICROWAVE) else "Flak truck","4WD"][i]
    var spec=e.cfg.units[k]
    var limit=e.unit_limit(k)
    var label="%s   %ds"%[title,spec.seconds]
@@ -690,7 +700,7 @@ func panel(e):
    var tier=e.unit_stage(k)
    if tier>e.hq_tier[0]:label="%s • HQ T%d"%[title,tier]
    var spacing=49 if not vehicles and not aviation else 60
-   button(-40 if k=="FLK" else -24 if k=="DRN" else 53 if k=="JET" else 20+i,995+(row%2)*171,294+floor(row/2.0)*spacing,165,label,full)
+   button(-505 if k=="4WD" else -40 if k=="FLK" else -24 if k=="DRN" else 53 if k=="JET" else 20+i,995+(row%2)*171,294+floor(row/2.0)*spacing,165,label,full)
    text(Vector2(1000+(row%2)*171,342+floor(row/2.0)*spacing),e.label(e.unit_cost(k))+"   •   %d pop"%spec.pop,13,GREY)
    row+=1
  var q=[]
@@ -781,12 +791,16 @@ func tactical(b):
   var col=TEAM[r.side]
   if not game.fog or b.visible_at(p) or (r.get("aerial",false) and r.side==0):
    var xy=game.cam.unproject_position(pos)
+   if masked(pos):continue
    if r.k=="RAIL":
     var last=xy
     for j in range(1,10):
      var trail=b.flight_position(r,elapsed-j*.012)
      if game.fog and r.side and not b.visible_at(Vector2(trail.x,trail.z)):break
      var end=game.cam.unproject_position(trail)
+     if masked(trail):
+      last=end
+      continue
      draw_line(last,end,Color(.13,.62,1.0,(10-j)*.06),6,true)
      draw_line(last,end,Color(.72,.96,1.0,(10-j)*.11),2,true)
      last=end
@@ -800,6 +814,7 @@ func tactical(b):
      var center=game.cam.unproject_position(trail)
      if not Rect2(-120,-120,1600,1040).has_point(center):continue
      if game.fog and not (r.get("aerial",false) and r.side==0) and not b.visible_at(Vector2(trail.x,trail.z)):break
+     if masked(trail):continue
      game.damage.cloud(self,center+Vector2(age*rad*.56,age*rad*.17*sin(i)),max(1.4,rad*(.16+age*.83)),Color(.92,.91,.89,(1-age*1.46)*(.83 if rocket else .34)),i)
     var tail=game.cam.unproject_position(b.flight_position(r,elapsed-.035))
     draw_line(tail,xy,Color("ffac44") if rocket else GOLD,3,true)
@@ -893,6 +908,16 @@ func artillery_blast(p,t):
   var col=Color("ffb75c") if i%6==1 and t<.48 else soil.darkened(.22+.14*(i%5))
   draw_line(pos,end,col,clampf(scale_px*(.046+.03*(i%4)),1,6),true)
 
+# The tracer pass is a CanvasItem. Test world samples against the camera
+# ray before projecting them, so foreground buildings mask the trail.
+func masked(world_pos):
+ var direction=game.cam.global_basis.z
+ var point=Vector2(world_pos.x,world_pos.z)
+ var height=world_pos.y-game.sim.surface(point)
+ var length=maxf(0,(85-height)/maxf(.15,direction.y))
+ if length==0:return false
+ return game.sim.sight.crosses(point,point+Vector2(direction.x,direction.z)*length,direction.y*length,height)
+
 func shell_wake(f,age,scale_px):
  var rail=f.gun=="RAIL"
  var life=1.36 if rail else .91
@@ -906,7 +931,11 @@ func shell_wake(f,age,scale_px):
  for i in range(1,count+1):
   var fraction=float(i)/count
   var drift=Vector3(.6,.54+.24*sin(i*.41+age*4),.31*cos(i*.32))*age
-  var spot=game.cam.unproject_position(f.p.lerp(f.end,fraction)+drift)
+  var sample=f.p.lerp(f.end,fraction)+drift
+  var spot=game.cam.unproject_position(sample)
+  if masked(sample):
+   previous=spot
+   continue
   var tint=Color("96e8ff") if rail else Color("e1d5c1")
   game.damage.cloud(self,spot,maxf(2,scale_px*(.14+age*.59)),Color(tint,.62*fade),i)
   if rail or age<.21:draw_line(previous,spot,Color(tint,fade*fade*.68),1.6 if rail else 1.0,true)
@@ -1049,8 +1078,8 @@ func strategic(b):
  draw_rect(Rect2(0,0,1360,800),Color("101a21"))
  text(Vector2(29,42),"STRATEGY",24,GOLD)
  text(Vector2(186,39),"%02d:%02d"%[int(b.clock/60),int(b.clock)%60],16,WHITE)
- button(6,250,16,94,"Start" if b.clock==0 and game.paused else ("Resume" if game.paused else "Pause"),game.paused)
- button(7,351,16,51,"%d×"%game.rate)
+
+
  text(Vector2(417,24),"MP / MAT / EN",12,GREY)
  text(Vector2(417,43),"Unlimited" if e.infinite else e.label(e.stock[0]),12,GOLD)
  for tab in [[15,550,104,"P  Platoons"],[10,660,113,"Production"],[50,779,83,"Build"],[51,868,149,"Reinforcements"],[52,1023,86,"Strikes"],[59,1115,77,"Stats"],[58,1198,132,"B  Battle"]]:
@@ -1315,6 +1344,7 @@ func weapon_effects():
   var pos=game.cam.unproject_position(f.p)
   var visible_box=Rect2(-260,-260,1880,1320)
   if not visible_box.has_point(pos) and not visible_box.intersects(Rect2(pos,game.cam.unproject_position(f.end)-pos).abs().grow(1)):continue
+  if age<.32 and (masked(f.p) or masked(f.end) or masked(f.p.lerp(f.end,.5))):continue
   if f.gun=="MICROWAVE":
    if age<.21:
     var tip=game.cam.unproject_position(f.end)
@@ -1358,6 +1388,7 @@ func weapon_effects():
    for j in 3:
     var t=(elapsed-j*.055)/.16
     if t<0 or t>1:continue
+    if masked(f.p.lerp(f.end,t)):continue
     var head=pos.lerp(end,minf(1,t+.11))
     var tail=pos.lerp(end,maxf(0,t-.12))
     var w=clampf(scale_px*.045,1.6,4.0)
@@ -1371,6 +1402,7 @@ func weapon_effects():
   if f.gun=="MINI" and age<.15:
    var t=clampf((age+game.accumulator)/.15,0,1)
    var end=game.cam.unproject_position(f.end+Vector3(0,.22*sin(f.time*113),.26*cos(f.time*137)))
+   if masked(f.p.lerp(f.end,t)):continue
    var head=pos.lerp(end,minf(1,t+.12))
    var tail=pos.lerp(end,maxf(0,t-.065))
    draw_line(tail,head,Color(1,.43,.08,.58),3,true)
@@ -1392,6 +1424,7 @@ func weapon_effects():
   for i in amount:
    var drift=Vector3(age*.55,age*(.65+i*.055),sin(i*4.5)*age*.22)
    var dist=i*(.74 if f.gun=="SNP" else .19)+age*.48
+   if masked(f.p+f.dir*dist+drift):continue
    var center=game.cam.unproject_position(f.p+f.dir*dist+drift)
    var radius=scale_px*(.09+age*(.47 if heavy else .24))*(1+.18*sin(i*4))
    game.damage.cloud(self,center,maxf(1.4,radius*1.83),Color(.94,.93,.87,alpha*1.63),i)

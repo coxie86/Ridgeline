@@ -246,7 +246,7 @@ func pose(game,u,a):
     launcher.rotation.y=a.get_node("Turret").rotation.y
    launcher.position=Vector3.UP*game.sim.BORES[u.k].x
   if a.visible:contact(game,u.p,forward,(7.1 if u.k=="ART" else 6.0 if u.k=="IFV" else 5.3)*a.scale.x,3.2*a.scale.x)
-  trail(game,a,u.p,u.k not in ["RKT","IFV","FLK"],1.09 if u.k=="IFV" else .98 if u.k=="ART" else .88*a.scale.x)
+  trail(game,a,u.p,u.k not in ["RKT","IFV","FLK","4WD"],1.09 if u.k=="IFV" else .98 if u.k=="ART" else .88*a.scale.x)
   return
  # Keep squad simulation and world transforms live outside the camera.
  if game.sim.city and not game.sim.on_roof(u) and not Rect2(-200,-200,1760,1200).has_point(game.cam.unproject_position(a.position)):
@@ -305,7 +305,7 @@ func pose(game,u,a):
    continue
   var swing=sin(phase)*.52 if walking and close else 0.0
   var ready=0.0
-  if u.k in ["MG","MTR"]:
+  if u.k in ["MG","MTR"] and not u.minigun:
    ready=setup_fraction(u)
   var work=sin(PI*ready)
   if u.dig>=0 and u.dig<4:work=maxf(work,absf(sin(u.dig*PI+seed*.2)))
@@ -344,7 +344,8 @@ func pose(game,u,a):
    var facing_dir=Vector2.from_angle(-man.rotation.y)
    var support=maxf(game.ground_level(point-facing_dir*.75),game.ground_level(point+facing_dir*.75))
    man.position.y+=maxf(0,support-game.ground_level(point))*prone
-  if u.k=="MG" and i==0:
+  if u.k=="MG" and (i==0 or u.minigun):
+   if u.minigun:ready=1.0
    var gun=man.get_node("Gun")
    var hinge=Vector3(.32,1.24,.14)
    gun.rotation.z=-.49*(1-ready)+swing*.12

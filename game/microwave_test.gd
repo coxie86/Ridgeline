@@ -57,7 +57,7 @@ func run():
  plane.seen=true
  var hp=plane.hp
  b.fire(u,plane)
- check(plane.hp==hp-34 and u.heat>0 and u.cd>0,"instant damage")
+ check(plane.hp==hp-8.5 and u.heat>0 and u.cd>0,"instant damage")
  check(not b.fire_microwave(u,plane),"pulse spacing")
  b.clock+=.2
  u.cd=0

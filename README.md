@@ -1,9 +1,19 @@
 # Ridgeline 3D
 
+Transport, urban combat and weapons · 0.68.25
+
+* IFVs and transport helicopters are tougher. Select Unload at and click the destination. Helicopters descend before boarding or dropping troops.
+* Select engineers, choose Repair and look for the repair cursor over damaged friendly vehicles or buildings. Idle engineers also repair nearby targets.
+* Use Target to attack buildings including field hospitals. Units take priority under the pointer. Occupied buildings draw automatic fire. Projectiles can strike intervening buildings and indirect fire damages structures.
+* The Tier 1 armoured 4WD scouts and captures points. It withdraws under fire. Tier 2 adds seeking AT missiles. Minigun operators fire on the move at reduced speed. Gauss infantry gain powered armour, speed and damage.
+* Autonomous drones intercept nearby threats and escort infantry. Hunter-killers carry four magazines of 16 mini missiles. Tier 3 Armory research adds hunter pulse guns and separate gatling lasers for ground drones and attack helicopters.
+* Microwave trucks trade damage for drone interception. Artillery hits harder across a wider area. Rocket trucks scatter more. Jets have less fuel and park after manual refit. Click and drag to lay a wider napalm strip.
+* Recruitment icons reflect upgrades. Scroll out five more steps at maximum distance to enter Strategy. A reminder appears at the bottom. Player pause and speed controls have been removed.
+
 Transport, visibility and strike changes · 0.68.24
 
 * Right-click friendly infantry with an IFV or transport helicopter to meet and board. Repeat for a second squad. Choose Unload here or Unload at… and click a destination. Rooftops accept one squad at a time. With automated response enabled, both teams periodically look for unopposed resource sites to capture by transport.
-* Scroll out twice at maximum distance to enter Strategy. Scroll in once to enlarge the chart and again to return to battle at the pointer.
+* Scroll out five times at maximum distance to enter Strategy. Scroll in once to enlarge the chart and again to return to battle at the pointer.
 * Rifle squads now field nine soldiers, heavy infantry six, engineers five, AT four, MG and mortar crews three. Snipers and drone crews remain pairs. A single medic takes 35% less damage. Exposed snipers make a local withdrawal. Low health and manual retreat still send them home.
 * Trenches have been removed. Defensive structures have health bars. Airfields can be built up to 95 m from HQ. Other base buildings keep their unrestricted range. Placement clears foliage immediately and checks the foundation for water, obstacles and steep ground. Docks retain shoreline placement.
 * Buildings block ground-level direct fire. Visible units behind buildings have team-coloured silhouettes. Reserves stage clear of production sites and favour critical calls. Returning units spread out and can yield to nearby traffic.
@@ -50,7 +60,7 @@ For Faugus, extract the full Windows ZIP in a fresh folder. Choose Victory Point
 
 Press **B** for the live strategy map and **P** for platoons. Right-click spotted enemies to focus fire. Select one unit to see its abilities. **F** restores automatic orders.
 
-## Field guide for v0.68.24
+## Field guide for v0.68.25
 
 * All seven ground vehicle types now have individual acceleration, braking and turn limits. They slow for sharp changes of direction and turn more gradually at speed. Hulls follow the simulated heading, including while artillery is aiming.
 * Vehicles look ahead for stationary hulls and choose a passing side before contact. Hard obstacles and collisions can still force an immediate stop.
@@ -158,7 +168,7 @@ Previous update (v0.68.4)
 
 Launcher 1.1 checks for this update on startup.
 
-[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.24/Ridgeline-3D-0.68.24-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.24/Ridgeline-3D-0.68.24-Linux.zip)
+[Windows ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.25/Ridgeline-3D-0.68.25-Windows.zip) · [Linux ZIP](https://raw.githubusercontent.com/coxie86/Ridgeline/downloads/v0.68.25/Ridgeline-3D-0.68.25-Linux.zip)
 
 ### v0.68.2
 

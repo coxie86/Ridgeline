@@ -35,6 +35,7 @@ func _init():
   var squad=b.spawn(s,0,"RIF",0)
   squad.p=heli.p
   b.Air.raid(b,s)
+  for i in 60:b.think(heli,.05)
   assert(heli.cargo==squad and heli.has("delivery"))
  print("PASS both teams dispatch infantry for uncontested resources")
  var u=b.spawn(0,1,"AT",0)

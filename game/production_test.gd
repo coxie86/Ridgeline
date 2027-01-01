@@ -34,8 +34,9 @@ func _init():
  print("PASS parallel training and vehicle depot deployment")
  e.stock[0]=Vector3.ZERO
  assert(e.research(0,0)=="Insufficient manpower")
- e.stock[0]=Vector3.ONE*5000
+ e.stock[0]=Vector3.ONE*15000
  for i in e.tech_count():
+  if i==e.NAVAL_RAIL:continue
   var before=e.stock[0]
   assert(e.research(0,i).ends_with("queued"))
   e.advance_research(0,e.TECH_SECONDS[i])

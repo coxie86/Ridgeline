@@ -61,11 +61,13 @@ func run():
  g.selected=[transport]
  g.sync()
  g.command(36)
+ for i in 65:b.think(transport,.1)
  assert(transport.cargo==squad and not b.army.has(squad) and e.pop(0)==used)
  g.sync()
  b.order([transport],Vector2(70,40))
  for i in 150:b.think(transport,.1)
  g.command(36)
+ for i in 65:b.think(transport,.1)
  assert(transport.cargo==null and squad.p.distance_to(transport.p)<6 and e.pop(0)==used)
  var gunship=b.spawn(1,1,"AH",4)
  gunship.p=point+Vector2(36,0)

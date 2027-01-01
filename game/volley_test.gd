@@ -32,12 +32,14 @@ func run():
  for f in g.motion.flashes:origins[f.p]=true
  assert(origins.size()==rifle.stats.troops)
  g.motion.flashes.clear()
- b.supply.equip(mg,"minigun")
+ # Conventional MG escorts use their SMGs before the upgrade.
  mg.mg=0
  b.think(mg,.05)
  b.clock+=.2
  g.sync()
  assert(g.motion.flashes.size()==mg.stats.troops-1 and g.motion.flashes.back().gun=="SMG")
+ b.supply.equip(mg,"minigun")
+ g.sync()
  mg.spin=1
  mg.deployed=true
  mg.moving=false
@@ -49,6 +51,9 @@ func run():
  b.fire(mg,enemy)
  assert(g.motion.flashes.back()==flash)
  enemy.p.x-=mg.stats.range
+ # Let the remaining minigun operators finish their staggered volley.
+ b.clock+=.35
+ g.sync()
  g.motion.flashes.clear()
  at.mg=0
  at.cd=0

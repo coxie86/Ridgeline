@@ -23,6 +23,7 @@ var blocks={}
 
 # One spatial lookup per cursor ray. Keep the static district meshes batched.
 func index_doors():
+ if not entrances.is_empty():return
  var used={}
  for lot in lots:used[lot]=true
  for t in structures:
@@ -497,6 +498,7 @@ func render(parent,k):
   k.part(Vector3(342+26*j,10,-686),Vector3(22,.45,22),"918f85",2)
  for t in structures:
   var p=t[0]
+  k.plant_origin=p+Vector2(10000,10000)
   var w=t[1]
   var h=t[2]
   var d=t[3]
@@ -541,6 +543,7 @@ func render(parent,k):
      for j in [-1,1]:k.box(p.x+j*3,level,p.y+side*d*.5,1.48,1.35,.22,"b3a892")
     if t[4]==1:k.box(p.x+side*w*.5,level,p.y,.16,1.2,d*.9,"384951")
    k.box(p.x-w*.27,1.25,p.y+side*d*.5,1.6,2.5,.25,"514d46")
+ k.plant_origin=null
  # Crosswalks, curbside parking and the paths through Central Park.
  for x in range(-320,241,80):
   for z in range(-320,241,80):

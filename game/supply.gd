@@ -1,12 +1,12 @@
 extends RefCounted
 
-const TYPES=["RIF","MG","ENG","LT","HT","SNP","MTR","AT","MED","IFV","ART","HVI","RKT","AH","TH","JET","DRN","FLK"]
+const TYPES=["RIF","MG","ENG","LT","HT","SNP","MTR","AT","MED","IFV","ART","HVI","RKT","AH","TH","JET","DRN","FLK","4WD"]
 const POSTS=["Power plant","Barracks","Barracks","Vehicle depot","Armory","Airfield"]
 const AIRFIELD=5
 const FLEET=preload("res://navy.gd").TYPES
-const TECH=["Ceramic plates","Thermal sights","Trauma kits","Loader assist","Composite armour","Miniguns","Gauss rifles","Energy shields","Railguns","Pulse rifles","Sniper cloak","Microwave trucks","Cruiser railguns"]
-const BENEFIT=["Infantry take 15% less damage","Infantry sight +4, excluding snipers","Medics stabilise in 2 seconds instead of 3","Vehicle primary reload time −15%","Vehicles take 15% less damage","MG squads • 20 rounds/s after spin-up","Heavy infantry • range 68, 14 damage","Ground vehicles • 60 rechargeable HP","Heavy tanks • railgun + heavy pulse gun","RIF • 7.2 damage, 50 m, 86% close","Snipers • 60% speed, 10s lock after firing","Flak trucks • instant microwave beam, short bursts","Cruisers • 76 damage, 460 m, 8s reload"]
-const PRICE=[260,220,150,330,380,420,820,980,1250,760,650,1100,1400]
+const TECH=["Ceramic plates","Thermal sights","Trauma kits","Loader assist","Composite armour","Miniguns","Gauss rifles","Energy shields","Railguns","Pulse rifles","Sniper cloak","Microwave trucks","Cruiser railguns","Seeking AT","Hunter pulse","UGV laser","Gunship laser"]
+const BENEFIT=["Infantry take 15% less damage","Infantry sight +4, excluding snipers","Medics stabilise in 2 seconds instead of 3","Vehicle primary reload time −15%","Vehicles take 15% less damage","MG squads • 20 rounds/s after spin-up","Heavy infantry • +35% speed, 19 damage","Ground vehicles • 60 rechargeable HP","Heavy tanks • railgun + heavy pulse gun","RIF • 7.2 damage, 50 m, 86% close","Snipers • 60% speed, 10s lock after firing","Flak trucks • instant microwave beam, short bursts","Cruisers • 76 damage, 460 m, 8s reload","Guided AT rockets against moving targets","Hunter-killer pulse guns","Ground drone Gatling laser","Attack helicopter Gatling laser"]
+const PRICE=[260,220,150,330,380,420,820,980,1250,760,650,1100,1400,550,700,960,1100]
 const MINIGUN=5
 const GAUSS=6
 const SHIELD=7
@@ -15,6 +15,10 @@ const PULSE=9
 const CLOAK=10
 const NAVAL_RAIL=12
 const MICROWAVE=11
+const SEEKING=13
+const HUNTER_PULSE=14
+const UGV_LASER=15
+const AH_LASER=16
 
 const SHIELD_HP=60.0
 var unlocked=[{},{}]
@@ -27,10 +31,10 @@ func record_upgrade(side,i):
  recent_upgrades.push_front({"tech":i,"time":elapsed})
  if recent_upgrades.size()>12:recent_upgrades.pop_back()
 # HQ levels are one-based. Operational radar upgrades are independent.
-const TECH_STAGE=[1,1,1,2,2,2,3,3,3,3,3,3,3]
+const TECH_STAGE=[1,1,1,2,2,2,3,3,3,3,3,3,3,2,3,3,3]
 const HQ_COST=[Vector3(65,220,150),Vector3(130,440,360)]
 const HQ_SECONDS=[90,150]
-const TECH_SECONDS=[30,35,25,45,50,55,70,80,90,65,60,85,95]
+const TECH_SECONDS=[30,35,25,45,50,55,70,80,90,65,60,85,95,50,60,80,85]
 const RADAR_SECONDS=[45,90]
 var labs=[[],[]]
 var scans=[null,null]
@@ -357,10 +361,10 @@ func vehicle(k):
  return cfg.units[k].troops==0
 
 func tech_count():
- return TECH.size() if maritime else NAVAL_RAIL
+ return TECH.size()
 
 func research(s,i):
- if i<0 or i>=tech_count():return "Requires a naval map"
+ if i<0 or i>=tech_count() or (i==NAVAL_RAIL and not maritime):return "Requires a naval map"
  if unlocked[s].has(i):return "Already equipped"
  if not ready_site(s,4):return "Complete the armory and power plant first"
  if TECH_STAGE[i]>hq_tier[s]:return "Requires HQ Tier %d"%TECH_STAGE[i]
@@ -396,6 +400,20 @@ func apply_tech(u,i):
    if u.k=="CRS":equip(u,"rail")
   RAIL:
    if u.k=="HT":equip(u,"rail")
+  SEEKING:
+   if u.k=="AT":u.guided=true
+  HUNTER_PULSE:
+   if u.k=="HKD":
+    u.pulse=true
+    u.stats=u.stats.duplicate()
+    u.stats.damage=13
+  UGV_LASER,AH_LASER:
+   if u.k==("UGV" if i==UGV_LASER else "AH"):
+    u.laser=true
+    if u.k=="UGV":
+     u.stats=u.stats.duplicate()
+     u.stats.damage=5
+     u.stats.reload=.15
   MICROWAVE:
    if u.k=="FLK":equip(u,"microwave")
 
@@ -407,11 +425,13 @@ func equip(u,key):
   u.stats.merge({"damage":7.2,"range":50},true)
  elif key=="gauss":
   u.stats=u.stats.duplicate()
-  u.stats.merge({"damage":14,"range":68},true)
+  u.stats.merge({"speed":cfg.units.HVI.speed*1.35,"damage":19,"range":68},true)
  elif key=="minigun":
   u.stats=u.stats.duplicate()
   u.stats.range=90
-  u.stats.damage=.72
+  u.stats.damage=.98
+  u.deployed=false
+  u.pack=0
   u.stats.reload=.05
   u.merge({"spin":0.0,"angle":0.0,"trigger":false})
  elif key=="shield":u.charge=SHIELD_HP
@@ -422,7 +442,7 @@ func equip(u,key):
   # The emitter trades the flak gun's burst damage for an instant beam, so
   # the truck keeps its own reach and reloads between short bursts.
   u.stats=u.stats.duplicate()
-  u.stats.merge({"title":"Microwave truck","damage":34,"range":165,"reload":2.2},true)
+  u.stats.merge({"title":"Microwave truck","damage":8.5,"range":165,"reload":2.2},true)
  else:
   u.stats=u.stats.duplicate()
   u.stats.merge({"range":205,"damage":68,"reload":5.5},true)
@@ -699,6 +719,7 @@ func plan(s,battle=null):
  assign(s)
  if auto_research[s] and labs[s].is_empty() and ready_site(s,4) and not opening and not saving(s):
   for i in tech_count():
+   if i==NAVAL_RAIL and not maritime:continue
    if unlocked[s].has(i) or TECH_STAGE[i]>hq_tier[s]:continue
    if afford(s,split(PRICE[i],"tech")+unit_cost("RIF")):research(s,i)
    break
@@ -860,7 +881,7 @@ func update(battle,dt):
    var q=queue[i]
    if q.left>.000001:continue
    queue.remove_at(i)
-   var slot=0 if q.k in FLEET or q.k in autonomous else {"RIF":produced[s]%2,"MG":2,"ENG":3,"LT":4,"HT":4,"SNP":1,"MTR":2,"AT":3,"ART":2,"HVI":0,"RKT":2,"MED":3,"FLK":4,"IFV":4,"AH":4,"TH":4,"JET":4,"DRN":2}[q.k]
+   var slot=0 if q.k in FLEET or q.k in autonomous else {"RIF":produced[s]%2,"MG":2,"ENG":3,"LT":4,"HT":4,"SNP":1,"MTR":2,"AT":3,"ART":2,"HVI":0,"RKT":2,"MED":3,"4WD":4,"FLK":4,"IFV":4,"AH":4,"TH":4,"JET":4,"DRN":2}[q.k]
    var u=battle.spawn(s,q.lane,q.k,slot,q.site) if q.k in FLEET else battle.spawn(s,q.lane,q.k,slot)
    if q.k in FLEET:u.patrol=q.auto
    elif q.site==HQ:u.p=battle.exit_position(u,battle.bases[s].p+Vector2((1-2*s)*12,0))

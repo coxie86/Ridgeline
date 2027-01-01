@@ -42,8 +42,7 @@ func run():
  print("PASS complete area coverage and live ownership changes on both maps")
  g.command(15)
  g._process(.1)
- assert(g.paused and b.clock==0)
- g.command(6)
+ assert(not g.paused and b.clock>0)
  g.command(7)
  for tab in [10,15,50]:
   g.command(tab)
